@@ -69,6 +69,31 @@ function planInfo(user) {
   };
 }
 
+// ---- The free voice -------------------------------------------------------------------
+// An account that has never had a plan can claim ONE free voice: a single Text to Speech
+// generation of up to TRIAL_CHARS characters. Claiming opens a TRIAL_WINDOW_MS window in which
+// the voice engine is delivered; finishing (or the window running out) closes it for good.
+const TRIAL_CHARS = 5000;
+const TRIAL_WINDOW_MS = 60 * 60 * 1000;
+
+function trialInfo(user) {
+  const claimed = Number(user?.trial_claimed_at) || 0;
+  const used = Number(user?.trial_used_at) || 0;
+  const plan = planInfo(user);
+  const base = { maxChars: TRIAL_CHARS };
+  if (plan.active) return { ...base, state: "n/a" }; // paying customers don't need it
+  if (used) return { ...base, state: "used" };
+  if (claimed) {
+    const expiresAt = claimed + TRIAL_WINDOW_MS;
+    return Date.now() < expiresAt ? { ...base, state: "started", expiresAt } : { ...base, state: "used" };
+  }
+  if (plan.everActive) return { ...base, state: "unavailable" }; // had a plan before: not a new account
+  return { ...base, state: "available" };
+}
+
+/** May this account be handed the voice engine right now? A plan, or a free voice in progress. */
+const hasEngineAccess = (user) => planInfo(user).active || trialInfo(user).state === "started";
+
 /** Adds calendar months (Oct 4 + 1 month = Nov 4), clamping short months. */
 function addMonths(timestamp, months) {
   const d = new Date(timestamp);
@@ -88,4 +113,4 @@ function publicConfig() {
   };
 }
 
-module.exports = { contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, addMonths, publicConfig, DAY };
+module.exports = { contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, trialInfo, hasEngineAccess, TRIAL_CHARS, TRIAL_WINDOW_MS, addMonths, publicConfig, DAY };

@@ -32,6 +32,7 @@ export const S = {
   results: [], // generated voices, newest first
   clone: { name: "", file: null, consent: false, language: DEFAULT_LANGUAGE },
   busy: false,
+  trialDone: false, // the one free voice has been generated in this session
 };
 
 export function resetForUser() {
@@ -40,5 +41,6 @@ export function resetForUser() {
   S.cloned = [];
   S.voice = null;
   S.busy = false;
+  S.trialDone = false;
   S.clone = { name: "", file: null, consent: false, language: DEFAULT_LANGUAGE };
 }

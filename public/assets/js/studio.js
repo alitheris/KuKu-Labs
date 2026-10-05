@@ -4,10 +4,10 @@
 import { ctx, contactHref } from "./ctx.js";
 import { engine } from "./engine.js";
 import { overlay } from "./overlay.js";
-import { esc, toast } from "./api.js";
+import { api, esc, toast } from "./api.js";
 import { S, TOOLS, resetForUser } from "./state.js";
 import { listVoices } from "./voice-store.js";
-import { mountTts } from "./tts.js";
+import { mountTts, mountTrialUsed } from "./tts.js";
 import { mountClone } from "./clone.js";
 import { soonBody } from "./soon.js";
 import { mountAdmin } from "./admin.js";
@@ -44,6 +44,9 @@ export function mount(view) {
   const body = $("#body");
 
   const active = () => !!(ctx.plan && ctx.plan.active);
+  // The free voice: available → started (claimed, engine delivered for an hour) → used.
+  const trialState = () => (ctx.trial && ctx.trial.state) || "unavailable";
+  const canUse = () => active() || trialState() === "started"; // may this account load the engine now?
   const currentTool = () => (S.tool === "admin" ? { id: "admin", label: "Admin", desc: "Activate and continue people’s plans." } : TOOLS.find((t) => t.id === S.tool) || TOOLS[0]);
 
   // ------------------------------------------------------------------ chrome
@@ -58,7 +61,10 @@ export function mount(view) {
   function badge() {
     const p = ctx.plan;
     if (p && p.active) return `Active · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"} left`;
-    return p && p.everActive ? "Plan ended" : "No active plan";
+    if (p && p.everActive) return "Plan ended";
+    if (trialState() === "available") return "Free voice available";
+    if (trialState() === "started") return "Free voice in progress";
+    return "No active plan";
   }
 
   function paintHead() {
@@ -72,9 +78,10 @@ export function mount(view) {
   function lockedCard() {
     const href = contactHref();
     const ended = ctx.plan && ctx.plan.everActive;
+    const lead = ended ? "Your month has ended." : trialState() === "used" ? "You’ve used your free voice." : "Your account is ready.";
     return `<div class="card locked">
       <div style="font-size:24px;font-weight:600;letter-spacing:-.03em">Your plan isn’t active</div>
-      <p>${ended ? "Your month has ended." : "Your account is ready."} Contact us to ${ended ? "continue" : "activate"} your plan — $10 for one month of unlimited text to speech and voice cloning.</p>
+      <p>${lead} Contact us to ${ended ? "continue" : "activate"} your plan — $10 for one month of unlimited text to speech and voice cloning.</p>
       <div style="margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
         ${href ? `<a class="btn-dark" href="${esc(href)}" target="_blank" rel="noopener">Contact us</a>` : ""}
         <button class="btn-ghost" id="recheck">Check again</button>
@@ -83,10 +90,40 @@ export function mount(view) {
     </div>`;
   }
 
+  function trialOfferCard() {
+    const href = contactHref();
+    const max = ((ctx.trial && ctx.trial.maxChars) || 5000).toLocaleString();
+    return `<div class="card locked">
+      <span class="trial-pill">Free</span>
+      <div style="font-size:24px;font-weight:600;letter-spacing:-.03em">Make your free voice</div>
+      <p>Your account includes <b>one free voice</b>: a single Text to Speech generation of up to ${max} characters. It runs on your own device. It isn’t saved, so you’ll download it as soon as it’s ready.</p>
+      <div style="margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn-dark" id="startTrial">Start my free voice</button></div>
+      <div class="trial-more">Want unlimited voices and voice cloning?${href ? ` <a href="${esc(href)}" target="_blank" rel="noopener">Contact us</a> —` : ""} $10 for one month.</div>
+    </div>`;
+  }
+
+  async function startTrial() {
+    const b = $("#startTrial");
+    if (b) b.disabled = true;
+    try {
+      const { trial } = await api.post("/api/trial/claim");
+      ctx.trial = trial;
+      paintHead();
+      boot(); // loads the model behind the loading screen, then draws the Studio
+    } catch (e) {
+      toast(e.message);
+      await ctx.refresh();
+      paintHead();
+      paintBody();
+    }
+  }
+
   // -------------------------------------------------------------------- body
   const host = {
     toast,
     ensureActive,
+    ensureAccess,
+    finishTrial,
     switchLanguage,
     openTool(id) {
       S.tool = id;
@@ -111,12 +148,31 @@ export function mount(view) {
       return;
     }
     if (!active()) {
+      // No plan. Text to Speech may still be open to the one free voice.
+      if (t.id === "tts") {
+        const ts = trialState();
+        if (ts === "available") {
+          body.innerHTML = trialOfferCard();
+          $("#startTrial")?.addEventListener("click", startTrial);
+          return;
+        }
+        if (ts === "started") {
+          if (!engine.ready) return; // the loading screen is up; we'll be called again
+          tool = mountTts(body, host, { trial: ctx.trial });
+          return;
+        }
+        if (ts === "used" && (S.results.some((r) => r.trial) || S.trialDone)) {
+          tool = mountTrialUsed(body, host); // the voice is still here: keep it in reach
+          return;
+        }
+      }
       body.innerHTML = lockedCard();
       $("#recheck")?.addEventListener("click", async () => {
         await ctx.refresh();
-        if (active()) boot();
+        if (canUse()) boot();
         else toast("Your plan isn’t active yet.");
         paintHead();
+        paintBody();
       });
       return;
     }
@@ -141,7 +197,7 @@ export function mount(view) {
   }
 
   async function boot() {
-    if (booting || !active()) return;
+    if (booting || !canUse()) return;
     booting = true;
     try {
       S.cloned = await listVoices(ctx.user.id).catch(() => []);
@@ -183,25 +239,50 @@ export function mount(view) {
     return false;
   }
 
-  function lockNow() {
+  /** Like ensureActive, but a free voice in progress counts too (used by Text to Speech). */
+  async function ensureAccess() {
+    await ctx.refresh();
+    if (!ctx.user) {
+      location.hash = "#/login";
+      return false;
+    }
+    if (canUse()) return true;
+    lockNow(trialState() === "used" ? "trial" : "plan");
+    return false;
+  }
+
+  /** The free voice has been made: tell the server (closing the window for good) and free the model. */
+  async function finishTrial() {
+    try {
+      await api.post("/api/trial/finish");
+    } catch (e) {
+      // If this fails, the one-hour window still runs out by itself.
+    }
+    await ctx.refresh();
+    engine.terminate();
+    if (alive) paintHead();
+  }
+
+  function lockNow(reason = "plan") {
     engine.terminate();
     overlay.hide();
     paintHead();
     paintBody();
-    toast("Your plan has ended.");
+    toast(reason === "trial" ? "Your free voice has ended." : "Your plan has ended.");
   }
 
   async function check() {
     if (!alive || document.hidden) return;
-    const was = active();
+    const was = canUse();
+    const wasTrial = !active() && trialState() === "started";
     await ctx.refresh();
     if (!alive) return;
     if (!ctx.user) {
       location.hash = "#/login";
       return;
     }
-    if (was && !active()) lockNow();
-    else if (!was && active()) {
+    if (was && !canUse()) lockNow(wasTrial ? "trial" : "plan");
+    else if (!was && canUse()) {
       paintHead();
       boot();
     } else {

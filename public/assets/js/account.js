@@ -9,7 +9,13 @@ import { listVoices, deleteVoice } from "./voice-store.js";
 
 const DAY = 864e5;
 
-function planView(plan) {
+function freeVoiceRow(trial) {
+  const s = trial && trial.state;
+  const label = s === "available" ? "1 available" : s === "started" ? "In progress" : s === "used" ? "Used" : "";
+  return label ? `<div class="acct-row"><span>Free voice</span><b>${label}</b></div>` : "";
+}
+
+function planView(plan, trial) {
   if (plan && plan.active) {
     const d = plan.daysLeft;
     return {
@@ -34,14 +40,14 @@ function planView(plan) {
   return {
     tag: "off",
     label: "No plan yet",
-    lines: [`<div class="acct-row"><span>Plan</span><b>None</b></div>`],
-    note: "Contact us to activate the Monthly plan: $10 for one month of unlimited text to speech and voice cloning.",
+    lines: [`<div class="acct-row"><span>Plan</span><b>None</b></div>`, freeVoiceRow(trial)],
+    note: `Contact us to activate the Monthly plan: $10 for one month of unlimited text to speech and voice cloning.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
   };
 }
 
 export function mount(view) {
   const u = ctx.user;
-  const pv = planView(ctx.plan);
+  const pv = planView(ctx.plan, ctx.trial);
   const href = contactHref();
   const initial = (u.name || u.email || "?").trim().charAt(0).toUpperCase();
 

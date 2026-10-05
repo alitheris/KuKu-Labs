@@ -4,6 +4,7 @@ import { api } from "./api.js";
 export const ctx = {
   user: null,
   plan: null,
+  trial: null, // the free voice: { state: available | started | used | unavailable | n/a, maxChars }
   config: {},
   loaded: false,
   nav: () => {}, // set by app.js so pages can ask for the nav to be redrawn
@@ -13,6 +14,7 @@ export const ctx = {
       const j = await api.get("/api/me");
       ctx.user = j.user;
       ctx.plan = j.plan || null;
+      ctx.trial = j.trial || null;
       ctx.config = j.config || {};
     } catch (e) {
       // keep whatever we had — a failed check shouldn't sign anyone out

@@ -5,7 +5,7 @@ import { mountResult, stopAllPlayback } from "./results.js";
 import { SR, splitText, calmSettings, calmLabel, stretch, toInt16, wavBlob, peaks } from "./audio.js";
 import { esc, toast } from "./api.js";
 import { deleteVoice } from "./voice-store.js";
-import { ctx } from "./ctx.js";
+import { ctx, contactHref } from "./ctx.js";
 
 const words = (t) => (t.trim().match(/\S+/g) || []).length;
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -19,18 +19,40 @@ const MAX_RESULT_BYTES = 400 * 1024 * 1024; // keep memory sane: a 30,000-charac
 let liveViews = new Map();
 let repaint = () => {};
 
-export function mountTts(body, host) {
+// A free voice that hasn't been downloaded is lost when the page closes: warn before that.
+let unloadGuard = false;
+function guardUnload() {
+  if (unloadGuard) return;
+  unloadGuard = true;
+  window.addEventListener("beforeunload", (e) => {
+    if (S.results.some((r) => r.trial && r.status === "done" && !r.downloaded)) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+  });
+}
+
+const upgradeLine = () => {
+  const href = contactHref();
+  return `To keep creating, ${href ? `<a href="${href.replace(/"/g, "&quot;")}" target="_blank" rel="noopener">contact us</a> to` : "contact us to"} activate the Monthly plan: $10 for one month of unlimited text to speech and voice cloning.`;
+};
+
+export function mountTts(body, host, opts = {}) {
+  const trial = opts.trial || null; // set while the person is making their one free voice
+  const MAX = trial ? trial.maxChars : MAX_CHARS;
   body.innerHTML = `
   <div class="sgrid">
     <div class="sg-main">
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span class="lbl">Text</span><span id="cc" style="font-size:13px;color:#86868b">0 / ${MAX_CHARS}</span></div>
-        <textarea id="txt" class="inp" maxlength="${MAX_CHARS}" style="min-height:200px" spellcheck="true"></textarea>
+        ${trial ? `<div class="trial-banner"><b>Your free voice</b> — one generation, up to ${MAX.toLocaleString()} characters. It isn’t saved, so download it as soon as it’s ready.</div>` : ""}
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span class="lbl">Text</span><span id="cc" style="font-size:13px;color:#86868b">0 / ${MAX}</span></div>
+        <textarea id="txt" class="inp" maxlength="${MAX}" style="min-height:200px" spellcheck="true"></textarea>
         <div class="lbl" style="margin-top:18px">Voice</div>
         <div id="voices" class="vgrid"></div>
-        <div class="lbl" style="margin-top:24px">Cloned voices</div>
-        <div id="cloned" class="vgrid"></div>
+        ${trial ? "" : `<div class="lbl" style="margin-top:24px">Cloned voices</div>
+        <div id="cloned" class="vgrid"></div>`}
       </div>
+      <div id="trialNote"></div>
     </div>
     <div class="sg-side">
       <div class="card" style="display:flex;flex-direction:column;gap:22px">
@@ -69,7 +91,7 @@ export function mountTts(body, host) {
       .join("");
 
     const mine = S.cloned.filter((v) => v.language === engine.language);
-    $("#cloned").innerHTML = mine.length
+    if ($("#cloned")) $("#cloned").innerHTML = mine.length
       ? mine
           .map((v) => {
             const on = S.voice && S.voice.kind === "cloned" && S.voice.id === v.id;
@@ -113,12 +135,15 @@ export function mountTts(body, host) {
 
   // ---------------------------------------------------------------- controls
   function paintControls() {
-    cc.textContent = `${txt.value.length.toLocaleString()} / ${MAX_CHARS}`;
+    cc.textContent = `${txt.value.length.toLocaleString()} / ${MAX}`;
     $("#spv").textContent = `${S.speed}×`;
     $("#cav").textContent = calmLabel(S.calm);
-    const ready = engine.ready && txt.value.trim().length > 0 && !S.busy;
+    const spent = !!(trial && S.trialDone);
+    const ready = engine.ready && txt.value.trim().length > 0 && !S.busy && !spent;
     go.style.opacity = ready ? 1 : 0.4;
-    go.textContent = S.busy ? "Working…" : "Generate speech";
+    go.disabled = spent;
+    $("#lang").disabled = spent;
+    go.textContent = S.busy ? "Working…" : spent ? "Free voice used" : trial ? "Generate my free voice" : "Generate speech";
   }
   txt.addEventListener("input", () => {
     S.text = txt.value;
@@ -161,9 +186,12 @@ export function mountTts(body, host) {
     if (S.busy) return;
     const text = txt.value.trim();
     if (!text) return toast("Write something to generate first.");
+    if (trial && S.trialDone) return toast("You’ve used your free voice.");
+    if (trial && text.length > MAX) return toast(`Your free voice can be up to ${MAX.toLocaleString()} characters.`);
     if (!engine.ready) return toast("The model is still loading — one moment.");
     if (!S.voice) return toast("Choose a voice first.");
-    if (!(await host.ensureActive())) return;
+    if (trial && !confirm("This uses your one free voice, and it isn’t saved — you’ll download it right after. Continue?")) return;
+    if (!(await host.ensureAccess())) return;
 
     const voice = S.voice;
     const saved = voice.kind === "cloned" ? S.cloned.find((v) => v.id === voice.id) : null;
@@ -255,6 +283,15 @@ export function mountTts(body, host) {
       r.pct = 1;
       r.status = "done";
       refresh(r);
+      if (trial) {
+        // That was the free voice: record it, show what to do next, and close the Studio's engine.
+        r.trial = true;
+        S.trialDone = true;
+        guardUnload();
+        showTrialNote();
+        await host.finishTrial();
+        paintControls();
+      }
     } catch (err) {
       drop(r);
       if (r.cancelled || err.message === "cancelled") toast("Generation cancelled.");
@@ -274,6 +311,14 @@ export function mountTts(body, host) {
   }
   go.addEventListener("click", generate);
 
+  function showTrialNote() {
+    const el = $("#trialNote");
+    if (!el) return;
+    el.innerHTML = `<div class="card trial-done"><div class="lbl" style="font-size:15px">That was your free voice</div>
+      <p class="acct-note" style="margin-top:10px"><b>Download it now</b> — free voices aren’t saved, and it will be gone when you leave this page. ${upgradeLine()}</p></div>`;
+  }
+  if (trial && S.trialDone) showTrialNote();
+
   renderVoices();
   paintControls();
 
@@ -287,6 +332,30 @@ export function mountTts(body, host) {
     refresh() {
       renderVoices();
       paintControls();
+    },
+  };
+}
+
+
+/** Shown once the free voice is used (or the account can't have one): the notice, plus the voice if it's still here. */
+export function mountTrialUsed(body, host) {
+  const mine = S.results.filter((r) => r.trial);
+  body.innerHTML = `
+  <div class="trial-wrap">
+    <div class="card trial-done">
+      <div style="font-size:22px;font-weight:600;letter-spacing:-.03em">${mine.length ? "That was your free voice" : "You’ve used your free voice"}</div>
+      <p class="acct-note" style="margin-top:10px">${mine.some((r) => !r.downloaded) ? "<b>Download it now</b> — free voices aren’t saved, and it will be gone when you leave this page. " : ""}${upgradeLine()}</p>
+    </div>
+    <div class="trial-results" id="trialResults"></div>
+  </div>`;
+  const box = body.querySelector("#trialResults");
+  liveViews = new Map();
+  mine.forEach((r) => liveViews.set(r.id, mountResult(box, r)));
+  return {
+    destroy() {
+      stopAllPlayback();
+      liveViews.forEach((v) => v.detach());
+      liveViews = new Map();
     },
   };
 }

@@ -12,13 +12,15 @@ const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
 
 const { attachUser } = require("./utils/guards");
-const { baseUrl } = require("./utils/config");
+const { baseUrl, configuredUrl, contactEmail } = require("./utils/config");
+const googleUtil = require("./utils/google");
 const { directives: cspDirectives } = require("./utils/csp");
 const auth = require("./routes/auth");
 const admin = require("./routes/admin");
 const engine = require("./routes/engine");
 const legal = require("./routes/legal");
 const account = require("./routes/account");
+const trial = require("./routes/trial");
 
 const app = express();
 app.set("trust proxy", 1);
@@ -93,10 +95,36 @@ app.use("/api/admin", limiter(300));
 app.use(legal); // /privacy and /terms (real pages, readable without JavaScript)
 app.get("/api/me", auth.me);
 app.use("/api/account", account);
+app.use("/api/trial", trial);
 app.use("/api/auth", auth.router);
 app.use("/api/admin", admin);
 app.use("/api/engine", engine);
 app.get("/api/health", (req, res) => res.json({ ok: true }));
+
+// "Is my live site set up right?" — the facts you need when sign-in or the legal pages misbehave.
+// Public on purpose (you can't sign in to check when sign-in is what's broken), so it holds
+// nothing secret: addresses that are already visible in the browser, and yes/no answers.
+app.get("/api/setup-check", (req, res) => {
+  const visiting = `${req.protocol}://${req.get("host")}`;
+  const configured = configuredUrl();
+  const problems = [];
+  if (!configured) problems.push("APP_URL isn't set — set it to your site's address (for example https://kukulabs.online).");
+  else if (configured !== visiting) problems.push(`APP_URL is ${configured} but you opened ${visiting}. Sign-in only works on the APP_URL address — use that one, or change APP_URL.`);
+  if (!googleUtil.configured()) problems.push("GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET aren't both set.");
+  if (!contactEmail()) problems.push("CONTACT_EMAIL isn't set (or the site hasn't been redeployed since you added it).");
+  if (!process.env.TURSO_DATABASE_URL || !process.env.TURSO_AUTH_TOKEN) problems.push("TURSO_DATABASE_URL / TURSO_AUTH_TOKEN aren't both set — accounts can't be saved online without them.");
+  res.set("Cache-Control", "no-store").json({
+    ok: problems.length === 0,
+    problems,
+    youOpened: visiting,
+    appUrl: configured || null,
+    // This exact text must be listed under "Authorized redirect URIs" in Google Cloud.
+    googleRedirectUri: googleUtil.redirectUri(req),
+    googleConfigured: googleUtil.configured(),
+    contactEmailSet: !!contactEmail(),
+    databaseIsHosted: !!(process.env.TURSO_DATABASE_URL && process.env.TURSO_AUTH_TOKEN),
+  });
+});
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found." }));
 
 // Error handler: never leak internals.

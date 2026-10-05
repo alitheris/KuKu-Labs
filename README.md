@@ -123,6 +123,35 @@ list. Activate **your own email** for a month, then try Text to Speech and Voice
 
 ---
 
+## 4-. Checking a live site: `/api/setup-check`
+
+Open `https://YOUR-ADDRESS/api/setup-check`. It lists, in plain words, anything that is wrong
+(`problems`), the **exact address to register in Google** (`googleRedirectUri`), and yes/no answers for
+the contact email, Google keys and hosted database. It contains nothing secret.
+
+- **Google says `redirect_uri_mismatch`** → copy `googleRedirectUri` from that page and add it, character for
+  character, under *Authorized redirect URIs* in Google Cloud (Google Auth Platform → Clients → your client).
+  Wait a few minutes. Open the site only on the `APP_URL` address (the page warns you if you don't).
+- **A setting "isn't working"** → after adding or changing any variable in Netlify you must run
+  *Deploys → Trigger deploy → Deploy project*; only then do the server functions see it.
+
+## 4c. The free voice
+
+Every account that has **never had a plan** can make **one free voice**: a single Text to Speech generation of
+up to **5,000 characters**, once. Voice cloning is not included. After logging in, Text to Speech shows a
+"Make your free voice" card; pressing the button loads the model and opens a one-generation Studio.
+The voice is not saved, so the page tells people to download it (and warns before they close the page if they haven't).
+
+How it is enforced: **the server** decides who may have it. Claiming is atomic (two tabs can't both get it), and the
+voice engine is only delivered during a 60-minute window after claiming; finishing the voice, or the hour running out,
+closes it for good. **The page** enforces the 5,000-character limit and "generate once", because the model runs on the
+visitor's own device — so a determined developer could get around those two, and someone could make several Google
+accounts to get several free voices (the Terms forbid it, but it can't be technically prevented). To change it, edit
+`TRIAL_CHARS` and `TRIAL_WINDOW_MS` in `server/utils/config.js`, and the wording in `server/legal/content.js`.
+Accounts that already had a plan are not offered a free voice, and paying accounts never see it.
+
+---
+
 ## 4a. Privacy Policy, Terms and Google's branding check
 
 The site has real **/privacy** and **/terms** pages (not `#/…` routes), written from what the

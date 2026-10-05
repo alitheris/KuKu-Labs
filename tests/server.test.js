@@ -324,7 +324,8 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     }
     // the policy lists exactly what the users table keeps (no picture, no password, nothing hidden)
     const cols = (await db.all(`PRAGMA table_info(users)`)).map((r) => r.name).sort();
-    assert.deepStrictEqual(cols, ["created_at", "email", "google_id", "id", "last_login", "name", "plan_expires_at"], "users columns changed — update the Privacy Policy");
+    assert.deepStrictEqual(cols, ["created_at", "email", "google_id", "id", "last_login", "name", "plan_expires_at", "trial_claimed_at", "trial_used_at"], "users columns changed — update the Privacy Policy");
+    assert.ok(priv.includes("free voice"), "the policy says we record free-voice use");
   });
 
   // ---------------------------------------------------------------- account
@@ -364,6 +365,119 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     await req("/api/account/delete", { cookie: boss, method: "POST", body: { confirm: "DELETE" } });
     assert.strictEqual((await db.all(`SELECT 1 FROM activations WHERE lower(admin_email) = 'admin@example.com'`)).length, 0, "no trace of the deleted admin's email");
     adminCookie = await signIn({ sub: "g-admin3", email: "admin@example.com", name: "Owner" }); // later tests still need an admin
+  });
+
+  // -------------------------------------------------------------- the free voice
+  const trialOf = async (c) => (await me(c)).trial;
+  const post = (p, cookie, body) => req(p, { cookie, method: "POST", body: body || {} });
+
+  await test("a brand-new account is offered one free voice of 5,000 characters, but gets no engine yet", async () => {
+    const c = await signIn({ sub: "g-free1", email: "free1@example.com", name: "Free One" });
+    const t = await trialOf(c);
+    assert.strictEqual(t.state, "available");
+    assert.strictEqual(t.maxChars, 5000);
+    assert.strictEqual((await req("/api/engine/worker.js", { cookie: c })).status, 403, "no engine until the voice is claimed");
+    assert.strictEqual((await post("/api/trial/claim")).status, 401, "claiming needs a signed-in account");
+  });
+
+  await test("claiming opens a one-hour window with the engine; claiming again grants nothing more", async () => {
+    const c = await signIn({ sub: "g-free2", email: "free2@example.com", name: "Free Two" });
+    const claim = await post("/api/trial/claim", c);
+    assert.strictEqual(claim.status, 200);
+    const t = (await claim.json()).trial;
+    assert.strictEqual(t.state, "started");
+    const mins = (t.expiresAt - Date.now()) / 60000;
+    assert.ok(mins > 58 && mins <= 60, `about an hour, got ${mins.toFixed(1)} min`);
+    const eng = await req("/api/engine/worker.js", { cookie: c });
+    assert.strictEqual(eng.status, 200);
+    assert.ok((await eng.text()).includes("KUKU Labs build of the VoiceForge inference worker"));
+    const before = (await db.get(`SELECT trial_claimed_at AS t FROM users WHERE email = 'free2@example.com'`)).t;
+    assert.strictEqual((await post("/api/trial/claim", c)).status, 200, "resuming is fine");
+    assert.strictEqual((await db.get(`SELECT trial_claimed_at AS t FROM users WHERE email = 'free2@example.com'`)).t, before, "…but the clock never restarts");
+  });
+
+  await test("two simultaneous claims can never grant two free voices", async () => {
+    const c = await signIn({ sub: "g-free3", email: "free3@example.com", name: "Free Three" });
+    const rs = await Promise.all([post("/api/trial/claim", c), post("/api/trial/claim", c), post("/api/trial/claim", c)]);
+    assert.ok(rs.every((r) => [200, 409].includes(r.status)), rs.map((r) => r.status).join());
+    assert.ok(rs.some((r) => r.status === 200));
+    const rows = await db.all(`SELECT trial_claimed_at AS t FROM users WHERE email = 'free3@example.com'`);
+    assert.strictEqual(rows.length, 1);
+    assert.ok(rows[0].t > 0);
+  });
+
+  await test("finishing closes the free voice for good: no engine, no second claim", async () => {
+    const c = await signIn({ sub: "g-free4", email: "free4@example.com", name: "Free Four" });
+    await post("/api/trial/claim", c);
+    assert.strictEqual((await post("/api/trial/finish", c)).status, 200);
+    assert.strictEqual((await trialOf(c)).state, "used");
+    assert.strictEqual((await req("/api/engine/worker.js", { cookie: c })).status, 403);
+    assert.strictEqual((await post("/api/trial/claim", c)).status, 403, "can't claim again");
+    assert.strictEqual((await post("/api/trial/finish", c)).status, 200, "finishing twice is harmless");
+    assert.strictEqual((await trialOf(c)).state, "used");
+  });
+
+  await test("a free voice that is never finished still ends when its hour runs out", async () => {
+    const c = await signIn({ sub: "g-free5", email: "free5@example.com", name: "Free Five" });
+    await post("/api/trial/claim", c);
+    await db.run(`UPDATE users SET trial_claimed_at = ? WHERE email = 'free5@example.com'`, [Date.now() - 2 * 60 * 60 * 1000]);
+    assert.strictEqual((await trialOf(c)).state, "used");
+    assert.strictEqual((await req("/api/engine/worker.js", { cookie: c })).status, 403);
+    assert.strictEqual((await post("/api/trial/claim", c)).status, 403, "can't restart it by waiting");
+  });
+
+  await test("finishing with nothing in progress is refused", async () => {
+    const c = await signIn({ sub: "g-free6", email: "free6@example.com", name: "Free Six" });
+    assert.strictEqual((await post("/api/trial/finish", c)).status, 400);
+  });
+
+  await test("accounts that have already had a plan don't get a free voice; paying accounts don't need one", async () => {
+    const c = await signIn({ sub: "g-free7", email: "free7@example.com", name: "Free Seven" });
+    const id = (await me(c)).user.id;
+    await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { userId: id } });
+    assert.strictEqual((await trialOf(c)).state, "n/a", "an active plan makes it irrelevant");
+    assert.strictEqual((await post("/api/trial/claim", c)).status, 400);
+    await req("/api/admin/users/revoke", { cookie: adminCookie, method: "POST", body: { userId: id } });
+    assert.strictEqual((await trialOf(c)).state, "unavailable", "ended customers are not 'new accounts'");
+    assert.strictEqual((await post("/api/trial/claim", c)).status, 403);
+    assert.strictEqual((await req("/api/engine/worker.js", { cookie: c })).status, 403);
+  });
+
+  await test("an admin activating someone mid-way keeps their engine working (plan takes over)", async () => {
+    const c = await signIn({ sub: "g-free8", email: "free8@example.com", name: "Free Eight" });
+    await post("/api/trial/claim", c);
+    await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { userId: (await me(c)).user.id } });
+    assert.strictEqual((await req("/api/engine/worker.js", { cookie: c })).status, 200);
+  });
+
+  await test("cross-site requests can't claim or finish a free voice", async () => {
+    const c = await signIn({ sub: "g-free9", email: "free9@example.com", name: "Free Nine" });
+    const evil = await req("/api/trial/claim", { cookie: c, method: "POST", body: {}, headers: { origin: "https://evil.example" } });
+    assert.strictEqual(evil.status, 403);
+    assert.strictEqual((await trialOf(c)).state, "available");
+  });
+
+  await test("/api/setup-check tells the owner what to register with Google, and leaks no secrets", async () => {
+    const res = await req("/api/setup-check");
+    assert.strictEqual(res.status, 200);
+    assert.ok((res.headers.get("cache-control") || "").includes("no-store"));
+    const j = await res.json();
+    assert.strictEqual(j.googleRedirectUri, `${BASE}/api/auth/google/callback`, "the exact address to register in Google");
+    assert.strictEqual(j.contactEmailSet, true);
+    assert.strictEqual(j.googleConfigured, true);
+    assert.strictEqual(j.databaseIsHosted, false, "tests use a local file, and it says so");
+    assert.ok(j.problems.some((p) => /TURSO/.test(p)), "…and it flags that as a problem for an online site");
+    const raw = JSON.stringify(j);
+    for (const secret of [process.env.GOOGLE_CLIENT_SECRET, "owner@example.com", "admin@example.com"]) assert.ok(!raw.includes(secret), "no secret or admin email in the output");
+    // opening the site on a different address than APP_URL is the classic sign-in mistake: it must be called out
+    const wrong = await new Promise((resolve, reject) => {
+      require("http").get({ host: "127.0.0.1", port: PORT, path: "/api/setup-check", headers: { Host: "somewhere-else.example" } }, (r) => {
+        let b = "";
+        r.on("data", (d) => (b += d));
+        r.on("end", () => resolve(JSON.parse(b)));
+      }).on("error", reject);
+    });
+    assert.ok(wrong.problems.some((p) => /APP_URL is .* but you opened/.test(p)), JSON.stringify(wrong.problems));
   });
 
   await test("unknown API routes return JSON 404", async () => {

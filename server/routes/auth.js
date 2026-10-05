@@ -4,7 +4,7 @@ const crypto = require("crypto");
 const db = require("../db");
 const google = require("../utils/google");
 const { COOKIE, cookieOptions, createSession, destroySession } = require("../utils/sessions");
-const { isSecure, planInfo, isAdminEmail, publicConfig } = require("../utils/config");
+const { isSecure, planInfo, trialInfo, isAdminEmail, publicConfig } = require("../utils/config");
 
 const router = express.Router();
 const STATE_COOKIE = "kuku_oauth_state";
@@ -98,6 +98,7 @@ function me(req, res) {
       lastLogin: req.user.last_login || null,
     },
     plan: planInfo(req.user),
+    trial: trialInfo(req.user),
     config,
   });
 }

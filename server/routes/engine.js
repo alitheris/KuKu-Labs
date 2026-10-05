@@ -11,13 +11,13 @@
 // opens DevTools and removes an overlay.)
 
 const express = require("express");
-const { requireActivePlan } = require("../utils/guards");
+const { requireEngineAccess } = require("../utils/guards");
 const workerSource = require("../engine/workerSource");
 const { directives, toHeader } = require("../utils/csp");
 
 const router = express.Router();
 
-router.get("/worker.js", requireActivePlan, (req, res) => {
+router.get("/worker.js", requireEngineAccess, (req, res) => {
   res
     .set("Content-Type", "application/javascript; charset=utf-8")
     // A worker runs under the policy in ITS OWN response, not the page's. This one

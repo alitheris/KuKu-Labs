@@ -37,7 +37,9 @@ const SCHEMA = [
     google_id        TEXT UNIQUE,
     created_at       INTEGER NOT NULL,
     last_login       INTEGER,
-    plan_expires_at  INTEGER NOT NULL DEFAULT 0
+    plan_expires_at  INTEGER NOT NULL DEFAULT 0,
+    trial_claimed_at INTEGER,
+    trial_used_at    INTEGER
   )`,
   // Session tokens are stored hashed, so a leaked database can't be replayed.
   `CREATE TABLE IF NOT EXISTS sessions (
@@ -65,6 +67,12 @@ function ensureSchema() {
   if (!ready) {
     ready = (async () => {
       for (const sql of SCHEMA) await client.execute(sql);
+      // "CREATE TABLE IF NOT EXISTS" never adds columns to a table that already exists, so a
+      // database made by an earlier version is upgraded here, once, the first time it's opened.
+      const have = (await client.execute(`SELECT name FROM pragma_table_info('users')`)).rows.map((r) => r.name);
+      for (const col of ["trial_claimed_at", "trial_used_at"]) {
+        if (!have.includes(col)) await client.execute(`ALTER TABLE users ADD COLUMN ${col} INTEGER`);
+      }
     })();
   }
   return ready;

@@ -364,3 +364,13 @@ a,button,label,select,input[type=range]{-webkit-tap-highlight-color:transparent;
   .acct-grid [data-card="data"]{order:3}
   .acct-grid [data-card="delete"]{order:4}
 }
+
+
+/* ----------------------------------------------------------------- the free voice */
+.trial-banner{margin-bottom:16px;padding:12px 16px;border-radius:14px;background:#f0f6ff;color:#1a4fb3;font-size:14px;line-height:1.5}
+.trial-pill{display:inline-block;margin-bottom:14px;padding:4px 12px;border-radius:999px;background:#e6f6ea;color:#1a7f37;font-size:12.5px;font-weight:600}
+.trial-more{margin-top:18px;font-size:14px;color:#6e6e73}
+.trial-done{border-color:rgba(0,102,255,.25)}
+.trial-wrap{max-width:760px;display:flex;flex-direction:column;gap:20px}
+.trial-results{display:flex;flex-direction:column;gap:20px}
+.trial-results:empty{display:none}

@@ -155,11 +155,12 @@ export function mountResult(container, r, { prepend = false } = {}) {
       document.body.appendChild(a);
       a.click();
       a.remove();
+      r.downloaded = true;
     }
     if (b.dataset.a === "share") {
       const file = new File([r.blob], r.filename, { type: "audio/wav" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: "KUKU Labs" }); } catch (err) { /* cancelled */ }
+        try { await navigator.share({ files: [file], title: "KUKU Labs" }); r.downloaded = true; } catch (err) { /* cancelled */ }
       } else toast("Sharing isn’t available on this device — use Download.");
     }
   });
