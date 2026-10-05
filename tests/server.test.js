@@ -480,6 +480,21 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     assert.ok(wrong.problems.some((p) => /APP_URL is .* but you opened/.test(p)), JSON.stringify(wrong.problems));
   });
 
+  await test("sign-in started on the wrong address is moved to APP_URL first (so the cookie matches), without looping", async () => {
+    const hit = (path, host) => new Promise((resolve, reject) => {
+      require("http").get({ host: "127.0.0.1", port: PORT, path, headers: { Host: host } }, (r) => { r.resume(); resolve({ status: r.statusCode, location: r.headers.location, setCookie: r.headers["set-cookie"] }); }).on("error", reject);
+    });
+    const moved = await hit("/api/auth/google", "www.somewhere-else.example");
+    assert.strictEqual(moved.status, 302);
+    assert.strictEqual(moved.location, `${BASE}/api/auth/google?c=1`, "sent to the canonical address");
+    assert.ok(!moved.setCookie, "no sign-in cookie is set on the wrong address");
+    const ok = await hit("/api/auth/google", `localhost:${PORT}`);
+    assert.ok(ok.location.startsWith("https://accounts.google.com/"), "on the right address it goes straight to Google");
+    assert.ok(ok.setCookie && ok.setCookie.some((c) => c.startsWith("kuku_oauth_state=")));
+    const noLoop = await hit("/api/auth/google?c=1", "www.somewhere-else.example");
+    assert.ok(noLoop.location.startsWith("https://accounts.google.com/"), "once moved (c=1) it never redirects again");
+  });
+
   await test("unknown API routes return JSON 404", async () => {
     const res = await req("/api/nope");
     assert.strictEqual(res.status, 404);

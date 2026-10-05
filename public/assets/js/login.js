@@ -5,7 +5,7 @@ import { esc } from "./api.js";
 
 const MESSAGES = {
   cancelled: "Google sign-in was cancelled.",
-  expired: "That sign-in took too long. Please try again.",
+  expired: "That sign-in took too long, or it started on a different web address. Please open the site’s main address and try again.",
   unverified: "Your Google email address isn’t verified, so we can’t sign you in with it.",
   not_configured: "Google sign-in isn’t set up on this site yet.",
   failed: "We couldn’t sign you in with Google. Please try again.",

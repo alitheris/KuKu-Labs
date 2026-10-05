@@ -140,6 +140,12 @@ async function route() {
 
 window.addEventListener("hashchange", route);
 
+// After Google sends someone back, its one-time sign-in parameters (code, state…) can be left in the
+// address bar. They're single-use and no longer needed, so tidy them away; the #/… part stays.
+if (/[?&](code|state|iss|authuser|prompt)=/.test(location.search)) {
+  history.replaceState(null, "", location.pathname + location.hash);
+}
+
 (async function boot() {
   renderNav();
   await ctx.refresh();

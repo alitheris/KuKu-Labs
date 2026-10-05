@@ -135,6 +135,21 @@ the contact email, Google keys and hosted database. It contains nothing secret.
 - **A setting "isn't working"** → after adding or changing any variable in Netlify you must run
   *Deploys → Trigger deploy → Deploy project*; only then do the server functions see it.
 
+### Signed in with Google, but landed on the wrong address and got "took too long"?
+
+Sign-in has to start and finish on **one** address: the one in `APP_URL`. The anti-forgery cookie is created on
+the address where sign-in starts, and a browser never shows it to a different address. If `APP_URL` is
+`https://something.netlify.app` but people open `https://kukulabs.online`, Google sends them back to the
+netlify.app address and the cookie isn't there. To fix it for good:
+
+1. Netlify → Environment variables → **`APP_URL`** = exactly the address you want people to use, e.g. `https://kukulabs.online` (https, no `/` at the end).
+2. Google Cloud → your client → **Authorized redirect URIs** → add `https://kukulabs.online/api/auth/google/callback` (keep the old ones).
+3. Netlify → **Domain management** → make `kukulabs.online` the **primary domain**, so the netlify.app and `www` addresses redirect to it.
+4. **Deploys → Trigger deploy → Deploy project.** Then test in a private window.
+
+The server now also moves anyone who starts sign-in on a different address to the `APP_URL` one first, and the page tidies
+Google's long parameters out of the address bar. `/api/setup-check` shows `APP_URL` next to the address you opened.
+
 ## 4c. The free voice
 
 Every account that has **never had a plan** can make **one free voice**: a single Text to Speech generation of

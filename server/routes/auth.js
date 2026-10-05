@@ -4,7 +4,7 @@ const crypto = require("crypto");
 const db = require("../db");
 const google = require("../utils/google");
 const { COOKIE, cookieOptions, createSession, destroySession } = require("../utils/sessions");
-const { isSecure, planInfo, trialInfo, isAdminEmail, publicConfig } = require("../utils/config");
+const { isSecure, configuredUrl, planInfo, trialInfo, isAdminEmail, publicConfig } = require("../utils/config");
 
 const router = express.Router();
 const STATE_COOKIE = "kuku_oauth_state";
@@ -15,6 +15,15 @@ const login = (error, code) =>
 // ------------------------------------------------------------ start sign-in
 router.get("/google", (req, res) => {
   if (!google.configured()) return res.redirect(login("not_configured"));
+
+  // Sign-in has to START on the same address Google will send people back to (APP_URL): the
+  // anti-forgery cookie belongs to the address that set it, and a browser won't show it to any
+  // other. So anyone who starts elsewhere (www, the netlify.app address, 127.0.0.1…) is moved first.
+  // (c=1 marks "already moved", so a misconfigured setup can never loop.)
+  const canonical = configuredUrl();
+  if (canonical && req.query.c !== "1" && req.get("host") !== new URL(canonical).host) {
+    return res.redirect(`${canonical}/api/auth/google?c=1`);
+  }
 
   const state = crypto.randomBytes(16).toString("hex");
   res.cookie(STATE_COOKIE, state, {
