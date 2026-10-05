@@ -1,0 +1,24 @@
+{
+  "name": "kuku-labs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "KUKU Labs — text to speech and voice cloning studio.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "build:engine": "node scripts/build-engine.js",
+    "check": "node scripts/check-setup.js",
+    "test": "node tests/server.test.js && node tests/worker.test.js"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.14.0",
+    "cookie-parser": "^1.4.6",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.4.0",
+    "helmet": "^7.1.0",
+    "serverless-http": "^3.2.0"
+  },
+  "engines": { "node": ">=18.18.0" }
+}
