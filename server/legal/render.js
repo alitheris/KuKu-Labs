@@ -1,0 +1,82 @@
+// server/legal/render.js — turns the legal content into a complete, static HTML page.
+// No JavaScript is needed to read it, so search engines and Google's verification
+// checks see the full text.
+const { esc } = require("./content");
+
+function block(b) {
+  const [kind, body] = b;
+  if (kind === "p") return `<p>${body}</p>`;
+  if (kind === "h3") return `<h3>${body}</h3>`;
+  if (kind === "ul") return `<ul>${body.map((li) => `<li>${li}</li>`).join("")}</ul>`;
+  if (kind === "table") {
+    return `<div class="legal-table-wrap"><table><thead><tr>${body.head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${body.rows
+      .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`)
+      .join("")}</tbody></table></div>`;
+  }
+  return "";
+}
+
+function renderPage(doc, which, c) {
+  const url = `${c.siteUrl}/${which}`;
+  const other = which === "privacy" ? ["terms", "Terms & Conditions"] : ["privacy", "Privacy Policy"];
+  const toc = doc.sections.map((s, i) => `<li><a href="#${s.id}">${esc(s.title)}</a></li>`).join("");
+  const sections = doc.sections
+    .map((s, i) => `<section id="${s.id}"><h2>${i + 1}. ${esc(s.title)}</h2>${s.blocks.map(block).join("")}</section>`)
+    .join("\n");
+  const warn = c.email
+    ? ""
+    : `<div class="legal-warn"><strong>Site owner:</strong> set <code>CONTACT_EMAIL</code> in your settings so people (and Google) can see how to reach you here.</div>`;
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${esc(doc.title)} — ${esc(c.name)}</title>
+<meta name="description" content="${esc(doc.description)}">
+<link rel="canonical" href="${esc(url)}">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="${esc(doc.title)} — ${esc(c.name)}">
+<meta property="og:description" content="${esc(doc.description)}">
+<meta property="og:url" content="${esc(url)}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+<div class="page">
+  <div class="nav-wrap"><div class="nav">
+    <a href="/" class="brand"><img src="/logo.svg" alt="" height="24" style="height:24px;width:auto"><span>${esc(c.name)}</span></a>
+    <div class="nav-links"><a href="/">Home</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
+    <a href="/" class="nav-pill">Open ${esc(c.name)}</a>
+  </div></div>
+
+  <main class="legal">
+    <h1>${esc(doc.title)}</h1>
+    <p class="legal-meta">Last updated: ${esc(c.updated)}</p>
+    <p class="legal-intro">${doc.intro}</p>
+    ${warn}
+    <nav class="toc" aria-label="On this page"><div class="toc-t">On this page</div><ol>${toc}</ol></nav>
+    ${sections}
+    <p class="legal-also">See also: <a href="/${other[0]}">${other[1]}</a></p>
+  </main>
+
+  <footer style="background:#f5f5f7;padding:56px 24px;border-top:1px solid rgba(0,0,0,.06)">
+    <div class="foot">
+      <div style="max-width:300px"><div style="font-weight:600;font-size:17px;letter-spacing:-.02em">${esc(c.name)}</div><p style="color:#6e6e73;line-height:1.55;font-size:14px">Voice, image and script — in one studio.</p></div>
+      <div class="foot-cols">
+        <div style="display:flex;flex-direction:column;gap:12px"><span style="color:#1d1d1f;font-weight:600">Company</span><a href="/terms" style="color:#6e6e73">Terms &amp; Conditions</a><a href="/privacy" style="color:#6e6e73">Privacy Policy</a></div>
+      </div>
+    </div>
+    <div class="foot-copy">© 2026 ${esc(c.name)}. All rights reserved.</div>
+  </footer>
+</div>
+</body>
+</html>`;
+}
+
+module.exports = { renderPage };

@@ -125,6 +125,18 @@ async function test(name, fn) {
     assert.strictEqual(other.status, 302, "a different visitor is unaffected");
   });
 
+  await test("the privacy policy and terms are served through the function, whichever URL shape arrives", async () => {
+    for (const rewritten of [false, true]) {
+      for (const p of ["/privacy", "/terms"]) {
+        const r = await call("GET", rewritten ? "/api/legal" + p : p, { rewritten });
+        assert.strictEqual(r.status, 200, `${p} rewritten=${rewritten}`);
+        assert.ok(r.body.includes("<h2") && !/<script/i.test(r.body), `${p} is a full, script-free page`);
+        assert.ok((r.header("content-type") || "").includes("text/html"));
+      }
+    }
+  });
+
   console.log(`\n${passed} passed${process.exitCode ? " — with failures" : ""}\n`);
+
   process.exit(process.exitCode || 0);
 })();

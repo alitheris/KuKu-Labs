@@ -17,6 +17,8 @@ Object.assign(process.env, {
   GOOGLE_CLIENT_SECRET: "test-secret",
   ADMIN_EMAILS: "admin@example.com",
   SUPPORT_CONTACT: "mailto:owner@example.com",
+  CONTACT_EMAIL: "legal@kukulabs.test",
+  LEGAL_COUNTRY: "Testland",
 });
 
 const realFetch = global.fetch;
@@ -285,6 +287,83 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     assert.ok(!scriptRule.includes("'unsafe-inline'") && !scriptRule.includes("*") && !scriptRule.includes("http:"), "scripts: only our origin + jsDelivr, no inline, no wildcards — got: " + scriptRule);
     const page = (await req("/")).headers.get("content-security-policy");
     assert.ok(!/'unsafe-eval'/.test(page), "the pages people type into stay strict");
+  });
+
+  // ------------------------------------------------------------- legal pages
+  await test("/privacy and /terms are real, complete pages that need no JavaScript", async () => {
+    for (const [p, h1] of [["/privacy", "Privacy Policy"], ["/terms", "Terms &amp; Conditions"]]) {
+      const res = await req(p);
+      assert.strictEqual(res.status, 200, p);
+      assert.ok((res.headers.get("content-type") || "").includes("text/html"));
+      const html = await res.text();
+      assert.ok(html.includes(`<h1>${h1}</h1>`) || html.includes(`<h1>${h1.replace("&amp;", "&")}</h1>`), `${p} has its heading`);
+      assert.ok(!/<script/i.test(html), `${p} needs no scripts`);
+      assert.ok(html.includes("mailto:legal@kukulabs.test"), `${p} shows how to reach the owner`);
+      assert.ok((html.match(/<h2/g) || []).length >= 14, `${p} is complete (${(html.match(/<h2/g) || []).length} sections)`);
+      assert.ok(!html.includes("set <code>CONTACT_EMAIL</code>"), "no 'owner, set your email' warning when configured");
+    }
+    const priv = await (await req("/privacy")).text();
+    assert.ok(priv.includes("Limited Use requirements"), "Google user-data (Limited Use) statement");
+    assert.ok(priv.includes("Testland") && !priv.includes("undefined"), "country from settings; no template leftovers");
+    const terms = await (await req("/terms")).text();
+    assert.ok(terms.includes("Testland") && terms.includes('href="/privacy"') && terms.includes("30,000 characters"));
+  });
+
+  await test("the policy is true to the code: cookies, storage, providers and stored fields match", async () => {
+    const priv = await (await req("/privacy")).text();
+    // every cookie the server really sets is disclosed
+    const start = await req("/api/auth/google");
+    assert.ok(cookiesFrom(start).some((c) => c.startsWith("kuku_oauth_state=")));
+    assert.ok(priv.includes("kuku_oauth_state") && priv.includes("kuku_session"));
+    // every third-party host the pages are allowed to contact is named
+    const { directives } = require("../server/utils/csp");
+    const hosts = [...directives().scriptSrc, ...directives().connectSrc, ...directives().styleSrc].join(" ");
+    for (const [host, name] of [["cdn.jsdelivr.net", "jsDelivr"], ["huggingface.co", "Hugging Face"], ["fonts.googleapis.com", "Google Fonts"]]) {
+      assert.ok(hosts.includes(host), `${host} is in the policy list`);
+      assert.ok(priv.includes(name), `the privacy policy names ${name}`);
+    }
+    // the policy lists exactly what the users table keeps (no picture, no password, nothing hidden)
+    const cols = (await db.all(`PRAGMA table_info(users)`)).map((r) => r.name).sort();
+    assert.deepStrictEqual(cols, ["created_at", "email", "google_id", "id", "last_login", "name", "plan_expires_at"], "users columns changed — update the Privacy Policy");
+  });
+
+  // ---------------------------------------------------------------- account
+  await test("/api/me tells the Account page when the account was created and last used", async () => {
+    const c = await signIn({ sub: "g-acct", email: "acct@example.com", name: "Acct" });
+    const j = await me(c);
+    assert.ok(j.user.createdAt > 0 && j.user.lastLogin > 0);
+  });
+
+  await test("deleting your own account removes everything about you, and needs an explicit confirmation", async () => {
+    const c = await signIn({ sub: "g-del", email: "del@example.com", name: "Del" });
+    const id = (await me(c)).user.id;
+    await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { userId: id } });
+    assert.strictEqual((await req("/api/account/delete", { method: "POST", body: { confirm: "DELETE" } })).status, 401, "must be signed in");
+    assert.strictEqual((await req("/api/account/delete", { cookie: c, method: "POST", body: { confirm: "yes" } })).status, 400, "wrong word refused");
+    assert.ok(await db.get(`SELECT id FROM users WHERE id = ?`, [id]), "still there after a refused attempt");
+
+    const ok = await req("/api/account/delete", { cookie: c, method: "POST", body: { confirm: "DELETE" } });
+    assert.strictEqual(ok.status, 200);
+    assert.strictEqual(await db.get(`SELECT id FROM users WHERE id = ?`, [id]), null, "user row gone");
+    assert.strictEqual((await db.all(`SELECT 1 FROM sessions WHERE user_id = ?`, [id])).length, 0, "sessions gone");
+    assert.strictEqual((await db.all(`SELECT 1 FROM activations WHERE user_id = ?`, [id])).length, 0, "plan records gone");
+    assert.strictEqual((await me(c)).user, null, "the old cookie no longer signs anyone in");
+    assert.strictEqual((await req("/api/engine/worker.js", { cookie: c })).status, 401);
+
+    const back = await signIn({ sub: "g-del", email: "del@example.com", name: "Del" });
+    const j = await me(back);
+    assert.notStrictEqual(j.user.id, id, "signing in again makes a brand-new account");
+    assert.strictEqual(j.plan.active, false, "…with no plan carried over");
+  });
+
+  await test("deleting an admin's account scrubs their email from the activity log", async () => {
+    const boss = await signIn({ sub: "g-admin2", email: "admin@example.com", name: "Owner Again" });
+    const target = await signIn({ sub: "g-t", email: "target@example.com", name: "T" });
+    await req("/api/admin/users/activate", { cookie: boss, method: "POST", body: { userId: (await me(target)).user.id } });
+    assert.ok((await db.all(`SELECT 1 FROM activations WHERE lower(admin_email) = 'admin@example.com'`)).length > 0);
+    await req("/api/account/delete", { cookie: boss, method: "POST", body: { confirm: "DELETE" } });
+    assert.strictEqual((await db.all(`SELECT 1 FROM activations WHERE lower(admin_email) = 'admin@example.com'`)).length, 0, "no trace of the deleted admin's email");
+    adminCookie = await signIn({ sub: "g-admin3", email: "admin@example.com", name: "Owner" }); // later tests still need an admin
   });
 
   await test("unknown API routes return JSON 404", async () => {

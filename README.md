@@ -123,6 +123,33 @@ list. Activate **your own email** for a month, then try Text to Speech and Voice
 
 ---
 
+## 4a. Privacy Policy, Terms and Google's branding check
+
+The site has real **/privacy** and **/terms** pages (not `#/…` routes), written from what the
+app actually does and readable without JavaScript. They show the contact address from
+`CONTACT_EMAIL` (**set it**; also optionally `LEGAL_NAME` and `LEGAL_COUNTRY`), then redeploy.
+A test keeps the policy honest: it fails if the cookies, third-party hosts or stored database
+fields change without the policy being updated.
+
+**Please have a lawyer in your country read both pages once.** The three business decisions in
+them are the refund wording (Terms → "Plans, payment and access"), the liability cap, and the
+governing law — change them in `server/legal/content.js`.
+
+**If Google says "Branding verification issues"** (home page not registered to you / privacy
+policy lacks content), do this *in order*:
+1. Connect `kukulabs.online` to the site (section 4b) and set `APP_URL` to it. Google cannot tie
+   `something.netlify.app` to you, because Netlify owns that domain.
+2. Prove you own the domain: <https://search.google.com/search-console> → **Add property → Domain** →
+   `kukulabs.online` → add the **TXT record** it shows (at your registrar, or in Netlify DNS) → **Verify**.
+   Use the **same Google account** that owns the Cloud project.
+3. Google Auth Platform → **Branding**: app name exactly **KUKU Labs**; home page
+   `https://kukulabs.online`; privacy policy `https://kukulabs.online/privacy`; terms
+   `https://kukulabs.online/terms`; Authorized domains: `kukulabs.online`; support email: yours.
+4. Press **Verify branding** and wait (Google says a few minutes; if it still shows the old error,
+   wait 24 hours and retry).
+
+---
+
 ## 4b. Use your own domain (example: kukulabs.online)
 
 Do this after the site works on its `…netlify.app` address. No code changes are needed.

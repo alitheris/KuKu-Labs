@@ -29,6 +29,10 @@ console.log("\nYou (the owner)");
 const admins = adminEmails();
 if (!admins.length) bad("ADMIN_EMAILS is empty — nobody will see the Admin panel");
 else ok(`Admin: ${admins.join(", ")}`);
+const { contactEmail } = require("../server/utils/config");
+if (!contactEmail()) bad("CONTACT_EMAIL is empty — your Privacy Policy and Terms (/privacy, /terms) must show how to reach you, and Google checks for it");
+else ok(`Legal pages show this contact address: ${contactEmail()}`);
+if (!process.env.LEGAL_COUNTRY) note("LEGAL_COUNTRY is empty — the Terms will say 'the country in which the operator is established'. Set it (e.g. Pakistan) for a clearer governing-law clause");
 if (!process.env.SUPPORT_CONTACT) note("SUPPORT_CONTACT is empty — people won't see how to contact you to activate their plan");
 else ok(`Contact link: ${process.env.SUPPORT_CONTACT}`);
 

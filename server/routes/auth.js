@@ -94,6 +94,8 @@ function me(req, res) {
       email: req.user.email,
       name: req.user.name,
       isAdmin: isAdminEmail(req.user.email),
+      createdAt: req.user.created_at || null,
+      lastLogin: req.user.last_login || null,
     },
     plan: planInfo(req.user),
     config,

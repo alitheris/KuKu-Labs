@@ -16,6 +16,20 @@
   status = 200
   to = "/.netlify/functions/api/:splat"
 
+# The privacy policy and terms are rendered by the function, so they always carry the
+# current contact details. They are real addresses, readable without JavaScript.
+[[redirects]]
+  force = true
+  from = "/privacy"
+  status = 200
+  to = "/.netlify/functions/api/legal/privacy"
+
+[[redirects]]
+  force = true
+  from = "/terms"
+  status = 200
+  to = "/.netlify/functions/api/legal/terms"
+
 # Security headers for every static file (the API sets its own via helmet).
 [[headers]]
   for = "/*"

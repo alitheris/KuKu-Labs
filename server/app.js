@@ -17,6 +17,8 @@ const { directives: cspDirectives } = require("./utils/csp");
 const auth = require("./routes/auth");
 const admin = require("./routes/admin");
 const engine = require("./routes/engine");
+const legal = require("./routes/legal");
+const account = require("./routes/account");
 
 const app = express();
 app.set("trust proxy", 1);
@@ -88,7 +90,9 @@ app.use("/api/auth", limiter(60));
 app.use("/api/admin", limiter(300));
 
 // ------------------------------------------------------------------------ routes
+app.use(legal); // /privacy and /terms (real pages, readable without JavaScript)
 app.get("/api/me", auth.me);
+app.use("/api/account", account);
 app.use("/api/auth", auth.router);
 app.use("/api/admin", admin);
 app.use("/api/engine", engine);

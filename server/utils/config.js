@@ -23,6 +23,27 @@ function isSecure(req) {
   return configuredUrl().startsWith("https://") || !!(req && req.secure);
 }
 
+/** Who people write to — shown on the privacy policy and terms. Set CONTACT_EMAIL. */
+function contactEmail() {
+  const e = (process.env.CONTACT_EMAIL || "").trim();
+  if (e) return e;
+  const m = /^mailto:([^?]+)/i.exec((process.env.SUPPORT_CONTACT || "").trim());
+  return m ? decodeURIComponent(m[1]) : "";
+}
+
+function legalConfig(req) {
+  const name = "KUKU Labs";
+  return {
+    name,
+    legalName: (process.env.LEGAL_NAME || "").trim() || name,
+    country: (process.env.LEGAL_COUNTRY || "").trim(),
+    email: contactEmail(),
+    siteUrl: baseUrl(req),
+    price: "US$10",
+    updated: "October 6, 2026",
+  };
+}
+
 function adminEmails() {
   return (process.env.ADMIN_EMAILS || "")
     .split(",")
@@ -67,4 +88,4 @@ function publicConfig() {
   };
 }
 
-module.exports = { configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, addMonths, publicConfig, DAY };
+module.exports = { contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, addMonths, publicConfig, DAY };
