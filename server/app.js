@@ -1,0 +1,110 @@
+// server/app.js
+// The whole backend. server/index.js runs it locally; netlify/functions/api.js
+// wraps the same app for Netlify. (On Netlify the CDN serves /public directly
+// and only /api/* reaches this app.)
+
+require("dotenv").config();
+
+const path = require("path");
+const express = require("express");
+const helmet = require("helmet");
+const cookieParser = require("cookie-parser");
+const rateLimit = require("express-rate-limit");
+
+const { attachUser } = require("./utils/guards");
+const { baseUrl } = require("./utils/config");
+const { directives: cspDirectives } = require("./utils/csp");
+const auth = require("./routes/auth");
+const admin = require("./routes/admin");
+const engine = require("./routes/engine");
+
+const app = express();
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
+
+// On Netlify the function can be handed either the original /api/... address or the
+// rewritten /.netlify/functions/api/... one. Treat both as /api/... so routes always match.
+const FUNCTION_PREFIX = "/.netlify/functions/api";
+app.use((req, res, next) => {
+  if (req.url.startsWith(FUNCTION_PREFIX)) req.url = "/api" + req.url.slice(FUNCTION_PREFIX.length);
+  next();
+});
+
+// -------------------------------------------------------------- security headers
+// The Content-Security-Policy lives in utils/csp.js (shared with the engine route).
+// If the browser console ever shows "violates Content Security Policy", the blocked
+// host belongs in that file — and in netlify.toml, which repeats it for static pages.
+app.use(
+  helmet({
+    contentSecurityPolicy: { directives: cspDirectives() },
+    // COEP would block the cross-origin model/runtime downloads.
+    crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: { policy: "same-origin" },
+  })
+);
+
+app.use(express.json({ limit: "100kb" }));
+app.use(cookieParser());
+
+// ----------------------------------------------------------- CSRF: same-origin only
+// State-changing requests must come from this site. Browsers always send an
+// Origin header on cross-site POSTs, so a mismatch is a forged request.
+app.use((req, res, next) => {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
+  const origin = req.headers.origin;
+  if (!origin) return next();
+  try {
+    const host = new URL(origin).host;
+    const allowed = [req.headers.host, req.headers["x-forwarded-host"], new URL(baseUrl(req)).host];
+    if (allowed.includes(host)) return next();
+  } catch (e) {}
+  res.status(403).json({ error: "Cross-site request blocked." });
+});
+
+app.use(attachUser);
+
+// ------------------------------------------------------------------- rate limits
+// Who is asking? Inside a Netlify function Express can't see the network socket, so it
+// has no address to count by (and everyone would share one counter). Netlify attaches
+// the real visitor address to every request; fall back to Express's own when it's absent.
+const clientKey = (req) =>
+  req.headers["x-nf-client-connection-ip"] ||
+  req.ip ||
+  String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() ||
+  "unknown";
+
+const limiter = (limit, windowMs = 15 * 60 * 1000) =>
+  rateLimit({
+    windowMs,
+    limit,
+    keyGenerator: clientKey,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many requests. Try again in a few minutes." },
+  });
+
+app.use("/api", limiter(600));
+app.use("/api/auth", limiter(60));
+app.use("/api/admin", limiter(300));
+
+// ------------------------------------------------------------------------ routes
+app.get("/api/me", auth.me);
+app.use("/api/auth", auth.router);
+app.use("/api/admin", admin);
+app.use("/api/engine", engine);
+app.get("/api/health", (req, res) => res.json({ ok: true }));
+app.use("/api", (req, res) => res.status(404).json({ error: "Not found." }));
+
+// Error handler: never leak internals.
+app.use((err, req, res, next) => {
+  console.error(err);
+  if (res.headersSent) return next(err);
+  res.status(500).json({ error: "Something went wrong." });
+});
+
+// ---------------------------------------------------- static site (local dev only)
+const PUBLIC_DIR = path.join(__dirname, "..", "public");
+app.use(express.static(PUBLIC_DIR));
+app.use((req, res) => res.status(404).sendFile(path.join(PUBLIC_DIR, "404.html")));
+
+module.exports = app;

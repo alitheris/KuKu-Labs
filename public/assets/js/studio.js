@@ -1,0 +1,238 @@
+// studio.js — the Studio: sidebar, header, and whichever tool is open.
+// Responsible for the "Your model is loading" screen, for locking the Studio
+// when a plan isn't active, and for noticing a plan ending while it's open.
+import { ctx, contactHref } from "./ctx.js";
+import { engine } from "./engine.js";
+import { overlay } from "./overlay.js";
+import { esc, toast } from "./api.js";
+import { S, TOOLS, resetForUser } from "./state.js";
+import { listVoices } from "./voice-store.js";
+import { mountTts } from "./tts.js";
+import { mountClone } from "./clone.js";
+import { soonBody } from "./soon.js";
+import { mountAdmin } from "./admin.js";
+
+let ownerId = null; // whose state S currently holds
+const POLL_MS = 45000;
+
+const friendly = (e) => {
+  const m = (e && e.message) || "Please check your connection and try again.";
+  return /fetch|network|download|Couldn.t/i.test(m) ? `${m} Check your connection and try again.` : m;
+};
+
+export function mount(view) {
+  if (ownerId !== ctx.user.id) {
+    resetForUser();
+    ownerId = ctx.user.id;
+  }
+  let alive = true;
+  let tool = null;
+  let booting = false;
+  let poll = null;
+
+  view.innerHTML = `
+  <section class="studio">
+    <div class="studio-in">
+      <aside class="side"><div class="side-h">STUDIO</div><div class="side-list" id="sideList"></div></aside>
+      <div class="studio-main">
+        <div class="studio-head" id="head"></div>
+        <div id="body"></div>
+      </div>
+    </div>
+  </section>`;
+  const $ = (id) => view.querySelector(id);
+  const body = $("#body");
+
+  const active = () => !!(ctx.plan && ctx.plan.active);
+  const currentTool = () => (S.tool === "admin" ? { id: "admin", label: "Admin", desc: "Activate and continue people’s plans." } : TOOLS.find((t) => t.id === S.tool) || TOOLS[0]);
+
+  // ------------------------------------------------------------------ chrome
+  function paintSide() {
+    const items = TOOLS.map(
+      (t) => `<button class="tool ${S.tool === t.id ? "on" : ""}" data-tool="${t.id}"><span class="ico"></span>${t.label}${t.live ? "" : `<span class="soon">Soon</span>`}</button>`
+    ).join("");
+    const admin = ctx.user.isAdmin ? `<div class="side-sep"></div><button class="tool ${S.tool === "admin" ? "on" : ""}" data-tool="admin"><span class="ico"></span>Admin</button>` : "";
+    $("#sideList").innerHTML = items + admin;
+  }
+
+  function badge() {
+    const p = ctx.plan;
+    if (p && p.active) return `Active · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"} left`;
+    return p && p.everActive ? "Plan ended" : "No active plan";
+  }
+
+  function paintHead() {
+    const t = currentTool();
+    const soon = t.id !== "admin" && !t.live;
+    $("#head").innerHTML = `
+      <div><div class="crumb">Studio / ${t.label}</div><h1>${t.label}</h1><p>${t.desc}</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${soon ? `<span class="badge">Coming soon</span>` : ""}<span class="badge" id="planBadge">${badge()}</span></div>`;
+  }
+
+  function lockedCard() {
+    const href = contactHref();
+    const ended = ctx.plan && ctx.plan.everActive;
+    return `<div class="card locked">
+      <div style="font-size:24px;font-weight:600;letter-spacing:-.03em">Your plan isn’t active</div>
+      <p>${ended ? "Your month has ended." : "Your account is ready."} Contact us to ${ended ? "continue" : "activate"} your plan — $10 for one month of unlimited text to speech and voice cloning.</p>
+      <div style="margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        ${href ? `<a class="btn-dark" href="${esc(href)}" target="_blank" rel="noopener">Contact us</a>` : ""}
+        <button class="btn-ghost" id="recheck">Check again</button>
+      </div>
+      <div style="margin-top:16px;font-size:13px;color:#86868b">Signed in as ${esc(ctx.user.email)}</div>
+    </div>`;
+  }
+
+  // -------------------------------------------------------------------- body
+  const host = {
+    toast,
+    ensureActive,
+    switchLanguage,
+    openTool(id) {
+      S.tool = id;
+      paintSide();
+      paintHead();
+      paintBody();
+    },
+  };
+
+  function paintBody() {
+    if (tool && tool.destroy) tool.destroy();
+    tool = null;
+    body.innerHTML = "";
+    const t = currentTool();
+
+    if (t.id === "admin") {
+      if (ctx.user.isAdmin) tool = mountAdmin(body, host);
+      return;
+    }
+    if (!t.live) {
+      body.innerHTML = soonBody(t.id);
+      return;
+    }
+    if (!active()) {
+      body.innerHTML = lockedCard();
+      $("#recheck")?.addEventListener("click", async () => {
+        await ctx.refresh();
+        if (active()) boot();
+        else toast("Your plan isn’t active yet.");
+        paintHead();
+      });
+      return;
+    }
+    if (!engine.ready) return; // the loading screen is up; we'll be called again when it finishes
+    tool = t.id === "tts" ? mountTts(body, host) : mountClone(body, host);
+  }
+
+  // ------------------------------------------------------------ the model
+  async function bootEngine() {
+    if (engine.ready) return true;
+    overlay.loading(engine._pct || 0);
+    try {
+      await engine.start((p) => overlay.progress(p));
+      await overlay.loaded();
+      S.clone.language = engine.language;
+      return true;
+    } catch (e) {
+      engine.terminate();
+      if ((await overlay.error(friendly(e))) === "retry") return bootEngine();
+      return false;
+    }
+  }
+
+  async function boot() {
+    if (booting || !active()) return;
+    booting = true;
+    try {
+      S.cloned = await listVoices(ctx.user.id).catch(() => []);
+      const ok = await bootEngine();
+      if (alive) paintBody();
+      if (!ok && alive) toast("The voice engine didn’t start. Reload the page to try again.");
+    } finally {
+      booting = false;
+    }
+  }
+
+  async function switchLanguage(lang) {
+    if (lang === engine.language) return true;
+    overlay.loading(0);
+    try {
+      await engine.setLanguage(lang, (p) => overlay.progress(p));
+      await overlay.loaded();
+      S.clone.language = engine.language;
+      return true;
+    } catch (e) {
+      if ((await overlay.error(friendly(e))) === "retry") return switchLanguage(lang);
+      // A half-finished switch leaves the engine unusable — start fresh.
+      engine.terminate();
+      await bootEngine();
+      if (alive) paintBody();
+      return false;
+    }
+  }
+
+  // ---------------------------------------------------------- plan lifecycle
+  async function ensureActive() {
+    await ctx.refresh();
+    if (!ctx.user) {
+      location.hash = "#/login";
+      return false;
+    }
+    if (active()) return true;
+    lockNow();
+    return false;
+  }
+
+  function lockNow() {
+    engine.terminate();
+    overlay.hide();
+    paintHead();
+    paintBody();
+    toast("Your plan has ended.");
+  }
+
+  async function check() {
+    if (!alive || document.hidden) return;
+    const was = active();
+    await ctx.refresh();
+    if (!alive) return;
+    if (!ctx.user) {
+      location.hash = "#/login";
+      return;
+    }
+    if (was && !active()) lockNow();
+    else if (!was && active()) {
+      paintHead();
+      boot();
+    } else {
+      const b = $("#planBadge");
+      if (b) b.textContent = badge();
+    }
+  }
+  const onVisible = () => document.visibilityState === "visible" && check();
+  document.addEventListener("visibilitychange", onVisible);
+  poll = setInterval(check, POLL_MS);
+
+  // ------------------------------------------------------------------ events
+  $("#sideList").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tool]");
+    if (!b || b.dataset.tool === S.tool) return;
+    host.openTool(b.dataset.tool);
+  });
+
+  paintSide();
+  paintHead();
+  paintBody();
+  boot();
+
+  return {
+    destroy() {
+      alive = false;
+      clearInterval(poll);
+      document.removeEventListener("visibilitychange", onVisible);
+      if (tool && tool.destroy) tool.destroy();
+      // loading carries on in the background; just don't leave the screen up
+      if (overlay.kind === "loading" || overlay.kind === "loaded") overlay.hide();
+    },
+  };
+}

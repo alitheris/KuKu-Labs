@@ -1,0 +1,117 @@
+// server/routes/admin.js
+// The owner's control panel: activate (or continue) someone's access for a
+// month at a time, or cut it off. Only emails listed in ADMIN_EMAILS can use it.
+const express = require("express");
+const crypto = require("crypto");
+const db = require("../db");
+const { requireAdmin } = require("../utils/guards");
+const { planInfo, addMonths } = require("../utils/config");
+
+const router = express.Router();
+router.use(requireAdmin);
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function shape(u) {
+  const plan = planInfo(u);
+  return {
+    id: u.id,
+    email: u.email,
+    name: u.name,
+    createdAt: u.created_at,
+    lastLogin: u.last_login || null,
+    expiresAt: plan.expiresAt,
+    active: plan.active,
+    hasSignedIn: !!u.google_id,
+  };
+}
+
+async function logAction(userId, adminEmail, action, months, before, after) {
+  await db.run(
+    `INSERT INTO activations (id, user_id, admin_email, action, months, expires_before, expires_after, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [crypto.randomUUID(), userId, adminEmail, action, months, before, after, Date.now()]
+  );
+}
+
+// ------------------------------------------------------------------ users
+router.get("/users", async (req, res) => {
+  const q = String(req.query.q || "").trim().toLowerCase();
+  const rows = q
+    ? await db.all(
+        `SELECT * FROM users WHERE lower(email) LIKE ? OR lower(name) LIKE ? ORDER BY created_at DESC LIMIT 200`,
+        [`%${q}%`, `%${q}%`]
+      )
+    : await db.all(`SELECT * FROM users ORDER BY created_at DESC LIMIT 200`);
+  res.json({ users: rows.map(shape) });
+});
+
+// ------------------------------------------------------- activate / continue
+// Adds `months` (default 1) on top of whatever time they have left, so
+// continuing someone early never wastes days. Works by user id, or by email
+// for someone who hasn't signed in yet (their plan is waiting when they do).
+router.post("/users/activate", async (req, res) => {
+  const months = Math.min(12, Math.max(1, parseInt(req.body?.months, 10) || 1));
+  let user = null;
+
+  if (req.body?.userId) {
+    user = await db.get(`SELECT * FROM users WHERE id = ?`, [String(req.body.userId)]);
+  } else if (req.body?.email) {
+    const email = String(req.body.email).trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) return res.status(400).json({ error: "That email address doesn't look right." });
+    user = await db.get(`SELECT * FROM users WHERE email = ?`, [email]);
+    if (!user) {
+      const id = crypto.randomUUID();
+      await db.run(
+        `INSERT INTO users (id, email, name, google_id, created_at, plan_expires_at) VALUES (?, ?, ?, NULL, ?, 0)`,
+        [id, email, email.split("@")[0], Date.now()]
+      );
+      user = await db.get(`SELECT * FROM users WHERE id = ?`, [id]);
+    }
+  }
+  if (!user) return res.status(404).json({ error: "User not found." });
+
+  const before = Number(user.plan_expires_at) || 0;
+  const after = addMonths(Math.max(Date.now(), before), months);
+  await db.run(`UPDATE users SET plan_expires_at = ? WHERE id = ?`, [after, user.id]);
+  await logAction(user.id, req.user.email, "activate", months, before, after);
+
+  res.json({ user: shape(await db.get(`SELECT * FROM users WHERE id = ?`, [user.id])) });
+});
+
+// ------------------------------------------------------------------ revoke
+router.post("/users/revoke", async (req, res) => {
+  const user = await db.get(`SELECT * FROM users WHERE id = ?`, [String(req.body?.userId || "")]);
+  if (!user) return res.status(404).json({ error: "User not found." });
+
+  // Ends the plan right now, but keeps the fact that they once had one — so it
+  // shows as "expired" (and offers "Continue") rather than "never activated".
+  // Sessions only prove identity; the plan is re-checked on every protected call.
+  const before = Number(user.plan_expires_at) || 0;
+  const after = before > 0 ? Math.min(before, Date.now() - 1000) : 0;
+  await db.run(`UPDATE users SET plan_expires_at = ? WHERE id = ?`, [after, user.id]);
+  await logAction(user.id, req.user.email, "revoke", null, before, after);
+
+  res.json({ user: shape(await db.get(`SELECT * FROM users WHERE id = ?`, [user.id])) });
+});
+
+// --------------------------------------------------------------------- log
+router.get("/log", async (req, res) => {
+  const rows = await db.all(
+    `SELECT a.*, u.email AS user_email FROM activations a
+     LEFT JOIN users u ON u.id = a.user_id ORDER BY a.created_at DESC LIMIT 50`
+  );
+  res.json({
+    log: rows.map((r) => ({
+      id: r.id,
+      userEmail: r.user_email,
+      adminEmail: r.admin_email,
+      action: r.action,
+      months: r.months,
+      expiresAfter: r.expires_after,
+      createdAt: r.created_at,
+    })),
+  });
+});
+
+module.exports = router;

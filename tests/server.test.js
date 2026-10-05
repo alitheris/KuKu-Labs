@@ -1,0 +1,300 @@
+// tests/server.test.js — run with `npm test`.
+// Starts the real app in-process and exercises it over HTTP. Google's servers
+// are stubbed, everything else (sessions, database, admin, gating) is real.
+
+const os = require("os");
+const path = require("path");
+const fs = require("fs");
+const assert = require("assert");
+
+const PORT = 4311;
+const DB = path.join(os.tmpdir(), `kuku-test-${Date.now()}.db`);
+Object.assign(process.env, {
+  PORT: String(PORT),
+  APP_URL: `http://localhost:${PORT}`,
+  DB_FILE: DB,
+  GOOGLE_CLIENT_ID: "test-client-id.apps.googleusercontent.com",
+  GOOGLE_CLIENT_SECRET: "test-secret",
+  ADMIN_EMAILS: "admin@example.com",
+  SUPPORT_CONTACT: "mailto:owner@example.com",
+});
+
+const realFetch = global.fetch;
+let nextProfile = null;
+global.fetch = async (url, opts) => {
+  const u = String(url);
+  if (u.startsWith("https://oauth2.googleapis.com/token")) {
+    return new Response(JSON.stringify({ access_token: "stub-token" }), { status: 200 });
+  }
+  if (u.startsWith("https://openidconnect.googleapis.com/v1/userinfo")) {
+    return new Response(JSON.stringify(nextProfile), { status: 200 });
+  }
+  return realFetch(url, opts);
+};
+
+const app = require("../server/app");
+const db = require("../server/db");
+const BASE = `http://localhost:${PORT}`;
+
+let passed = 0;
+async function test(name, fn) {
+  try {
+    await fn();
+    passed++;
+    console.log(`  ✓ ${name}`);
+  } catch (err) {
+    console.error(`  ✗ ${name}\n    ${err.message}`);
+    process.exitCode = 1;
+  }
+}
+
+const req = (p, { cookie, method = "GET", body, headers = {}, redirect = "manual" } = {}) =>
+  realFetch(BASE + p, {
+    method,
+    redirect,
+    headers: { ...(cookie ? { cookie } : {}), ...(body ? { "content-type": "application/json" } : {}), ...headers },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+
+const cookiesFrom = (res) => (res.headers.getSetCookie ? res.headers.getSetCookie() : []).map((c) => c.split(";")[0]);
+
+// Full Google round trip. Returns the session cookie.
+async function signIn(profile) {
+  nextProfile = { email_verified: true, ...profile };
+  const start = await req("/api/auth/google");
+  assert.strictEqual(start.status, 302);
+  const loc = new URL(start.headers.get("location"));
+  const state = loc.searchParams.get("state");
+  const stateCookie = cookiesFrom(start).find((c) => c.startsWith("kuku_oauth_state="));
+  const cb = await req(`/api/auth/google/callback?code=abc&state=${state}`, { cookie: stateCookie });
+  assert.strictEqual(cb.status, 302);
+  assert.strictEqual(cb.headers.get("location"), "/#/studio");
+  return cookiesFrom(cb).find((c) => c.startsWith("kuku_session="));
+}
+
+const me = async (cookie) => (await req("/api/me", { cookie })).json();
+
+(async () => {
+  const server = app.listen(PORT);
+  console.log("\nKUKU Labs server tests\n");
+
+  await test("anonymous /api/me has no user and reports Google as enabled", async () => {
+    const j = await me();
+    assert.strictEqual(j.user, null);
+    assert.strictEqual(j.config.googleEnabled, true);
+    assert.strictEqual(j.config.supportContact, "mailto:owner@example.com");
+  });
+
+  await test("starting Google sign-in redirects to Google with the right parameters", async () => {
+    const res = await req("/api/auth/google");
+    assert.strictEqual(res.status, 302);
+    const loc = new URL(res.headers.get("location"));
+    assert.strictEqual(loc.origin + loc.pathname, "https://accounts.google.com/o/oauth2/v2/auth");
+    assert.strictEqual(loc.searchParams.get("client_id"), process.env.GOOGLE_CLIENT_ID);
+    assert.strictEqual(loc.searchParams.get("redirect_uri"), `${BASE}/api/auth/google/callback`);
+    assert.strictEqual(loc.searchParams.get("response_type"), "code");
+    assert.ok(loc.searchParams.get("scope").includes("email"));
+    assert.ok(loc.searchParams.get("state").length >= 16);
+  });
+
+  await test("callback rejects a missing or forged state (CSRF on login)", async () => {
+    const bad = await req("/api/auth/google/callback?code=abc&state=forged", { cookie: "kuku_oauth_state=real" });
+    assert.strictEqual(bad.headers.get("location"), "/#/login?error=expired");
+    const none = await req("/api/auth/google/callback?code=abc&state=x");
+    assert.strictEqual(none.headers.get("location"), "/#/login?error=expired");
+  });
+
+  await test("a cancelled Google consent screen returns a friendly error", async () => {
+    const res = await req("/api/auth/google/callback?error=access_denied");
+    assert.strictEqual(res.headers.get("location"), "/#/login?error=cancelled");
+  });
+
+  await test("an unverified Google email is refused", async () => {
+    nextProfile = { sub: "g-unv", email: "unverified@example.com", name: "U", email_verified: false };
+    const start = await req("/api/auth/google");
+    const state = new URL(start.headers.get("location")).searchParams.get("state");
+    const sc = cookiesFrom(start).find((c) => c.startsWith("kuku_oauth_state="));
+    const cb = await req(`/api/auth/google/callback?code=abc&state=${state}`, { cookie: sc });
+    assert.strictEqual(cb.headers.get("location"), "/#/login?error=unverified");
+  });
+
+  let userCookie;
+  await test("signing in creates an account with no active plan", async () => {
+    userCookie = await signIn({ sub: "g-user-1", email: "Person@Example.com", name: "Pat Person" });
+    assert.ok(userCookie, "session cookie set");
+    const j = await me(userCookie);
+    assert.strictEqual(j.user.email, "person@example.com");
+    assert.strictEqual(j.user.isAdmin, false);
+    assert.strictEqual(j.plan.active, false);
+  });
+
+  await test("session tokens are stored hashed, never in plain text", async () => {
+    const token = userCookie.split("=")[1];
+    const rows = await db.all(`SELECT token_hash FROM sessions`);
+    assert.ok(rows.length > 0);
+    assert.ok(rows.every((r) => r.token_hash !== token && r.token_hash.length === 64));
+  });
+
+  await test("the voice engine is not served to anonymous or inactive accounts", async () => {
+    assert.strictEqual((await req("/api/engine/worker.js")).status, 401);
+    assert.strictEqual((await req("/api/engine/worker.js", { cookie: userCookie })).status, 403);
+  });
+
+  await test("non-admins cannot use the admin API", async () => {
+    assert.strictEqual((await req("/api/admin/users")).status, 401);
+    assert.strictEqual((await req("/api/admin/users", { cookie: userCookie })).status, 403);
+    const act = await req("/api/admin/users/activate", { cookie: userCookie, method: "POST", body: { email: "x@y.com" } });
+    assert.strictEqual(act.status, 403);
+  });
+
+  let adminCookie;
+  await test("an admin email is recognised and can list users", async () => {
+    adminCookie = await signIn({ sub: "g-admin", email: "admin@example.com", name: "Owner" });
+    assert.strictEqual((await me(adminCookie)).user.isAdmin, true);
+    const list = await (await req("/api/admin/users", { cookie: adminCookie })).json();
+    assert.ok(list.users.some((u) => u.email === "person@example.com"));
+  });
+
+  let personId;
+  await test("activating 1 month turns the plan on and unlocks the engine", async () => {
+    const list = await (await req("/api/admin/users?q=person@", { cookie: adminCookie })).json();
+    personId = list.users[0].id;
+    const res = await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { userId: personId, months: 1 } });
+    const j = await res.json();
+    assert.strictEqual(j.user.active, true);
+    const days = (j.user.expiresAt - Date.now()) / 864e5;
+    assert.ok(days > 27 && days < 32, `about a month, got ${days.toFixed(1)} days`);
+
+    const mine = await me(userCookie);
+    assert.strictEqual(mine.plan.active, true);
+    const eng = await req("/api/engine/worker.js", { cookie: userCookie });
+    assert.strictEqual(eng.status, 200);
+    assert.ok((await eng.text()).includes("KUKU Labs build of the VoiceForge inference worker"));
+    assert.ok(eng.headers.get("cache-control").includes("no-store"));
+    // The tokenizer library needs unsafe-eval; only the worker's own response grants it.
+    const wcsp = eng.headers.get("content-security-policy");
+    assert.ok(wcsp.includes("'unsafe-eval'") && wcsp.includes("'wasm-unsafe-eval'"), "worker policy: " + wcsp);
+    assert.ok(wcsp.includes("huggingface.co") && wcsp.includes("cdn.jsdelivr.net"), "worker can reach its model + runtime hosts");
+    assert.strictEqual((wcsp.match(/script-src /g) || []).length, 1, "a single script-src, not stacked");
+    assert.ok(eng.headers.get("content-type").includes("javascript"));
+  });
+
+  await test("continuing early adds a month on top of the time left (no days wasted)", async () => {
+    const before = (await me(userCookie)).plan.expiresAt;
+    await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { userId: personId } });
+    const after = (await me(userCookie)).plan.expiresAt;
+    const gap = (after - before) / 864e5;
+    assert.ok(gap > 27 && gap < 32, `~1 month added, got ${gap.toFixed(1)} days`);
+  });
+
+  await test("an expired plan locks the account out again", async () => {
+    await db.run(`UPDATE users SET plan_expires_at = ? WHERE id = ?`, [Date.now() - 1000, personId]);
+    const mine = await me(userCookie);
+    assert.strictEqual(mine.plan.active, false);
+    assert.strictEqual(mine.plan.everActive, true);
+    assert.strictEqual((await req("/api/engine/worker.js", { cookie: userCookie })).status, 403);
+  });
+
+  await test("after expiry, 'continue' restarts from today, not from the old date", async () => {
+    const res = await (await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { userId: personId } })).json();
+    const days = (res.user.expiresAt - Date.now()) / 864e5;
+    assert.ok(days > 27 && days < 32, `fresh month from now, got ${days.toFixed(1)} days`);
+  });
+
+  await test("revoking cuts access immediately", async () => {
+    const rv = await (await req("/api/admin/users/revoke", { cookie: adminCookie, method: "POST", body: { userId: personId } })).json();
+    assert.strictEqual(rv.user.active, false);
+    const m = await me(userCookie);
+    assert.strictEqual(m.plan.active, false);
+    assert.strictEqual(m.plan.everActive, true, "shows as ended, not as never-activated");
+    assert.strictEqual((await req("/api/engine/worker.js", { cookie: userCookie })).status, 403);
+  });
+
+  await test("an admin can activate by email before the person has ever signed in", async () => {
+    const res = await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { email: "Early@Bird.com" } });
+    const j = await res.json();
+    assert.strictEqual(j.user.active, true);
+    assert.strictEqual(j.user.hasSignedIn, false);
+    const bird = await signIn({ sub: "g-bird", email: "early@bird.com", name: "Early Bird" });
+    const m = await me(bird);
+    assert.strictEqual(m.plan.active, true, "plan was waiting for them");
+    assert.strictEqual((await req("/api/engine/worker.js", { cookie: bird })).status, 200);
+  });
+
+  await test("bad input to the admin API is rejected cleanly", async () => {
+    const bad = await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { email: "not-an-email" } });
+    assert.strictEqual(bad.status, 400);
+    const missing = await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { userId: "nope" } });
+    assert.strictEqual(missing.status, 404);
+  });
+
+  await test("the activation log records who did what", async () => {
+    const j = await (await req("/api/admin/log", { cookie: adminCookie })).json();
+    assert.ok(j.log.length >= 4);
+    assert.ok(j.log.every((l) => l.adminEmail === "admin@example.com"));
+    assert.ok(j.log.some((l) => l.action === "revoke"));
+  });
+
+  await test("cross-site POSTs are blocked, same-site ones pass", async () => {
+    const evil = await req("/api/auth/logout", { method: "POST", cookie: userCookie, headers: { origin: "https://evil.example" } });
+    assert.strictEqual(evil.status, 403);
+    const evilAdmin = await req("/api/admin/users/revoke", {
+      method: "POST", cookie: adminCookie, body: { userId: personId }, headers: { origin: "https://evil.example" },
+    });
+    assert.strictEqual(evilAdmin.status, 403);
+    const ok = await req("/api/auth/logout", { method: "POST", cookie: userCookie, headers: { origin: BASE } });
+    assert.strictEqual(ok.status, 200);
+  });
+
+  await test("logging out kills the session server-side", async () => {
+    assert.strictEqual((await me(userCookie)).user, null);
+  });
+
+  await test("security headers are present and the engine can run (wasm allowed)", async () => {
+    const res = await req("/");
+    const csp = res.headers.get("content-security-policy");
+    assert.ok(csp.includes("'wasm-unsafe-eval'"));
+    assert.ok(csp.includes("huggingface.co"));
+    assert.ok(!/script-src[^;]*'unsafe-inline'/.test(csp), "no inline scripts allowed");
+    assert.ok(!/'unsafe-eval'/.test(csp), "pages never allow string eval");
+    assert.strictEqual(res.headers.get("x-content-type-options"), "nosniff");
+    assert.ok(!res.headers.get("x-powered-by"));
+  });
+
+  await test("the Netlify page policy is identical to the server's (no drift), and never allows string eval", async () => {
+    const { directives, toHeader } = require("../server/utils/csp");
+    const toml = fs.readFileSync(path.join(__dirname, "..", "netlify.toml"), "utf8");
+    const found = [...toml.matchAll(/Content-Security-Policy\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
+    assert.strictEqual(found.length, 3, "one policy each for /, /index.html and /404.html");
+    for (const f of found) {
+      assert.strictEqual(f, toHeader(directives()), "netlify.toml and server/utils/csp.js disagree");
+      assert.ok(!/'unsafe-eval'/.test(f), "pages never allow string eval");
+    }
+    assert.ok(!/for\s*=\s*"\/\*"[^\[]*Content-Security-Policy/.test(toml), "no policy on /* (it would stack on the worker's own)");
+  });
+
+  await test("the worker gets its own, separate policy: eval allowed there, nowhere else", async () => {
+    const c = await signIn({ sub: "g-csp", email: "csp@example.com", name: "Csp" });
+    await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { email: "csp@example.com" } });
+    const eng = await req("/api/engine/worker.js", { cookie: c });
+    assert.strictEqual(eng.status, 200);
+    const wcsp = eng.headers.get("content-security-policy");
+    assert.ok(wcsp.includes("'unsafe-eval'"), "the tokenizer library needs it");
+    assert.ok(wcsp.includes("'wasm-unsafe-eval'") && wcsp.includes("https://cdn.jsdelivr.net"));
+    const scriptRule = wcsp.split(";").map((x) => x.trim()).find((x) => x.startsWith("script-src "));
+    assert.ok(!scriptRule.includes("'unsafe-inline'") && !scriptRule.includes("*") && !scriptRule.includes("http:"), "scripts: only our origin + jsDelivr, no inline, no wildcards — got: " + scriptRule);
+    const page = (await req("/")).headers.get("content-security-policy");
+    assert.ok(!/'unsafe-eval'/.test(page), "the pages people type into stay strict");
+  });
+
+  await test("unknown API routes return JSON 404", async () => {
+    const res = await req("/api/nope");
+    assert.strictEqual(res.status, 404);
+    assert.ok((await res.json()).error);
+  });
+
+  server.close();
+  try { fs.unlinkSync(DB); } catch (e) {}
+  console.log(`\n${passed} passed${process.exitCode ? " — with failures" : ""}\n`);
+  process.exit(process.exitCode || 0);
+})();

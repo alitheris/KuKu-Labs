@@ -83,20 +83,81 @@ done by you. About 10 minutes, free, no billing account.
 
 ---
 
-## 4. Put it online (Netlify + Turso, both have free tiers)
+## 4. Put it online (Netlify + Turso, both free)
 
-Netlify's servers have no permanent disk, so accounts and plans live in a small hosted database (Turso).
+Netlify's servers have no permanent disk, so accounts and plans live in a small
+hosted database (Turso). The order below matters.
 
-**Database**
-1. Sign up at <https://turso.tech>, create a database (any name, nearest region).
-2. Copy its **URL** (`libsql://…`) and create an **auth token**.
+**1. Put the files on GitHub — and check them.** Copy everything *inside* the
+`kuku-labs` folder into your repository folder (GitHub Desktop: *Changes* → commit → *Push*).
+Then open the repository on github.com. You must see these: `public`, `server`,
+`netlify`, `scripts`, `tests`, `package.json`, `package-lock.json`, `netlify.toml`.
+**If `public` is missing, Netlify fails with "Deploy directory 'public' does not exist".**
+You must *not* see `.env` or `node_modules` (they're ignored on purpose).
 
-**Site**
-1. Put this folder in a GitHub repository.
-2. In Netlify: **Add new site → Import an existing project** → pick the repo. The build settings come from `netlify.toml`; nothing to change.
-3. **Site configuration → Environment variables** — add: `APP_URL` (your Netlify address, `https://…`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAILS`, `SUPPORT_CONTACT`, `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`.
-4. Add your live callback address to the Google client (section 2, step 3), then **Deploy**.
-5. Open the site, sign in with your admin Google account, and you'll see **Admin** in the Studio sidebar.
+**2. Database.** At <https://turso.tech> sign in (GitHub login works) → create a
+database → copy its **URL** (looks like `libsql://kuku-yourname.turso.io`) and
+generate an **auth token** (no expiry). Command-line users: `turso db show NAME --url`
+and `turso db tokens create NAME -e none`.
+
+**3. Netlify settings.** Your project → **Environment variables** → add:
+
+| Name | Value |
+|---|---|
+| `APP_URL` | the exact address people will use, e.g. `https://kukulabs.netlify.app` (no trailing `/`) |
+| `GOOGLE_CLIENT_ID` | from Google (section 2) |
+| `GOOGLE_CLIENT_SECRET` | from Google (section 2) |
+| `ADMIN_EMAILS` | your Google email — add more admins by separating with commas |
+| `SUPPORT_CONTACT` | e.g. `https://wa.me/923001234567` (your number, no `+`, no leading 0) |
+| `TURSO_DATABASE_URL` | the `libsql://…` address |
+| `TURSO_AUTH_TOKEN` | the token |
+
+**4. Deploy.** *Deploys → Trigger deploy → Deploy project.* Settings only apply to a *new* deploy.
+Open `https://YOUR-ADDRESS/api/health` — it should show `{"ok":true}`.
+
+**5. Google.** Add `https://YOUR-ADDRESS/api/auth/google/callback` to the client's
+*Authorized redirect URIs* and make sure the app is **In production** (section 2).
+
+**6. First sign-in.** Open the site → *Log in* → Google. You'll see **Admin** in the Studio
+list. Activate **your own email** for a month, then try Text to Speech and Voice Cloning.
+
+---
+
+## 4b. Use your own domain (example: kukulabs.online)
+
+Do this after the site works on its `…netlify.app` address. No code changes are needed.
+
+**A. Add the domain to Netlify**
+1. Netlify → your site → **Domain management** → **Add a domain** (or "Add custom domain").
+2. Type `kukulabs.online` and confirm. Netlify offers to add `www.kukulabs.online` too — say yes.
+3. Make **`kukulabs.online` the primary domain** (Domain management → the domain's *Options* → *Set as primary*). The other one then redirects to it automatically, so everyone ends up on one address.
+
+**B. Point the domain at Netlify — choose ONE way (never both)**
+
+*Way 1 — let Netlify run the DNS (easiest, recommended).*
+1. In Domain management, next to `kukulabs.online` choose **Options → Set up Netlify DNS** and follow the prompts. Netlify shows **four nameservers**.
+2. Log in where you bought the domain and replace its nameservers with those four ("Custom DNS" / "Custom nameservers"). Remove the old ones.
+3. Wait. It's usually under an hour, but can take up to 24–48 hours.
+   *(If the domain already has other records you need, such as email, copy them into Netlify DNS first.)*
+
+*Way 2 — keep DNS at your registrar and add records there.*
+| Type | Name / Host | Value |
+|---|---|---|
+| **ALIAS** / ANAME / flattened CNAME (if your registrar offers it) | `@` | `apex-loadbalancer.netlify.com` |
+| **A** (use this if there's no ALIAS option) | `@` | `75.2.60.5` |
+| **CNAME** | `www` | `your-site-name.netlify.app` |
+
+Type the CNAME value exactly, without a trailing dot, and delete any old `@` or `www` records that conflict.
+
+**C. HTTPS**
+Netlify issues the free certificate by itself once DNS is correct. In **Domain management → HTTPS**, if it says it's waiting, press **Verify DNS configuration**, then **Provision certificate**. Wait until `https://kukulabs.online` opens with a padlock.
+
+**D. Tell the app and Google about the new address** (this is what makes sign-in work on the new domain)
+1. Netlify → **Environment variables** → change `APP_URL` to `https://kukulabs.online` → **Deploy → Trigger deploy**.
+2. Google Cloud console → your client → **Authorized redirect URIs** → add `https://kukulabs.online/api/auth/google/callback` (keep the `netlify.app` one if you like).
+3. Run through sign-in on the new domain. Anyone already signed in on the old address signs in again, because logins belong to one address.
+
+*Optional:* in Google Auth Platform → **Branding → Authorized domains**, add `kukulabs.online`. Don't upload a logo to Google's consent screen unless you're ready for Google's extra brand review.
 
 ---
 
@@ -108,6 +169,21 @@ Sign in with an email listed in `ADMIN_EMAILS` → **Studio → Admin**.
 - **Continue:** on their row, *Add 1 month* (if still active, the month is added **after** their remaining days — nothing is wasted) or *Continue 1 month* (if expired, it restarts from today).
 - **End now:** cuts access immediately. They show as *Expired*, and you can continue them later.
 - Every action is listed under *Recent activity*.
+
+### Adding more admins
+
+Admins are exactly the emails listed in `ADMIN_EMAILS`. Add more by separating them with commas
+(spaces and capital letters don't matter):
+
+```
+ADMIN_EMAILS=you@gmail.com,partner@gmail.com,helper@gmail.com
+```
+
+On Netlify: *Environment variables → ADMIN_EMAILS → Edit → Save → Trigger deploy*. On your computer:
+edit `.env` and restart. The person signs in with that exact Google account (if they were already
+signed in, they sign out and in again) and **Admin** appears. To remove an admin, delete their email
+and redeploy. Being an admin does **not** give a plan — activate them like anyone else. Admins can
+activate or end anyone's plan, so only add people you trust.
 
 When a plan ends: the Studio locks, and the voice engine is refused by the server, so
 the model can't be loaded. A Studio that's already open notices within about 45
@@ -126,10 +202,12 @@ them, they press *Check again* (or just reopen the tab) — no re-login needed.
 - Cloned voices are stored **in the person's own browser**, per account — only the
   voice "fingerprint" is kept, not their recording. Clearing browser data removes them.
 - Languages: English, German, Italian, Portuguese, Spanish (what the engine ships).
-- The 5,000-character limit per generation is `MAX_CHARS` in `public/assets/js/state.js`.
+- The per-generation limit is **30,000 characters** (`MAX_CHARS` in `public/assets/js/state.js`). That is roughly half an hour of speech, so a very long script takes a long time and a lot of memory — a desktop handles it far better than a phone. Finished voices are kept in memory only until about 400 MB is reached, then the oldest are dropped (download what you want to keep).
 - If you edit `server/engine/inference-worker.js`, run `npm run build:engine`.
-- If the browser console shows "violates Content Security Policy", the blocked
-  address belongs in the lists in `server/app.js` **and** `netlify.toml`.
+- **Content-Security-Policy.** The pages people type into never allow string evaluation. The voice-engine worker is the one exception: its tokenizer library (`sentencepiece.js`) builds helper functions with `new Function(...)` at start-up, so the worker is served with its own policy that adds `'unsafe-eval'`. A worker runs under the policy in *its own* response, so this doesn't loosen the pages, and the worker has no access to the page, your cookies or the account. The policy lives in one place, `server/utils/csp.js`; `netlify.toml` must match it (a test checks that). If the browser console ever shows "violates Content Security Policy", the blocked address belongs there.
+  address belongs in `server/utils/csp.js` **and** `netlify.toml` (keep the two the same).
+  The voice-engine worker is the only thing allowed `unsafe-eval` (its tokenizer needs it);
+  the pages people use never are.
 
 **About security, honestly:** because the model runs on the visitor's device, nothing
 can make it impossible for a determined developer to copy the engine file while
@@ -139,6 +217,11 @@ tokens are stored hashed, admin actions are limited to `ADMIN_EMAILS`, cross-sit
 requests are rejected, and strict security headers are on.
 
 ---
+
+## 6b. Updating a site that's already running
+
+- **On your computer:** unzip the new version over the old folder (keep your `.env` and the `data/` folder), run `npm install`, then restart `npm run dev`.
+- **On Netlify:** replace the files in your repository folder (keep `.git`), then `git add .`, `git commit -m "update"`, `git push`. Netlify redeploys by itself.
 
 ## 7. Logo and icons
 

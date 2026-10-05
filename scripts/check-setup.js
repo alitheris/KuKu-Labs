@@ -1,0 +1,42 @@
+// scripts/check-setup.js — `npm run check`. Tells you what's configured and what isn't.
+require("dotenv").config();
+const { configuredUrl, adminEmails } = require("../server/utils/config");
+const { redirectUri } = require("../server/utils/google");
+
+const ok = (m) => console.log(`  ✓ ${m}`);
+const bad = (m) => (console.log(`  ✗ ${m}`), problems++);
+const note = (m) => console.log(`  • ${m}`);
+let problems = 0;
+
+console.log("\nKUKU Labs — setup check\n");
+
+const url = configuredUrl();
+if (!url) bad("APP_URL is not set (use http://localhost:3000 locally, your https:// address when live)");
+else ok(`APP_URL = ${url}`);
+if (url && /^https?:\/\/localhost/.test(url)) note("APP_URL is a localhost address — fine for your computer, but change it on Netlify");
+
+console.log("\nGoogle sign-in");
+const id = process.env.GOOGLE_CLIENT_ID, secret = process.env.GOOGLE_CLIENT_SECRET;
+if (!id || !secret) bad("GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are missing — see README section 2");
+else {
+  ok("Client ID and secret are set");
+  if (!/\.apps\.googleusercontent\.com$/.test(id)) bad("GOOGLE_CLIENT_ID doesn't end in .apps.googleusercontent.com — check you copied the Client ID, not something else");
+}
+console.log(`  → Register this EXACT address under "Authorized redirect URIs" in Google:\n      ${redirectUri()}`);
+note("Also make sure the app's Audience says 'In production' (not 'Testing'), or only listed test users can sign in");
+
+console.log("\nYou (the owner)");
+const admins = adminEmails();
+if (!admins.length) bad("ADMIN_EMAILS is empty — nobody will see the Admin panel");
+else ok(`Admin: ${admins.join(", ")}`);
+if (!process.env.SUPPORT_CONTACT) note("SUPPORT_CONTACT is empty — people won't see how to contact you to activate their plan");
+else ok(`Contact link: ${process.env.SUPPORT_CONTACT}`);
+
+console.log("\nDatabase");
+if (process.env.TURSO_DATABASE_URL) {
+  ok("Turso (hosted) database");
+  if (!process.env.TURSO_AUTH_TOKEN) bad("TURSO_AUTH_TOKEN is missing");
+} else note("No Turso settings — using a local file in data/ (right for your computer; Netlify needs Turso)");
+
+console.log(problems ? `\n${problems} thing${problems === 1 ? "" : "s"} to fix.\n` : "\nAll good.\n");
+process.exit(problems ? 1 : 0);

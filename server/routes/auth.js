@@ -1,0 +1,103 @@
+// server/routes/auth.js
+const express = require("express");
+const crypto = require("crypto");
+const db = require("../db");
+const google = require("../utils/google");
+const { COOKIE, cookieOptions, createSession, destroySession } = require("../utils/sessions");
+const { isSecure, planInfo, isAdminEmail, publicConfig } = require("../utils/config");
+
+const router = express.Router();
+const STATE_COOKIE = "kuku_oauth_state";
+
+const login = (error, code) =>
+  `/#/login${error ? `?error=${encodeURIComponent(error)}${code ? `&code=${encodeURIComponent(code)}` : ""}` : ""}`;
+
+// ------------------------------------------------------------ start sign-in
+router.get("/google", (req, res) => {
+  if (!google.configured()) return res.redirect(login("not_configured"));
+
+  const state = crypto.randomBytes(16).toString("hex");
+  res.cookie(STATE_COOKIE, state, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isSecure(req),
+    maxAge: 10 * 60 * 1000,
+    path: "/api/auth",
+  });
+  res.redirect(google.authUrl(state, req));
+});
+
+// ---------------------------------------------------- Google sends them back
+router.get("/google/callback", async (req, res) => {
+  const { code, state, error } = req.query;
+  const expected = req.cookies && req.cookies[STATE_COOKIE];
+  res.clearCookie(STATE_COOKIE, { path: "/api/auth" });
+
+  if (error) return res.redirect(login("cancelled"));
+  if (!code || !state || !expected || state !== expected) return res.redirect(login("expired"));
+
+  try {
+    const profile = await google.profileFromCode(String(code), req);
+    const email = String(profile.email || "").toLowerCase();
+    if (!email) return res.redirect(login("failed"));
+    if (profile.email_verified === false) return res.redirect(login("unverified"));
+
+    const now = Date.now();
+    let user = await db.get(`SELECT * FROM users WHERE google_id = ?`, [profile.sub]);
+
+    if (!user) {
+      // An admin may have activated this email before the person ever signed
+      // in — in that case the row already exists, so adopt it (keeps the plan).
+      user = await db.get(`SELECT * FROM users WHERE email = ?`, [email]);
+      if (user) {
+        await db.run(`UPDATE users SET google_id = ? WHERE id = ?`, [profile.sub, user.id]);
+      } else {
+        const id = crypto.randomUUID();
+        await db.run(
+          `INSERT INTO users (id, email, name, google_id, created_at, plan_expires_at) VALUES (?, ?, ?, ?, ?, 0)`,
+          [id, email, profile.name || email.split("@")[0], profile.sub, now]
+        );
+        user = await db.get(`SELECT * FROM users WHERE id = ?`, [id]);
+      }
+    }
+
+    await db.run(`UPDATE users SET last_login = ?, email = ?, name = ? WHERE id = ?`, [
+      now,
+      email,
+      profile.name || user.name || email.split("@")[0],
+      user.id,
+    ]);
+
+    const token = await createSession(user.id);
+    res.cookie(COOKIE, token, cookieOptions(req));
+    res.redirect("/#/studio");
+  } catch (err) {
+    console.error("Google sign-in failed:", err.code ? `${err.code} — ${err.message}` : err.message);
+    res.redirect(login("failed", err.code));
+  }
+});
+
+// ----------------------------------------------------------------- sign out
+router.post("/logout", async (req, res) => {
+  await destroySession(req.sessionToken);
+  res.clearCookie(COOKIE, { path: "/" });
+  res.json({ ok: true });
+});
+
+// ---------------------------------------------------------- who am I (+plan)
+function me(req, res) {
+  const config = publicConfig();
+  if (!req.user) return res.json({ user: null, config });
+  res.json({
+    user: {
+      id: req.user.id,
+      email: req.user.email,
+      name: req.user.name,
+      isAdmin: isAdminEmail(req.user.email),
+    },
+    plan: planInfo(req.user),
+    config,
+  });
+}
+
+module.exports = { router, me };
