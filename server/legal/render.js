@@ -34,6 +34,7 @@ function renderPage(doc, which, c) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(doc.title)} — ${esc(c.name)}</title>
 <meta name="description" content="${esc(doc.description)}">
+${doc.noindex ? '<meta name="robots" content="noindex">' : ""}
 <link rel="canonical" href="${esc(url)}">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:title" content="${esc(doc.title)} — ${esc(c.name)}">
@@ -42,9 +43,7 @@ function renderPage(doc, which, c) {
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="/assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body>
@@ -57,17 +56,17 @@ function renderPage(doc, which, c) {
 
   <main class="legal">
     <h1>${esc(doc.title)}</h1>
-    <p class="legal-meta">Last updated: ${esc(c.updated)}</p>
-    <p class="legal-intro">${doc.intro}</p>
+    ${doc.noindex ? "" : `<p class="legal-meta">Last updated: ${esc(c.updated)}</p>`}
+    <div class="legal-intro">${doc.intro}</div>
     ${warn}
-    <nav class="toc" aria-label="On this page"><div class="toc-t">On this page</div><ol>${toc}</ol></nav>
+    ${doc.sections.length ? `<nav class="toc" aria-label="On this page"><div class="toc-t">On this page</div><ol>${toc}</ol></nav>` : ""}
     ${sections}
-    <p class="legal-also">See also: <a href="/${other[0]}">${other[1]}</a></p>
+    ${which === "privacy" || which === "terms" ? `<p class="legal-also">See also: <a href="/${other[0]}">${other[1]}</a></p>` : ""}
   </main>
 
   <footer style="background:#f5f5f7;padding:56px 24px;border-top:1px solid rgba(0,0,0,.06)">
     <div class="foot">
-      <div style="max-width:300px"><div style="font-weight:600;font-size:17px;letter-spacing:-.02em">${esc(c.name)}</div><p style="color:#6e6e73;line-height:1.55;font-size:14px">Voice, image and script — in one studio.</p></div>
+      <div style="max-width:300px"><div style="font-weight:600;font-size:17px;letter-spacing:-.02em">${esc(c.name)}</div><p style="color:#6e6e73;line-height:1.55;font-size:14px">Voice, thumbnails and script — in one studio.</p></div>
       <div class="foot-cols">
         <div style="display:flex;flex-direction:column;gap:12px"><span style="color:#1d1d1f;font-weight:600">Company</span><a href="/terms" style="color:#6e6e73">Terms &amp; Conditions</a><a href="/privacy" style="color:#6e6e73">Privacy Policy</a></div>
       </div>
@@ -79,4 +78,9 @@ function renderPage(doc, which, c) {
 </html>`;
 }
 
-module.exports = { renderPage };
+/** A small page in the same layout (e.g. the unsubscribe confirmation). Not indexed by search engines. */
+function renderNotice({ title, html }, c) {
+  return renderPage({ title, description: title, intro: html, sections: [], noindex: true }, "notice", c);
+}
+
+module.exports = { renderPage, renderNotice };

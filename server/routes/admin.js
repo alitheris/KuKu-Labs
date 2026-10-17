@@ -96,6 +96,8 @@ router.post("/users/revoke", async (req, res) => {
 });
 
 // --------------------------------------------------------------------- log
+router.use("/email", require("./email"));
+
 router.get("/log", async (req, res) => {
   const rows = await db.all(
     `SELECT a.*, u.email AS user_email FROM activations a

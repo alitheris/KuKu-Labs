@@ -23,6 +23,18 @@ function isSecure(req) {
   return configuredUrl().startsWith("https://") || !!(req && req.secure);
 }
 
+// ---- Sending email (the owner's update emails). Any SMTP account works: a Gmail app password, Brevo,
+// Resend, Mailgun, SendGrid… Read lazily so tests and the setup check always see the live values.
+function emailConfig() {
+  const host = (process.env.SMTP_HOST || "").trim();
+  const port = Number(process.env.SMTP_PORT) || (String(process.env.SMTP_SECURE).toLowerCase() === "true" ? 465 : 587);
+  const user = (process.env.SMTP_USER || "").trim();
+  const pass = process.env.SMTP_PASS || "";
+  const secure = String(process.env.SMTP_SECURE).toLowerCase() === "true" || port === 465;
+  const from = (process.env.EMAIL_FROM || "").trim() || (user ? `KUKU Labs <${user}>` : "");
+  return { host, port, user, pass, secure, from, configured: !!(host && from) };
+}
+
 /** Who people write to — shown on the privacy policy and terms. Set CONTACT_EMAIL. */
 function contactEmail() {
   const e = (process.env.CONTACT_EMAIL || "").trim();
@@ -94,6 +106,23 @@ function trialInfo(user) {
 /** May this account be handed the voice engine right now? A plan, or a free voice in progress. */
 const hasEngineAccess = (user) => planInfo(user).active || trialInfo(user).state === "started";
 
+// ---- The Voice Enhancer's monthly allowance ----------------------------------------------
+// Everyone who is signed in gets a free allowance; an active plan gets a bigger one. It is counted per
+// calendar month (UTC), so it resets on the 1st. Each run counts once, whatever the length (up to the cap).
+const ENHANCE_LIMITS = {
+  free: { limit: 5, maxSeconds: 10 * 60 },
+  paid: { limit: 30, maxSeconds: 30 * 60 },
+};
+function monthBounds(now = Date.now()) {
+  const d = new Date(now);
+  return { start: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1), end: Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) };
+}
+function enhanceInfo(user, used, now = Date.now()) {
+  const tier = planInfo(user).active ? "paid" : "free";
+  const t = ENHANCE_LIMITS[tier];
+  return { tier, limit: t.limit, maxSeconds: t.maxSeconds, used, remaining: Math.max(0, t.limit - used), resetsAt: monthBounds(now).end };
+}
+
 /** Adds calendar months (Oct 4 + 1 month = Nov 4), clamping short months. */
 function addMonths(timestamp, months) {
   const d = new Date(timestamp);
@@ -113,4 +142,4 @@ function publicConfig() {
   };
 }
 
-module.exports = { contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, trialInfo, hasEngineAccess, TRIAL_CHARS, TRIAL_WINDOW_MS, addMonths, publicConfig, DAY };
+module.exports = { emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, trialInfo, hasEngineAccess, ENHANCE_LIMITS, monthBounds, enhanceInfo, TRIAL_CHARS, TRIAL_WINDOW_MS, addMonths, publicConfig, DAY };

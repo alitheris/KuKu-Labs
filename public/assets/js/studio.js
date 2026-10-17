@@ -9,6 +9,7 @@ import { S, TOOLS, resetForUser } from "./state.js";
 import { listVoices } from "./voice-store.js";
 import { mountTts, mountTrialUsed } from "./tts.js";
 import { mountClone } from "./clone.js";
+import { mount as mountEnhance } from "./enhance.js";
 import { soonBody } from "./soon.js";
 import { mountAdmin } from "./admin.js";
 
@@ -81,7 +82,7 @@ export function mount(view) {
     const lead = ended ? "Your month has ended." : trialState() === "used" ? "You’ve used your free voice." : "Your account is ready.";
     return `<div class="card locked">
       <div style="font-size:24px;font-weight:600;letter-spacing:-.03em">Your plan isn’t active</div>
-      <p>${lead} Contact us to ${ended ? "continue" : "activate"} your plan — $10 for one month of unlimited text to speech and voice cloning.</p>
+      <p>${lead} Contact us to ${ended ? "continue" : "activate"} your plan — $10 for one month of unlimited text to speech and voice cloning, plus 30 voice enhancements.</p>
       <div style="margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
         ${href ? `<a class="btn-dark" href="${esc(href)}" target="_blank" rel="noopener">Contact us</a>` : ""}
         <button class="btn-ghost" id="recheck">Check again</button>
@@ -145,6 +146,12 @@ export function mount(view) {
     }
     if (!t.live) {
       body.innerHTML = soonBody(t.id);
+      return;
+    }
+    // The Voice Enhancer runs on its own small model and has its own monthly allowance (free for everyone
+    // signed in, bigger with a plan), so it never waits for a plan or for the voice engine to load.
+    if (t.id === "enh") {
+      tool = mountEnhance(body, host);
       return;
     }
     if (!active()) {

@@ -36,6 +36,10 @@ if (!process.env.LEGAL_COUNTRY) note("LEGAL_COUNTRY is empty — the Terms will 
 if (!process.env.SUPPORT_CONTACT) note("SUPPORT_CONTACT is empty — people won't see how to contact you to activate their plan");
 else ok(`Contact link: ${process.env.SUPPORT_CONTACT}`);
 
+const { emailConfig } = require("../server/utils/config");
+if (emailConfig().configured) ok(`Update emails will be sent from ${emailConfig().from} via ${emailConfig().host}`);
+else note("Email (SMTP_HOST / EMAIL_FROM …) isn't set — optional; the Admin tool \"Email everyone\" will show setup steps until it is");
+
 console.log("\nDatabase");
 if (process.env.TURSO_DATABASE_URL) {
   ok("Turso (hosted) database");

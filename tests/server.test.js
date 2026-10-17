@@ -61,14 +61,18 @@ const req = (p, { cookie, method = "GET", body, headers = {}, redirect = "manual
 const cookiesFrom = (res) => (res.headers.getSetCookie ? res.headers.getSetCookie() : []).map((c) => c.split(";")[0]);
 
 // Full Google round trip. Returns the session cookie.
+let signInCount = 0;
 async function signIn(profile) {
   nextProfile = { email_verified: true, ...profile };
-  const start = await req("/api/auth/google");
+  // Each test sign-in comes from its own address, so the site's abuse limiter (60 sign-ins / 15 min / address)
+  // doesn't trip over the dozens of test users.
+  const ip = { "x-nf-client-connection-ip": `10.7.${Math.floor(++signInCount / 250)}.${signInCount % 250}` };
+  const start = await req("/api/auth/google", { headers: ip });
   assert.strictEqual(start.status, 302);
   const loc = new URL(start.headers.get("location"));
   const state = loc.searchParams.get("state");
   const stateCookie = cookiesFrom(start).find((c) => c.startsWith("kuku_oauth_state="));
-  const cb = await req(`/api/auth/google/callback?code=abc&state=${state}`, { cookie: stateCookie });
+  const cb = await req(`/api/auth/google/callback?code=abc&state=${state}`, { cookie: stateCookie, headers: ip });
   assert.strictEqual(cb.status, 302);
   assert.strictEqual(cb.headers.get("location"), "/#/studio");
   return cookiesFrom(cb).find((c) => c.startsWith("kuku_session="));
@@ -267,7 +271,7 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     const { directives, toHeader } = require("../server/utils/csp");
     const toml = fs.readFileSync(path.join(__dirname, "..", "netlify.toml"), "utf8");
     const found = [...toml.matchAll(/Content-Security-Policy\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
-    assert.strictEqual(found.length, 3, "one policy each for /, /index.html and /404.html");
+    assert.strictEqual(found.length, 3 + 5, "one policy each for /, /index.html, /404.html and the five public pages");
     for (const f of found) {
       assert.strictEqual(f, toHeader(directives()), "netlify.toml and server/utils/csp.js disagree");
       assert.ok(!/'unsafe-eval'/.test(f), "pages never allow string eval");
@@ -318,14 +322,17 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     // every third-party host the pages are allowed to contact is named
     const { directives } = require("../server/utils/csp");
     const hosts = [...directives().scriptSrc, ...directives().connectSrc, ...directives().styleSrc].join(" ");
-    for (const [host, name] of [["cdn.jsdelivr.net", "jsDelivr"], ["huggingface.co", "Hugging Face"], ["fonts.googleapis.com", "Google Fonts"]]) {
+    for (const [host, name] of [["cdn.jsdelivr.net", "jsDelivr"], ["huggingface.co", "Hugging Face"]]) {
       assert.ok(hosts.includes(host), `${host} is in the policy list`);
       assert.ok(priv.includes(name), `the privacy policy names ${name}`);
     }
     // the policy lists exactly what the users table keeps (no picture, no password, nothing hidden)
     const cols = (await db.all(`PRAGMA table_info(users)`)).map((r) => r.name).sort();
-    assert.deepStrictEqual(cols, ["created_at", "email", "google_id", "id", "last_login", "name", "plan_expires_at", "trial_claimed_at", "trial_used_at"], "users columns changed — update the Privacy Policy");
+    assert.deepStrictEqual(cols, ["created_at", "email", "email_opt_out", "google_id", "id", "last_login", "name", "plan_expires_at", "trial_claimed_at", "trial_used_at", "unsub_token"], "users columns changed — update the Privacy Policy");
     assert.ok(priv.includes("free voice"), "the policy says we record free-voice use");
+    const usageCols = (await db.all(`PRAGMA table_info(enhance_usage)`)).map((r) => r.name).sort();
+    assert.deepStrictEqual(usageCols, ["created_at", "id", "seconds", "user_id"], "enhance_usage columns changed — update the Privacy Policy");
+    assert.ok(priv.includes("how long the audio was") && priv.includes("Voice Enhancer"), "the policy discloses the enhancer usage records");
   });
 
   // ---------------------------------------------------------------- account
@@ -493,6 +500,85 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     assert.ok(ok.setCookie && ok.setCookie.some((c) => c.startsWith("kuku_oauth_state=")));
     const noLoop = await hit("/api/auth/google?c=1", "www.somewhere-else.example");
     assert.ok(noLoop.location.startsWith("https://accounts.google.com/"), "once moved (c=1) it never redirects again");
+  });
+
+  // ------------------------------------------------------ Voice Enhancer allowance
+  const enh = (c, path, body) => req("/api/enhance" + path, { cookie: c, method: body ? "POST" : "GET", body });
+
+  await test("the Voice Enhancer allowance: 5 a month up to 10 minutes for everyone, 30 up to 30 minutes with a plan", async () => {
+    const free = await signIn({ sub: "g-enh1", email: "enh1@example.com", name: "Enh One" });
+    const m = await me(free);
+    assert.deepStrictEqual({ tier: m.enhance.tier, limit: m.enhance.limit, used: m.enhance.used, remaining: m.enhance.remaining, maxSeconds: m.enhance.maxSeconds }, { tier: "free", limit: 5, used: 0, remaining: 5, maxSeconds: 600 });
+    const d = new Date(); assert.strictEqual(m.enhance.resetsAt, Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1), "resets on the 1st (UTC)");
+    const paid = await signIn({ sub: "g-enh2", email: "enh2@example.com", name: "Enh Two" });
+    await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { userId: (await me(paid)).user.id } });
+    const p = (await me(paid)).enhance;
+    assert.deepStrictEqual({ tier: p.tier, limit: p.limit, maxSeconds: p.maxSeconds }, { tier: "paid", limit: 30, maxSeconds: 1800 });
+    assert.strictEqual((await enh(null, "/start", { seconds: 60 })).status, 401, "needs a signed-in account");
+  });
+
+  await test("a free account is refused audio longer than 10 minutes, and the refusal costs nothing", async () => {
+    const c = await signIn({ sub: "g-enh3", email: "enh3@example.com", name: "Enh Three" });
+    const long = await enh(c, "/start", { seconds: 601 + 3 });
+    assert.strictEqual(long.status, 403);
+    const j = await long.json(); assert.strictEqual(j.code, "too_long"); assert.ok(/10 minutes/.test(j.error), j.error);
+    assert.strictEqual((await me(c)).enhance.used, 0, "nothing was counted");
+    assert.strictEqual((await enh(c, "/start", { seconds: 600 })).status, 200, "exactly 10:00 is allowed");
+    for (const bad of [0, -5, "abc", null, 99999]) assert.strictEqual((await enh(c, "/start", { seconds: bad })).status, 400, `bad length ${bad}`);
+  });
+
+  await test("the 6th free run in a month is refused; giving a run back frees the slot", async () => {
+    const c = await signIn({ sub: "g-enh4", email: "enh4@example.com", name: "Enh Four" });
+    const ids = [];
+    for (let i = 0; i < 5; i++) { const r = await enh(c, "/start", { seconds: 120 }); assert.strictEqual(r.status, 200, "run " + (i + 1)); ids.push((await r.json()).id); }
+    assert.strictEqual((await me(c)).enhance.remaining, 0);
+    const sixth = await enh(c, "/start", { seconds: 120 }); assert.strictEqual(sixth.status, 429);
+    const sj = await sixth.json(); assert.strictEqual(sj.code, "quota"); assert.ok(/reset on/.test(sj.error), sj.error);
+    await enh(c, "/cancel", { id: ids[0] });
+    assert.strictEqual((await me(c)).enhance.remaining, 1, "the cancelled run was given back");
+    assert.strictEqual((await enh(c, "/start", { seconds: 120 })).status, 200);
+    const other = await signIn({ sub: "g-enh5", email: "enh5@example.com", name: "Enh Five" });
+    assert.strictEqual((await enh(other, "/cancel", { id: ids[1] })).status, 200);
+    assert.strictEqual((await me(c)).enhance.used, 5, "nobody can give back someone else's run");
+  });
+
+  await test("ten simultaneous starts can never exceed the allowance", async () => {
+    const c = await signIn({ sub: "g-enh6", email: "enh6@example.com", name: "Enh Six" });
+    const rs = await Promise.all(Array.from({ length: 10 }, () => enh(c, "/start", { seconds: 60 })));
+    const okCount = rs.filter((r) => r.status === 200).length;
+    assert.strictEqual(okCount, 5, rs.map((r) => r.status).join());
+    assert.ok(rs.filter((r) => r.status !== 200).every((r) => r.status === 429));
+    assert.strictEqual((await me(c)).enhance.used, 5);
+  });
+
+  await test("last month's runs don't count, and a plan raises both limits", async () => {
+    const c = await signIn({ sub: "g-enh7", email: "enh7@example.com", name: "Enh Seven" });
+    const id = (await me(c)).user.id, d = new Date(), lastMonth = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - 5 * 864e5;
+    for (let i = 0; i < 5; i++) await db.run(`INSERT INTO enhance_usage (id, user_id, created_at, seconds) VALUES (?, ?, ?, 60)`, ["old" + i + id, id, lastMonth]);
+    assert.strictEqual((await me(c)).enhance.used, 0, "last month is forgotten");
+    for (let i = 0; i < 5; i++) assert.strictEqual((await enh(c, "/start", { seconds: 60 })).status, 200);
+    assert.strictEqual((await enh(c, "/start", { seconds: 60 })).status, 429);
+    await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { userId: id } });
+    assert.strictEqual((await enh(c, "/start", { seconds: 1700 })).status, 200, "a plan allows 30 minutes");
+    assert.strictEqual((await me(c)).enhance.remaining, 30 - 6);
+    assert.strictEqual((await enh(c, "/start", { seconds: 1805 })).status, 403, "…but not more than 30");
+  });
+
+  await test("cross-site requests can't spend allowance, and deleting the account deletes the usage records", async () => {
+    const c = await signIn({ sub: "g-enh8", email: "enh8@example.com", name: "Enh Eight" });
+    const id = (await me(c)).user.id;
+    assert.strictEqual((await req("/api/enhance/start", { cookie: c, method: "POST", body: { seconds: 60 }, headers: { origin: "https://evil.example" } })).status, 403);
+    await enh(c, "/start", { seconds: 60 });
+    assert.strictEqual((await db.all(`SELECT 1 FROM enhance_usage WHERE user_id = ?`, [id])).length, 1);
+    await req("/api/account/delete", { cookie: c, method: "POST", body: { confirm: "DELETE" } });
+    assert.strictEqual((await db.all(`SELECT 1 FROM enhance_usage WHERE user_id = ?`, [id])).length, 0);
+  });
+
+  await test("month boundaries are exact (UTC): the 31st at 23:59:59 and the 1st at 00:00:00 are different months", async () => {
+    const { monthBounds } = require("../server/utils/config");
+    const a = monthBounds(Date.UTC(2026, 9, 31, 23, 59, 59)), b = monthBounds(Date.UTC(2026, 10, 1, 0, 0, 0));
+    assert.strictEqual(a.end, Date.UTC(2026, 10, 1)); assert.strictEqual(b.start, Date.UTC(2026, 10, 1));
+    assert.strictEqual(monthBounds(Date.UTC(2026, 11, 15)).end, Date.UTC(2027, 0, 1), "December rolls into January of the next year");
   });
 
   await test("unknown API routes return JSON 404", async () => {

@@ -1,0 +1,7 @@
+# KUKU Labs
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+Sitemap: https://kukulabs.online/sitemap.xml

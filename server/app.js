@@ -12,15 +12,17 @@ const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
 
 const { attachUser } = require("./utils/guards");
-const { baseUrl, configuredUrl, contactEmail } = require("./utils/config");
+const { baseUrl, configuredUrl, contactEmail, emailConfig } = require("./utils/config");
 const googleUtil = require("./utils/google");
 const { directives: cspDirectives } = require("./utils/csp");
 const auth = require("./routes/auth");
 const admin = require("./routes/admin");
 const engine = require("./routes/engine");
 const legal = require("./routes/legal");
+const unsubscribe = require("./routes/unsubscribe");
 const account = require("./routes/account");
 const trial = require("./routes/trial");
+const enhance = require("./routes/enhance");
 
 const app = express();
 app.set("trust proxy", 1);
@@ -93,9 +95,11 @@ app.use("/api/admin", limiter(300));
 
 // ------------------------------------------------------------------------ routes
 app.use(legal); // /privacy and /terms (real pages, readable without JavaScript)
+app.use(unsubscribe); // the link at the bottom of every update email
 app.get("/api/me", auth.me);
 app.use("/api/account", account);
 app.use("/api/trial", trial);
+app.use("/api/enhance", enhance);
 app.use("/api/auth", auth.router);
 app.use("/api/admin", admin);
 app.use("/api/engine", engine);
@@ -122,6 +126,7 @@ app.get("/api/setup-check", (req, res) => {
     googleRedirectUri: googleUtil.redirectUri(req),
     googleConfigured: googleUtil.configured(),
     contactEmailSet: !!contactEmail(),
+    emailConfigured: emailConfig().configured, // optional: needed only for Admin -> "Email everyone"
     databaseIsHosted: !!(process.env.TURSO_DATABASE_URL && process.env.TURSO_AUTH_TOKEN),
   });
 });
@@ -136,7 +141,8 @@ app.use((err, req, res, next) => {
 
 // ---------------------------------------------------- static site (local dev only)
 const PUBLIC_DIR = path.join(__dirname, "..", "public");
-app.use(express.static(PUBLIC_DIR));
+// pretty addresses, as on Netlify: /pricing serves pricing.html
+app.use(express.static(PUBLIC_DIR, { extensions: ["html"] }));
 app.use((req, res) => res.status(404).sendFile(path.join(PUBLIC_DIR, "404.html")));
 
 module.exports = app;

@@ -6,9 +6,9 @@ export const MAX_CHARS = 30000;
 export const TOOLS = [
   { id: "tts", label: "Text to Speech", desc: "Turn any text into lifelike speech.", live: true },
   { id: "clone", label: "Voice Cloning", desc: "Create a digital voice from a short sample.", live: true },
-  { id: "photo", label: "Photo Generation", desc: "Describe an image and watch it appear." },
+  { id: "enh", label: "Voice Enhancer", desc: "Studio-grade clean-up: noise, echo, volume and loudness.", live: true },
+  { id: "thumb", label: "Thumbnail Generator", desc: "Create eye-catching YouTube thumbnails from one idea." },
   { id: "crop", label: "Voice Cropping", desc: "Isolate and trim the exact section you need." },
-  { id: "enh", label: "Voice Enhancer", desc: "Normalize, denoise and polish your audio." },
   { id: "script", label: "Script Writer", desc: "Write scripts for video, audio and ads." },
 ];
 

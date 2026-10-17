@@ -34,7 +34,7 @@ function guardUnload() {
 
 const upgradeLine = () => {
   const href = contactHref();
-  return `To keep creating, ${href ? `<a href="${href.replace(/"/g, "&quot;")}" target="_blank" rel="noopener">contact us</a> to` : "contact us to"} activate the Monthly plan: $10 for one month of unlimited text to speech and voice cloning.`;
+  return `To keep creating, ${href ? `<a href="${href.replace(/"/g, "&quot;")}" target="_blank" rel="noopener">contact us</a> to` : "contact us to"} activate the Monthly plan: $10 for one month of unlimited text to speech and voice cloning, plus 30 voice enhancements.`;
 };
 
 export function mountTts(body, host, opts = {}) {

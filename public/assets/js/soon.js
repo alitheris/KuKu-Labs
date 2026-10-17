@@ -19,16 +19,18 @@ const bars = (n, a, b) =>
   }).join("");
 
 const BODIES = {
-  photo: () => `
+  thumb: () => `
     <div class="sg-main">${card(`
-      ${lbl("Prompt", "margin-bottom:12px")}
-      <textarea class="inp" disabled placeholder="A glass observatory on a cliff at dusk, cinematic light, 35mm…" style="min-height:150px"></textarea>
+      ${lbl("Your idea", "margin-bottom:12px")}
+      <textarea class="inp" disabled placeholder="A shocked gamer holding a golden trophy, high contrast, bold colours…" style="min-height:130px"></textarea>
+      ${lbl("Headline on the thumbnail", "margin-top:18px")}
+      <input class="inp" disabled placeholder="I WON?!" style="margin-top:10px">
       ${lbl("Style", "margin-top:18px")}
-      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${chips(["Cinematic", "Photoreal", "Illustration", "Minimal", "3D"], "Cinematic", "chipr")}</div>`)}</div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${chips(["Bold", "Cinematic", "Gaming", "Tech", "Minimal"], "Bold", "chipr")}</div>`)}</div>
     ${settings(`
-      <div>${lbl("Aspect ratio", "margin-bottom:10px")}<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${chips(["1:1", "4:3", "16:9", "9:16"], "1:1")}</div></div>
-      <div><div class="rowb"><span>Images</span><span class="rv">4</span></div></div>
-      ${slider("Detail", 70, "70%")}`)}`,
+      <div>${lbl("Shape", "margin-bottom:10px")}<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${chips(["16:9", "9:16", "1:1", "4:3"], "16:9")}</div></div>
+      <div><div class="rowb"><span>Variants</span><span class="rv">4</span></div></div>
+      ${slider("Contrast", 70, "70%")}`)}`,
 
   crop: () => `
     <div class="sg-main">

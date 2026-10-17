@@ -4,59 +4,38 @@ import { mark } from "./logo.js";
 import { ctx } from "./ctx.js";
 import { engine } from "./engine.js";
 import { overlay } from "./overlay.js";
-import * as home from "./home.js";
-import * as pricing from "./pricing.js";
-import * as login from "./login.js";
-import * as studio from "./studio.js";
-import * as account from "./account.js";
+import { navHtml, footHtml, FOOT_STYLE } from "./shell.js";
 
-const routes = { "": home, pricing, login, studio, account };
+// Pages are loaded when they're needed, so the home page doesn't pay for the whole Studio.
+// (#/pricing, #/terms and #/privacy are real pages now: /pricing, /terms, /privacy.)
+const LOADERS = {
+  "": () => import("./home.js"),
+  login: () => import("./login.js"),
+  studio: () => import("./studio.js"),
+  account: () => import("./account.js"),
+};
+const NEEDS_USER = new Set(["studio", "account"]);
 let current = null;
 let io = null;
+let routeToken = 0;
 
 const app = document.getElementById("app");
-
-app.innerHTML = `
-<div class="page">
-  <div id="nav"></div>
-  <main id="view"></main>
-  <footer id="foot" style="background:#f5f5f7;padding:56px 24px;border-top:1px solid rgba(0,0,0,.06)"></footer>
-</div>`;
-
+// The page frame is already in the HTML (so the top bar is there on the very first paint); build it only if it isn't.
+if (!document.getElementById("view")) {
+  app.innerHTML = `<div class="page"><div id="nav"></div><main id="view"></main><footer id="foot" hidden style="${FOOT_STYLE}"></footer></div>`;
+}
 const navEl = document.getElementById("nav");
 const view = document.getElementById("view");
+const foot = document.getElementById("foot");
 
-const footLink = 'style="color:#6e6e73"';
-
+const logoSvg = mark(24);
 function renderFooter() {
-  const signedIn = !!ctx.user;
-  document.getElementById("foot").innerHTML = `
-    <div class="foot">
-      <div style="max-width:300px"><div style="font-weight:600;font-size:17px;letter-spacing:-.02em">KUKU Labs</div><p style="color:#6e6e73;line-height:1.55;font-size:14px">Voice, image and script — in one studio.</p></div>
-      <div class="foot-cols">
-        <div style="display:flex;flex-direction:column;gap:12px"><span style="color:#1d1d1f;font-weight:600">Product</span>${signedIn ? `<a href="#/studio" ${footLink}>Studio</a>` : ""}<a href="#/pricing" ${footLink}>Pricing</a></div>
-        <div style="display:flex;flex-direction:column;gap:12px"><span style="color:#1d1d1f;font-weight:600">Company</span><a href="/terms" ${footLink}>Terms &amp; Conditions</a><a href="/privacy" ${footLink}>Privacy Policy</a>${signedIn ? `<a href="#/account" ${footLink}>Account</a><a href="#/" id="footLogin" data-out="1" ${footLink}>Log out</a>` : `<a href="#/login" ${footLink}>Log in</a>`}</div>
-      </div>
-    </div>
-    <div class="foot-copy">© 2026 KUKU Labs. All rights reserved.</div>`;
+  foot.innerHTML = footHtml({ signedIn: ctx.isIn(), spa: true });
 }
-
 function renderNav() {
-  const signedIn = !!ctx.user;
-  navEl.innerHTML = `
-  <div class="nav-wrap"><div class="nav" ${signedIn ? 'data-in="1"' : ""}>
-    <a href="#/" class="brand">${mark(24)}<span>KUKU Labs</span></a>
-    <div class="nav-links">
-      <a href="#/" id="navTools" class="opt">Tools</a>
-      ${signedIn ? `<a href="#/studio">Studio</a><a href="#/account">Account</a>` : ""}
-      <a href="#/pricing" class="opt-s">Pricing</a>
-      <a href="/terms" class="opt">Terms</a>
-    </div>
-    ${signedIn ? `<button class="nav-pill" id="navOut">Log out</button>` : `<a href="#/login" class="nav-pill">Log in</a>`}
-  </div></div>`;
-  renderFooter();
+  navEl.innerHTML = navHtml({ signedIn: ctx.isIn(), spa: true, mark: logoSvg });
 }
-ctx.nav = renderNav;
+ctx.nav = () => { renderNav(); renderFooter(); };
 
 async function logout() {
   try {
@@ -66,7 +45,8 @@ async function logout() {
   overlay.hide();
   ctx.user = null;
   ctx.plan = null;
-  renderNav();
+  ctx.setHint(false);
+  ctx.nav();
   if ((location.hash || "#/") === "#/") route();
   else location.hash = "#/";
 }
@@ -123,18 +103,28 @@ function parseHash() {
 
 async function route() {
   const { path, params } = parseHash();
-  if (path === "terms" || path === "privacy") return location.replace("/" + path); // real pages now
-  const page = routes[path] || home;
-  const name = routes[path] ? path : "";
+  if (path === "terms" || path === "privacy" || path === "pricing") return location.replace("/" + path); // real pages now
+  const name = LOADERS[path] ? path : "";
 
-  if ((name === "studio" || name === "account") && !ctx.user) return location.replace("#/login");
+  if (NEEDS_USER.has(name) && !ctx.loaded) {
+    // the Studio and Account need to know who you are: wait for the answer, with a spinner (and no footer) meanwhile
+    foot.hidden = true;
+    view.innerHTML = '<div class="boot" aria-label="Loading"><span></span></div>';
+    await ctx.pending;
+  }
+  if (NEEDS_USER.has(name) && !ctx.user) return location.replace("#/login");
   if (name === "login" && ctx.user) return location.replace("#/studio");
 
+  const token = ++routeToken;
+  const page = await LOADERS[name]();
+  if (token !== routeToken) return; // the person has already gone somewhere else
   if (current && current.destroy) current.destroy();
   current = null;
   view.innerHTML = "";
   window.scrollTo(0, 0);
   current = (await page.mount(view, { params })) || null;
+  renderFooter();
+  foot.hidden = false; // the footer only appears together with the page above it: it can never sit at the top of an empty screen
   reveal();
 }
 
@@ -147,7 +137,12 @@ if (/[?&](code|state|iss|authuser|prompt)=/.test(location.search)) {
 }
 
 (async function boot() {
-  renderNav();
-  await ctx.refresh();
+  renderNav(); // from the remembered hint: right on the first paint
+  ctx.pending = ctx.refresh(); // the "who is signed in?" check starts now, in parallel, and is NOT waited for by public pages
   await route();
+  // the answer arrives while a public page is already on screen: correct the details in place
+  ctx.pending.then(() => {
+    if (location.hash.replace(/^#\/?/, "").split("?")[0] === "login" && ctx.user) return route(); // already signed in: no login page
+    if (current && current.refresh) current.refresh();
+  });
 })();

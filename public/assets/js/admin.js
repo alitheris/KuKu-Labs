@@ -23,6 +23,10 @@ export function mountAdmin(body) {
         <button class="act" style="width:auto;padding:13px 24px" type="submit">Activate 1 month</button>
       </form>
     </div>
+    <div class="card" id="emCard">
+      <div class="lbl" style="font-size:15px">Email everyone</div>
+      <div id="emBody"><div class="empty">Loading…</div></div>
+    </div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
         <div class="lbl" style="font-size:15px">People <span id="count" style="color:#86868b;font-weight:500"></span></div>
@@ -120,5 +124,121 @@ export function mountAdmin(body) {
 
   load();
   loadLog();
-  return { destroy: () => clearTimeout(timer) };
+  const email = mountEmail($("#emBody"));
+  return { destroy: () => { clearTimeout(timer); email.destroy(); } };
+}
+
+
+// ---------------------------------------------------------------------------- email everyone
+// Compose an update, send yourself a test, then send it to everyone who has signed in. Sending runs in
+// small batches (so it works on any host) with a progress bar; the page can be closed and the campaign
+// continued later from "Recent emails".
+function mountEmail(box) {
+  let st = null, sending = false, gone = false;
+  const draft = { audience: "all", subject: "", body: "" };
+
+  async function load() {
+    try {
+      st = await api.get("/api/admin/email/status");
+      const hist = await api.get("/api/admin/email/campaigns");
+      st.campaigns = hist.campaigns;
+    } catch (e) {
+      box.innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+      return;
+    }
+    if (!gone) paint();
+  }
+
+  function paint() {
+    const n = st.audiences[draft.audience] || 0;
+    box.innerHTML = `
+      <p class="adm-p">Send an update — a new feature, a follow-up, anything — from <b>${st.configured ? esc(st.from) : "your own email address"}</b> to the people who have signed in. Everyone gets their own copy with a one-click unsubscribe link, and anyone who unsubscribed is left out automatically.</p>
+      ${st.configured ? "" : `<div class="em-warn"><b>Email isn’t set up yet.</b> In your site’s settings add <code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USER</code>, <code>SMTP_PASS</code> and <code>EMAIL_FROM</code> (your email provider gives you these; the README shows how for Gmail and Brevo), redeploy, then come back here.</div>`}
+      <div class="em-grid">
+        <div><div class="lbl" style="margin-bottom:8px;font-size:13.5px">Send to</div>
+          <select id="emAud" class="inp">${Object.entries(st.labels).map(([k, l]) => `<option value="${k}" ${k === draft.audience ? "selected" : ""}>${esc(l)} · ${st.audiences[k]}</option>`).join("")}</select>
+          ${st.optedOut ? `<div class="adm-sub" style="margin-top:6px">${st.optedOut} unsubscribed ${st.optedOut === 1 ? "person is" : "people are"} never emailed.</div>` : ""}</div>
+        <div><div class="lbl" style="margin-bottom:8px;font-size:13.5px">Subject</div><input id="emSub" class="inp" maxlength="150" placeholder="New: studio-grade Voice Enhancer" value="${esc(draft.subject)}"></div>
+      </div>
+      <div class="lbl" style="margin:16px 0 8px;font-size:13.5px">Message <span style="font-weight:400;color:#86868b">· write <code>{{name}}</code> to greet each person by first name</span></div>
+      <textarea id="emBody2" class="inp" style="min-height:190px" maxlength="20000" placeholder="Hi {{name}},&#10;&#10;We just added…">${esc(draft.body)}</textarea>
+      <div class="em-actions">
+        <button class="pillbtn" id="emTest" ${st.configured ? "" : "disabled"}>Send me a test</button>
+        <button class="act" id="emSend" style="width:auto;padding:13px 26px" ${st.configured && n ? "" : "disabled"}>Send to ${n} ${n === 1 ? "person" : "people"}</button>
+      </div>
+      <div id="emProg"></div>
+      ${st.campaigns.length ? `<div class="lbl" style="margin:24px 0 4px;font-size:13.5px">Recent emails</div><div class="adm-list">${st.campaigns.map(rowHtml).join("")}</div>` : ""}`;
+
+    const aud = box.querySelector("#emAud"), sub = box.querySelector("#emSub"), body = box.querySelector("#emBody2");
+    aud.addEventListener("change", () => { draft.audience = aud.value; sync(); });
+    sub.addEventListener("input", () => (draft.subject = sub.value));
+    body.addEventListener("input", () => (draft.body = body.value));
+    const sync = () => { const m = st.audiences[draft.audience] || 0, b = box.querySelector("#emSend"); b.textContent = `Send to ${m} ${m === 1 ? "person" : "people"}`; b.disabled = !(st.configured && m) || sending; };
+    box.querySelector("#emTest").addEventListener("click", test);
+    box.querySelector("#emSend").addEventListener("click", send);
+    box.querySelectorAll("[data-cont]").forEach((b) => b.addEventListener("click", () => drive(b.dataset.cont)));
+    box.querySelectorAll("[data-retry]").forEach((b) => b.addEventListener("click", async () => { await api.post(`/api/admin/email/campaigns/${b.dataset.retry}/retry`); drive(b.dataset.retry); }));
+    box.querySelectorAll("[data-why]").forEach((b) => b.addEventListener("click", async () => {
+      const f = (await api.get(`/api/admin/email/campaigns/${b.dataset.why}/failures`)).failures;
+      alert(f.length ? f.map((x) => `${x.email} — ${x.error}`).join("\n") : "No failures.");
+    }));
+  }
+
+  function rowHtml(c) {
+    const left = c.pending;
+    return `<div class="adm-row" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto">
+      <div class="adm-who"><div class="adm-name">${esc(c.subject)}</div><div class="adm-mail">${fmtDate(c.created_at)} · ${esc(c.audience === "all" ? "everyone" : c.audience === "paying" ? "plan holders" : "no plan")}</div></div>
+      <div class="adm-st"><span class="tag ${c.failed ? "exp" : left ? "off" : "on"}">${c.sent} of ${c.total} sent</span>${c.failed ? `<div class="adm-sub">${c.failed} failed</div>` : ""}${c.skipped ? `<div class="adm-sub">${c.skipped} skipped (unsubscribed)</div>` : ""}</div>
+      <div class="adm-acts">${left ? `<button class="pillbtn" data-cont="${esc(c.id)}">Continue sending</button>` : ""}${c.failed ? `<button class="pillbtn" data-why="${esc(c.id)}">Why?</button><button class="pillbtn" data-retry="${esc(c.id)}">Retry failed</button>` : ""}</div>
+    </div>`;
+  }
+
+  async function test() {
+    if (!draft.subject.trim() || !draft.body.trim()) return toast("Write a subject and a message first.");
+    const b = box.querySelector("#emTest");
+    b.disabled = true;
+    try { const r = await api.post("/api/admin/email/test", { subject: draft.subject, body: draft.body }); toast(`Test sent to ${r.to}. Check your inbox.`); }
+    catch (e) { toast(e.message); }
+    b.disabled = false;
+  }
+
+  async function send() {
+    if (sending) return;
+    if (!draft.subject.trim() || !draft.body.trim()) return toast("Write a subject and a message first.");
+    const n = st.audiences[draft.audience];
+    if (!confirm(`Send this email to ${n} ${n === 1 ? "person" : "people"}?\n\nSubject: ${draft.subject.trim()}\n\nThis can’t be undone. (Tip: use “Send me a test” first.)`)) return;
+    sending = true;
+    box.querySelector("#emSend").disabled = true;
+    try {
+      const c = await api.post("/api/admin/email/campaigns", { ...draft });
+      await drive(c.id);
+    } catch (e) { toast(e.message); sending = false; }
+  }
+
+  /** Sends batches until nobody is left waiting, showing progress. */
+  async function drive(id) {
+    sending = true;
+    const prog = box.querySelector("#emProg");
+    prog.innerHTML = `<div class="enh-bar" style="margin-top:18px"><span id="emPB" style="width:2%"></span></div><div class="enh-fmeta" id="emPM" style="margin-top:8px">Starting… keep this page open until it’s done.</div>`;
+    let r;
+    try {
+      for (;;) {
+        r = await api.post(`/api/admin/email/campaigns/${id}/send`);
+        if (gone) return;
+        const done = r.sent + r.failed + r.skipped;
+        prog.querySelector("#emPB").style.width = Math.max(2, Math.round((done / Math.max(1, r.total)) * 100)) + "%";
+        prog.querySelector("#emPM").textContent = `Sent ${r.sent} of ${r.total}${r.failed ? ` · ${r.failed} failed` : ""} — keep this page open until it’s done.`;
+        if (r.stopped || r.pending === 0) break;
+      }
+    } catch (e) { toast(e.message); }
+    sending = false;
+    if (gone) return;
+    if (r && r.stopped) { await load(); box.querySelector("#emProg").innerHTML = `<div class="em-warn"><b>Sending stopped.</b> ${esc(r.stopped)} Nobody was marked as failed: fix it, then press “Continue sending”.</div>`; return; }
+    draft.subject = draft.body = "";
+    await load();
+    toast(r && r.failed ? `Done. ${r.sent} sent, ${r.failed} failed — see “Recent emails”.` : `Done. ${r ? r.sent : 0} emails sent.`);
+  }
+
+  load();
+  return { destroy() { gone = true; } };
 }

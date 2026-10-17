@@ -5,8 +5,8 @@ visitor's own device** (in the browser) using the VoiceForge engine
 (Kyutai Pocket TTS via ONNX Runtime Web). Your server only handles sign-in,
 who has an active plan, and handing the engine to people who are allowed to use it.
 
-- **Live tools:** Text to Speech, Voice Cloning (saved in a "Cloned voices" section).
-- **Coming soon (UI visible, inactive):** Photo Generation, Voice Cropping, Voice Enhancer, Script Writer.
+- **Live tools:** Text to Speech, Voice Cloning, and the **Voice Enhancer** (see "The Voice Enhancer" below).
+- **Coming soon (UI visible, inactive):** Thumbnail Generator (for YouTube), Voice Cropping, Script Writer.
 - **Plan:** Monthly, **$10**, unlimited text to speech and cloning for one month.
   You activate it by hand after you receive payment (see "Activating people").
 - **Sign-in:** Google only.
@@ -120,6 +120,115 @@ Open `https://YOUR-ADDRESS/api/health` — it should show `{"ok":true}`.
 
 **6. First sign-in.** Open the site → *Log in* → Google. You'll see **Admin** in the Studio
 list. Activate **your own email** for a month, then try Text to Speech and Voice Cloning.
+
+---
+
+## The Voice Enhancer
+
+Studio-grade clean-up for speech, running **entirely on the visitor's device** (nothing is uploaded).
+
+**What it does, in order:** measures the recording → removes mains hum (50/60 Hz, found automatically) → removes noise and part of
+the room echo with **DeepFilterNet3** (a state-of-the-art neural enhancer, full 48 kHz) → "studio tone" EQ → softens harsh "s" sounds →
+evens out loud and quiet passages → sets the loudness to a broadcast standard (**LUFS**, ITU-R BS.1770) under a **true-peak limiter**
+(never clips). Presets: Podcast, Interview, Noisy place, Voice-over, Light touch; every control can be changed.
+
+**Allowance:** 5 a month (each up to 10 minutes) for any signed-in account; 30 a month (each up to 30 minutes) while a plan is active.
+Counted per calendar month (UTC). Change the numbers in `ENHANCE_LIMITS` in `server/utils/config.js` (and the wording in `server/legal/content.js`).
+
+**How it's built / verified:** the three neural networks are the official DeepFilterNet3 release (MIT / Apache-2.0, in
+`public/assets/models/dfn3/` with their licences, 8.6 MB, downloaded once then cached by the browser). The signal processing around them
+was re-implemented in JavaScript from the official reference code and **checked against the official command-line program: identical results
+(69.9 dB below the signal), +14 dB over the noisy input on the official test clip**. Loudness is checked against `pyloudnorm`, true peak
+against SciPy. It runs with ONNX Runtime Web (WebAssembly); at this model size WebGPU would not be faster.
+Sources are in `src/enhance/`; after editing them run `npm run build:enhancer` (it rewrites `public/assets/js/enhance/worker.js`).
+
+**Honest limits:** it is not Adobe Podcast's proprietary generative model: it removes noise and a good part of the room sound very well, but it will
+not "rebuild" a recording that is already badly distorted or very reverberant. Very long files (30 min) need a computer with enough memory; phones
+are fine for short clips.
+
+---
+
+## Updating a site that is already live (nothing is lost)
+
+Everything people have is kept in your Turso database and in their own browsers, and an update touches neither:
+- **Paying customers keep their plan and stay signed in.** Plans, end dates, accounts and sessions are rows in the database; the new version
+  upgrades the database by itself the first time it starts (it only *adds* tables and columns). This was tested by creating a paying customer with the
+  previous version and opening the same database with this one: same session cookie, plan still active, same end date.
+- **Cloned voices stay.** They are saved in each person's own browser; the update does not touch them.
+- **What you do:** replace the files in your GitHub repository with this folder's contents (keep your repository's own `.git`), let Netlify deploy, and keep
+  your existing environment variables (including `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `SESSION_SECRET`, `ADMIN_EMAILS`). Do **not** create a new
+  Turso database, or you would start with no users. New optional settings (`SMTP_*`, `EMAIL_FROM`) are only needed for the "Email everyone" tool.
+- Keep `APP_URL` set to `https://kukulabs.online`: the sitemap and page addresses are built from it on every deploy.
+
+---
+
+## Fast first load
+
+The page frame (top bar) is in the HTML and the app draws public pages **without waiting** for the "who is signed in?" answer (it fixes the
+buttons in place afterwards); the footer only appears together with the content; the font is self-hosted with a size-matched fallback; the first scripts are
+preloaded; fonts/models/libraries are cached for a year and scripts/styles are cached with background refresh (`netlify.toml`). Measured on a throttled
+connection (slow 3G, 4× slower processor, server answering 1.2 s late): layout shift score 0.35 → 0.00, first paint 3.3 s → 1.5 s.
+
+---
+
+## Getting found on Google (SEO)
+
+**What is built in.** The home page and five real, crawlable pages (`/pricing`, `/text-to-speech`, `/voice-cloning`, `/voice-enhancer`,
+`/thumbnail-generator`) each with its own title, description, canonical address, social-sharing card (`og-image.png`), structured data
+(Organization, WebSite, page + breadcrumb, a FAQ that matches the visible questions, a software listing) and links to each other; `robots.txt`;
+`sitemap.xml`; no third-party fonts; fast first paint (the top bar is in the HTML, scripts are preloaded, nothing jumps). Every deploy runs
+`node scripts/build-seo.js`, which rewrites these files using **`APP_URL`** — so keep `APP_URL=https://kukulabs.online` (the address Google should use).
+To change the words on a page edit `scripts/seo-content.js` (everything there must be true of the product) and run `npm run build:seo`.
+`npm test` checks all of it (titles and descriptions the right length, valid structured data, working sitemap, no broken links, no third-party fonts).
+
+**After you deploy, do this once:**
+1. Open `https://kukulabs.online/sitemap.xml` and `/robots.txt` — both should show text, not an error.
+2. Google Search Console → add `kukulabs.online` as a **Domain** property (the DNS record you added for Google sign-in works) → **Sitemaps** →
+   type `sitemap.xml` → Submit. Then **URL Inspection** → paste each of `/`, `/voice-enhancer`, `/text-to-speech`, `/pricing` → **Request indexing**.
+3. Bing Webmaster Tools → **Import from Google Search Console** (one click; also covers DuckDuckGo and Yahoo).
+4. Check yourself: search.google.com/test/rich-results (structured data) and pagespeed.web.dev (speed). Indexing takes days to weeks; a new domain ranks slowly.
+
+**Backlinks — the honest version.** A backlink is a link to your site from *someone else's* site, so no code can create them, and buying or faking them
+(link farms, comment spam, "1,000 backlinks for $5") gets sites penalised by Google. What works, and costs nothing:
+- **Submit to tool directories** (each gives a real link and some traffic): Product Hunt, AlternativeTo, There's An AI For That, Futurepedia, Toolify,
+  SaaSHub, BetaList, Indie Hackers; and "Show HN" on Hacker News. Use the tool pages (`/voice-enhancer`, `/text-to-speech`) as the link, not only the home page.
+- **Make something worth linking to.** The free Voice Enhancer is your best asset: post a short before/after clip on YouTube, TikTok, X or Reddit
+  (read each community's self-promotion rules first) with the link, and write answers to real questions such as "how do I remove background noise from a recording".
+- **Get mentioned by people who need it:** podcasters, YouTubers, voice-over artists, teachers, small studios. A friendly message and a free account for a review beats any trick.
+- **Add your profiles.** Once you have social profiles (YouTube, X, LinkedIn…), add their addresses as `sameAs` in `scripts/build-seo.js` so Google connects them to the site.
+- **Be patient and consistent:** a few good links beat many bad ones, and they build over months.
+
+---
+
+## Emailing your users
+
+**Admin → Email everyone** sends an update (a new feature, a follow-up, anything) from your own address to everyone who has
+signed in. You pick the audience (everyone / people with a plan / people without), write a subject and message (`{{name}}` becomes
+each person's first name), press **Send me a test**, then send. It goes out in small batches with a progress bar; a send can be stopped
+and continued ("Recent emails → Continue sending"), failures are listed with the reason and can be retried, and **no one is ever emailed twice**.
+
+**Every email has a personal one-click unsubscribe link** (and the headers that make Gmail / Apple Mail show an "Unsubscribe" button next to
+your name). People who unsubscribe are never emailed again, and everyone can also switch the emails off in **Account → Update emails**.
+Someone you pre-activated by email who has never signed in is not emailed.
+
+**Set it up once** (these go in Netlify → Environment variables, like your other settings, then redeploy):
+
+| Provider | `SMTP_HOST` | `SMTP_PORT` | `SMTP_USER` | `SMTP_PASS` |
+|---|---|---|---|---|
+| **Gmail** (quickest; about 500 emails a day) | `smtp.gmail.com` | `587` | your full Gmail address | an **App Password** (Google account → Security → 2-Step Verification → App passwords; your normal password will not work) |
+| **Brevo** (free: 300 a day; good for more) | `smtp-relay.brevo.com` | `587` | your Brevo login email | your Brevo **SMTP key** (SMTP & API page) |
+| **Resend** | `smtp.resend.com` (also set `SMTP_SECURE` = `true` and port `465`) | `465` | `resend` | your Resend API key |
+
+…plus `EMAIL_FROM` = e.g. `KUKU Labs <hello@kukulabs.online>`. With Gmail it must be that same Gmail address. With Brevo or Resend you first
+verify your domain (they give you DNS records to add at your registrar); do that, or your emails will land in spam. (Check your provider's page for the
+current host and port.) Use "Send me a test" until it arrives in your inbox.
+
+**Good manners and the law:** keep these to updates about the service itself, always keep the unsubscribe link (the app adds it), and have a lawyer in your
+country look at the rules for marketing email (for example CAN-SPAM in the US, and GDPR / ePrivacy in the EU). A message to people who signed in about
+the product they signed in to is the safe kind. Your Privacy Policy already describes these emails.
+
+Because a serverless function can only run for a few seconds, the page sends 10 emails per request and keeps asking until everyone is done, so **keep the page open
+while it runs** (the progress bar says so). Closing it is safe: just open Admin again and press "Continue sending".
 
 ---
 

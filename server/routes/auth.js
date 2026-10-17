@@ -4,7 +4,8 @@ const crypto = require("crypto");
 const db = require("../db");
 const google = require("../utils/google");
 const { COOKIE, cookieOptions, createSession, destroySession } = require("../utils/sessions");
-const { isSecure, configuredUrl, planInfo, trialInfo, isAdminEmail, publicConfig } = require("../utils/config");
+const { isSecure, configuredUrl, planInfo, trialInfo, enhanceInfo, isAdminEmail, publicConfig } = require("../utils/config");
+const { usedThisMonth } = require("./enhance");
 
 const router = express.Router();
 const STATE_COOKIE = "kuku_oauth_state";
@@ -94,9 +95,10 @@ router.post("/logout", async (req, res) => {
 });
 
 // ---------------------------------------------------------- who am I (+plan)
-function me(req, res) {
+async function me(req, res) {
   const config = publicConfig();
   if (!req.user) return res.json({ user: null, config });
+  const enhance = enhanceInfo(req.user, await usedThisMonth(req.user.id));
   res.json({
     user: {
       id: req.user.id,
@@ -105,9 +107,11 @@ function me(req, res) {
       isAdmin: isAdminEmail(req.user.email),
       createdAt: req.user.created_at || null,
       lastLogin: req.user.last_login || null,
+      emailOptOut: !!req.user.email_opt_out, // has switched off the owner's update emails
     },
     plan: planInfo(req.user),
     trial: trialInfo(req.user),
+    enhance, // the Voice Enhancer's monthly allowance: { tier, limit, used, remaining, maxSeconds, resetsAt }
     config,
   });
 }

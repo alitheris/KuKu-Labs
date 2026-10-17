@@ -3,34 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KUKU Labs — Text to Speech, Voice Cloning &amp; Voice Enhancer</title>
+<meta name="description" content="Turn text into natural speech, clone a voice from a short sample and clean up recordings with a free voice enhancer. Private: it all runs in your browser.">
+<link rel="canonical" href="https://kukulabs.online/">
+<meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="KUKU Labs">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
-<title>KUKU Labs</title>
-<meta name="description" content="KUKU Labs is a web studio for text to speech and voice cloning. The voice model runs on your own device.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="KUKU Labs">
+<meta property="og:title" content="KUKU Labs — Text to Speech, Voice Cloning &amp; Voice Enhancer">
+<meta property="og:description" content="Turn text into natural speech, clone a voice from a short sample and clean up recordings with a free voice enhancer. Private: it all runs in your browser.">
+<meta property="og:url" content="https://kukulabs.online/">
+<meta property="og:image" content="https://kukulabs.online/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="KUKU Labs — voice tools that run in your browser">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="KUKU Labs — Text to Speech, Voice Cloning &amp; Voice Enhancer">
+<meta name="twitter:description" content="Turn text into natural speech, clone a voice from a short sample and clean up recordings with a free voice enhancer. Private: it all runs in your browser.">
+<meta name="twitter:image" content="https://kukulabs.online/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16">
 <link rel="alternate icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="/assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/app.css">
+<link rel="modulepreload" href="/assets/js/app.js">
+<link rel="modulepreload" href="/assets/js/api.js">
+<link rel="modulepreload" href="/assets/js/logo.js">
+<link rel="modulepreload" href="/assets/js/ctx.js">
+<link rel="modulepreload" href="/assets/js/engine.js">
+<link rel="modulepreload" href="/assets/js/overlay.js">
+<link rel="modulepreload" href="/assets/js/shell.js">
+<link rel="modulepreload" href="/assets/js/home.js">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://kukulabs.online/#org","name":"KUKU Labs","url":"https://kukulabs.online/","logo":{"@type":"ImageObject","url":"https://kukulabs.online/icon-512.png","width":512,"height":512}},{"@type":"WebSite","@id":"https://kukulabs.online/#website","url":"https://kukulabs.online/","name":"KUKU Labs","publisher":{"@id":"https://kukulabs.online/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://kukulabs.online/#webpage","url":"https://kukulabs.online/","name":"KUKU Labs — Text to Speech, Voice Cloning & Voice Enhancer","description":"Turn text into natural speech, clone a voice from a short sample and clean up recordings with a free voice enhancer. Private: it all runs in your browser.","isPartOf":{"@id":"https://kukulabs.online/#website"},"about":{"@id":"https://kukulabs.online/#app"},"inLanguage":"en"},{"@type":"SoftwareApplication","@id":"https://kukulabs.online/#app","name":"KUKU Labs","url":"https://kukulabs.online/","description":"Turn text into natural speech, clone a voice from a short sample and clean up recordings with a free voice enhancer. Private: it all runs in your browser.","applicationCategory":"MultimediaApplication","operatingSystem":"Any (web browser)","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD","availability":"https://schema.org/InStock"},{"@type":"Offer","name":"Monthly plan (one month, no automatic renewal)","price":"10","priceCurrency":"USD","availability":"https://schema.org/InStock"}],"publisher":{"@id":"https://kukulabs.online/#org"}}]}</script>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><div class="page"><div id="nav"><div class="nav-wrap"><div class="nav">
+    <a href="#/" class="brand" aria-label="KUKU Labs home"><svg class="mark " width="21.79" height="24" viewBox="-12 -12 789 869" aria-hidden="true" focusable="false"><path fill="currentColor" d="M273.00 0.00 L492.00 0.00 L492.00 845.00 L273.00 845.00ZM107.00 142.00 L240.00 259.00 L240.00 477.00 L0.00 265.00ZM240.00 511.00 L240.00 724.00 L106.00 842.00 L1.00 722.00ZM658.00 143.00 L763.00 262.00 L524.00 474.00 L524.00 260.00ZM524.00 509.00 L765.00 721.00 L658.00 843.00 L524.00 726.00Z"/></svg><span>KUKU Labs</span></a>
+    <div class="nav-links">
+      <a href="#/" id="navTools" class="opt">Tools</a>
+      
+      <a href="/pricing" class="opt-s">Pricing</a>
+      <a href="/terms" class="opt">Terms</a>
+    </div>
+    <a href="#/login" class="nav-pill">Log in</a>
+  </div></div></div><main id="view"></main><footer id="foot" hidden style="background:#f5f5f7;padding:56px 24px;border-top:1px solid rgba(0,0,0,.06)"></footer></div></div>
 <noscript>
-  <div style="max-width:720px;margin:0 auto;padding:120px 24px;font-family:system-ui,sans-serif;color:#1d1d1f;line-height:1.6">
-    <h1 style="font-size:40px;letter-spacing:-.03em;margin:0 0 12px">KUKU Labs</h1>
-    <p style="font-size:19px">KUKU Labs is a web studio for text to speech and voice cloning. Write text and turn it into natural speech, or create a reusable digital voice from a short sample. The voice model runs on your own device.</p>
-    <p>Sign in with Google and choose the Monthly plan to use the Studio. Photo generation, voice cropping, voice enhancing and a script writer are coming soon.</p>
-    <p>This site needs JavaScript to run the Studio. Our policies are readable without it:
-      <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms &amp; Conditions</a></p>
+  <div style="max-width:720px;margin:0 auto;padding:40px 24px 80px;font-family:system-ui,sans-serif;color:#1d1d1f;line-height:1.6">
+    <h1 style="font-size:40px;letter-spacing:-.03em;margin:0 0 12px">KUKU Labs: voice tools that run in your browser</h1>
+    <p style="font-size:19px">KUKU Labs is a web studio for text to speech, voice cloning and voice enhancing. Turn text into natural speech, create a reusable digital voice from a short sample, or clean up a recording: remove noise and echo, even out the volume and set broadcast loudness. Everything runs on your own device, so your text and audio are never uploaded.</p>
+    <ul><li><a href="/text-to-speech"><b>Text to Speech</b></a> — Natural speech from any text, in five languages.</li><li><a href="/voice-cloning"><b>Voice Cloning</b></a> — A reusable digital voice from a short sample.</li><li><a href="/voice-enhancer"><b>Voice Enhancer</b></a> — Remove noise and echo, even out the volume, set the loudness.</li><li><a href="/thumbnail-generator"><b>Thumbnail Generator</b></a> — YouTube thumbnails from one idea. Coming soon.</li><li><a href="/pricing"><b>Pricing</b></a> — Free to try. $10 a month for everything.</li></ul>
+    <p>This site needs JavaScript to run the Studio. Our policies are readable without it: <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms &amp; Conditions</a></p>
   </div>
 </noscript>
 <div id="overlay" class="ovl" aria-live="polite"></div>

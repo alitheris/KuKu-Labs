@@ -41,7 +41,7 @@ function planView(plan, trial) {
     tag: "off",
     label: "No plan yet",
     lines: [`<div class="acct-row"><span>Plan</span><b>None</b></div>`, freeVoiceRow(trial)],
-    note: `Contact us to activate the Monthly plan: $10 for one month of unlimited text to speech and voice cloning.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
+    note: `Contact us to activate the Monthly plan: $10 for one month of unlimited text to speech and voice cloning, plus 30 voice enhancements.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
   };
 }
 
@@ -94,6 +94,12 @@ export function mount(view) {
         </div>
       </div>
 
+      <div class="card" data-card="emails" data-r="1" data-d="175">
+        <div class="lbl" style="font-size:15px">Update emails</div>
+        <p class="acct-note" style="margin-top:10px">Now and then we may email you about new features and changes. Every email has an unsubscribe link, and you can switch them off here.</p>
+        <label class="acct-switch"><input type="checkbox" id="emOn" ${u.emailOptOut ? "" : "checked"}><span>Send me update emails</span></label>
+      </div>
+
       <div class="card acct-danger" data-card="delete" data-r="1" data-d="200">
         <div class="lbl" style="font-size:15px">Delete account</div>
         <p class="acct-note" style="margin-top:10px">This permanently deletes your account, your sign-in sessions and your plan records from our database, and removes your saved voices from this browser. <b>Any plan time you have left is lost</b> and can’t be restored. This can’t be undone.</p>
@@ -106,6 +112,7 @@ export function mount(view) {
   </section>`;
 
   const $ = (id) => view.querySelector(id);
+
   let voices = [];
 
   async function loadVoices() {
@@ -176,6 +183,18 @@ export function mount(view) {
     } catch (e) {
       toast(e.message || "Couldn’t delete the account. Please try again.");
       delBtn.disabled = false;
+    }
+  });
+
+  $("#emOn").addEventListener("change", async (e) => {
+    const on = e.target.checked;
+    try {
+      await api.post("/api/account/email", { optOut: !on });
+      u.emailOptOut = !on;
+      toast(on ? "You’ll get update emails." : "Update emails switched off.");
+    } catch (err) {
+      e.target.checked = !on;
+      toast(err.message);
     }
   });
 

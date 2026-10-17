@@ -10,6 +10,7 @@ async function call(method, path, body) {
   if (!res.ok) {
     const err = new Error(data.error || "Something went wrong.");
     err.status = res.status;
+    err.data = data; // the server's full answer (e.g. the Voice Enhancer allowance)
     throw err;
   }
   return data;

@@ -17,8 +17,8 @@ function directives({ workerEval = false } = {}) {
     scriptSrc: ["'self'", "'wasm-unsafe-eval'", ...(workerEval ? ["'unsafe-eval'"] : []), "https://cdn.jsdelivr.net"],
     scriptSrcAttr: ["'none'"],
     workerSrc: ["'self'", "blob:"],
-    styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-    fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+    styleSrc: ["'self'", "'unsafe-inline'"],
+    fontSrc: ["'self'", "data:"],
     imgSrc: ["'self'", "data:", "blob:"],
     mediaSrc: ["'self'", "blob:"],
     // ONNX Runtime comes from jsDelivr; model files from Hugging Face, which

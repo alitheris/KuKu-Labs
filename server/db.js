@@ -39,7 +39,9 @@ const SCHEMA = [
     last_login       INTEGER,
     plan_expires_at  INTEGER NOT NULL DEFAULT 0,
     trial_claimed_at INTEGER,
-    trial_used_at    INTEGER
+    trial_used_at    INTEGER,
+    email_opt_out    INTEGER DEFAULT 0,
+    unsub_token      TEXT
   )`,
   // Session tokens are stored hashed, so a leaked database can't be replayed.
   `CREATE TABLE IF NOT EXISTS sessions (
@@ -60,6 +62,36 @@ const SCHEMA = [
     expires_after   INTEGER,
     created_at      INTEGER NOT NULL
   )`,
+  // One row per Voice Enhancer job a person started (when, and how long the audio was — never the audio).
+  `CREATE TABLE IF NOT EXISTS enhance_usage (
+    id         TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    seconds    INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_enhance_user_time ON enhance_usage(user_id, created_at)`,
+  // Update emails the owner sends to everyone who has signed in (see server/routes/email.js).
+  `CREATE TABLE IF NOT EXISTS email_campaigns (
+    id         TEXT PRIMARY KEY,
+    subject    TEXT NOT NULL,
+    body       TEXT NOT NULL,
+    audience   TEXT NOT NULL,
+    created_by TEXT,
+    created_at INTEGER NOT NULL,
+    total      INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS email_recipients (
+    campaign_id TEXT NOT NULL,
+    user_id     TEXT NOT NULL,
+    email       TEXT NOT NULL,
+    name        TEXT,
+    status      TEXT NOT NULL DEFAULT 'pending',
+    error       TEXT,
+    claimed_at  INTEGER,
+    sent_at     INTEGER,
+    PRIMARY KEY (campaign_id, user_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_email_recipients_status ON email_recipients(campaign_id, status)`,
 ];
 
 let ready = null;
@@ -70,8 +102,8 @@ function ensureSchema() {
       // "CREATE TABLE IF NOT EXISTS" never adds columns to a table that already exists, so a
       // database made by an earlier version is upgraded here, once, the first time it's opened.
       const have = (await client.execute(`SELECT name FROM pragma_table_info('users')`)).rows.map((r) => r.name);
-      for (const col of ["trial_claimed_at", "trial_used_at"]) {
-        if (!have.includes(col)) await client.execute(`ALTER TABLE users ADD COLUMN ${col} INTEGER`);
+      for (const [col, type] of [["trial_claimed_at", "INTEGER"], ["trial_used_at", "INTEGER"], ["email_opt_out", "INTEGER DEFAULT 0"], ["unsub_token", "TEXT"]]) {
+        if (!have.includes(col)) await client.execute(`ALTER TABLE users ADD COLUMN ${col} ${type}`);
       }
     })();
   }

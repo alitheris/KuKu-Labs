@@ -17,10 +17,19 @@ router.post("/delete", async (req, res) => {
   const user = req.user;
   await db.run(`DELETE FROM sessions WHERE user_id = ?`, [user.id]);
   await db.run(`DELETE FROM activations WHERE user_id = ?`, [user.id]);
+  await db.run(`DELETE FROM enhance_usage WHERE user_id = ?`, [user.id]);
+  await db.run(`DELETE FROM email_recipients WHERE user_id = ?`, [user.id]);
   await db.run(`UPDATE activations SET admin_email = '(deleted admin)' WHERE lower(admin_email) = lower(?)`, [user.email]);
   await db.run(`DELETE FROM users WHERE id = ?`, [user.id]);
   res.clearCookie(COOKIE, { path: "/" });
   res.json({ ok: true });
+});
+
+// Turn the owner's update emails on or off for yourself.
+router.post("/email", async (req, res) => {
+  const optOut = req.body?.optOut ? 1 : 0;
+  await db.run(`UPDATE users SET email_opt_out = ? WHERE id = ?`, [optOut, req.user.id]);
+  res.json({ ok: true, emailOptOut: !!optOut });
 });
 
 module.exports = router;
