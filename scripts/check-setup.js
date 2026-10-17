@@ -37,6 +37,9 @@ if (!process.env.SUPPORT_CONTACT) note("SUPPORT_CONTACT is empty — people won'
 else ok(`Contact link: ${process.env.SUPPORT_CONTACT}`);
 
 const { emailConfig } = require("../server/utils/config");
+const cloud = require("../server/utils/config").cloudSettings();
+if (cloud.configured) ok(`Cloud voices: OpenRouter key is set (model ${cloud.model}; ${cloud.voices.length} voice${cloud.voices.length === 1 ? "" : "s"}; ${cloud.dailyRequests} requests/day budget)`);
+else note("OPENROUTER_API_KEY isn't set — optional; Cloud voices show as \"not available right now\" until it is (On device keeps working)");
 if (emailConfig().configured) ok(`Update emails will be sent from ${emailConfig().from} via ${emailConfig().host}`);
 else note("Email (SMTP_HOST / EMAIL_FROM …) isn't set — optional; the Admin tool \"Email everyone\" will show setup steps until it is");
 

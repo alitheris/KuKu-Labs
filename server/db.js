@@ -70,6 +70,41 @@ const SCHEMA = [
     seconds    INTEGER NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS idx_enhance_user_time ON enhance_usage(user_id, created_at)`,
+  // One row per Cloud-voice generation (when, how long the text was, which stage it reached — never the text).
+  // `reference` holds a voice sample only while its generation is running: it is cleared when the job finishes (or after 2 hours).
+  `CREATE TABLE IF NOT EXISTS cloud_jobs (
+    id             TEXT PRIMARY KEY,
+    user_id        TEXT NOT NULL,
+    created_at     INTEGER NOT NULL,
+    chars          INTEGER NOT NULL,
+    chars_used     INTEGER NOT NULL DEFAULT 0,
+    chunks_total   INTEGER NOT NULL DEFAULT 0,
+    chunks_ok      INTEGER NOT NULL DEFAULT 0,
+    reserved       INTEGER NOT NULL DEFAULT 0,
+    calls          INTEGER NOT NULL DEFAULT 0,
+    status         TEXT NOT NULL DEFAULT 'open',
+    voice          TEXT,
+    style          TEXT,
+    reference      TEXT,
+    reference_text TEXT,
+    finished_at    INTEGER
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_cloud_jobs_user_time ON cloud_jobs(user_id, created_at)`,
+  // Shared counters that keep the whole site under the cloud provider's request limits (per minute and per day).
+  `CREATE TABLE IF NOT EXISTS cloud_budget (
+    bucket TEXT PRIMARY KEY,
+    n      INTEGER NOT NULL DEFAULT 0
+  )`,
+  // One row per on-device Text to Speech generation (when, how many characters, how long the audio — never the text or audio).
+  // The browser reports it so the Account page can show usage; it is informational (On device is unlimited).
+  `CREATE TABLE IF NOT EXISTS tts_usage (
+    id         TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    chars      INTEGER NOT NULL,
+    seconds    INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_tts_usage_user_time ON tts_usage(user_id, created_at)`,
   // Update emails the owner sends to everyone who has signed in (see server/routes/email.js).
   `CREATE TABLE IF NOT EXISTS email_campaigns (
     id         TEXT PRIMARY KEY,

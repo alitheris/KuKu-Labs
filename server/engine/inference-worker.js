@@ -737,7 +737,7 @@ async function loadOrt() {
     } else {
         ort.env.wasm.simd = true;
         ort.env.wasm.numThreads = self.crossOriginIsolated
-            ? Math.min(navigator.hardwareConcurrency || 4, 8)
+            ? Math.min(navigator.hardwareConcurrency || 4, 4)
             : 1;
     }
     precomputeFlowBuffers();

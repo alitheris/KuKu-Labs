@@ -94,7 +94,7 @@ async function main() {
 
   // ---------------------------------------------------------------- home page
   const homeTitle = `${SITE} — Text to Speech, Voice Cloning & Voice Enhancer`;
-  const homeDesc = "Turn text into natural speech, clone a voice from a short sample and clean up recordings with a free voice enhancer. Private: it all runs in your browser.";
+  const homeDesc = "Turn text into natural speech, clone a voice and clean up recordings with a free voice enhancer. Private on your device, or faster in the cloud.";
   const homeLd = [ORG, WEBSITE,
     { "@type": "WebPage", "@id": `${BASE}/#webpage`, url: `${BASE}/`, name: homeTitle, description: homeDesc, isPartOf: { "@id": `${BASE}/#website` }, about: { "@id": `${BASE}/#app` }, inLanguage: "en" },
     app(SITE, homeDesc, `${BASE}/`)];
@@ -109,7 +109,7 @@ ${headTags({ title: homeTitle, description: homeDesc, p: "/", ld: homeLd, extra:
 <noscript>
   <div style="max-width:720px;margin:0 auto;padding:40px 24px 80px;font-family:system-ui,sans-serif;color:#1d1d1f;line-height:1.6">
     <h1 style="font-size:40px;letter-spacing:-.03em;margin:0 0 12px">${SITE}: voice tools that run in your browser</h1>
-    <p style="font-size:19px">${SITE} is a web studio for text to speech, voice cloning and voice enhancing. Turn text into natural speech, create a reusable digital voice from a short sample, or clean up a recording: remove noise and echo, even out the volume and set broadcast loudness. Everything runs on your own device, so your text and audio are never uploaded.</p>
+    <p style="font-size:19px">${SITE} is a web studio for text to speech, voice cloning and voice enhancing. Turn text into natural speech, create a reusable digital voice from a short sample, or clean up a recording: remove noise and echo, even out the volume and set broadcast loudness. On device, everything runs in your own browser and nothing is uploaded; Cloud voices (Monthly plan) are faster but not private.</p>
     <ul>${toolLinks}</ul>
     <p>This site needs JavaScript to run the Studio. Our policies are readable without it: <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms &amp; Conditions</a></p>
   </div>

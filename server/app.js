@@ -12,7 +12,7 @@ const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
 
 const { attachUser } = require("./utils/guards");
-const { baseUrl, configuredUrl, contactEmail, emailConfig } = require("./utils/config");
+const { baseUrl, configuredUrl, contactEmail, emailConfig, cloudSettings } = require("./utils/config");
 const googleUtil = require("./utils/google");
 const { directives: cspDirectives } = require("./utils/csp");
 const auth = require("./routes/auth");
@@ -23,6 +23,8 @@ const unsubscribe = require("./routes/unsubscribe");
 const account = require("./routes/account");
 const trial = require("./routes/trial");
 const enhance = require("./routes/enhance");
+const cloud = require("./routes/cloud");
+const usage = require("./routes/usage");
 
 const app = express();
 app.set("trust proxy", 1);
@@ -49,7 +51,10 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: "100kb" }));
+// Requests are small (100 KB) except the one that carries a voice sample for Cloud voice cloning.
+const jsonSmall = express.json({ limit: "100kb" });
+const jsonSample = express.json({ limit: "2.5mb" });
+app.use((req, res, next) => (/\/cloud\/start$/.test(req.path) ? jsonSample : jsonSmall)(req, res, next));
 app.use(cookieParser());
 
 // ----------------------------------------------------------- CSRF: same-origin only
@@ -65,6 +70,19 @@ app.use((req, res, next) => {
     if (allowed.includes(host)) return next();
   } catch (e) {}
   res.status(403).json({ error: "Cross-site request blocked." });
+});
+
+// Cross-origin isolation for the Studio page and the two workers it starts. This is what lets the voice engine use
+// several CPU cores (WebAssembly threads) instead of one. "credentialless" (not "require-corp") means the model
+// runtime can still come from a CDN without that CDN having to opt in; a browser that doesn't understand it just
+// keeps working with one thread. (netlify.toml repeats these for the static files.)
+const ISOLATED_PATHS = new Set(["/", "/index.html", "/assets/js/enhance/worker.js"]);
+app.use((req, res, next) => {
+  if (ISOLATED_PATHS.has(req.path)) {
+    res.set("Cross-Origin-Opener-Policy", "same-origin");
+    res.set("Cross-Origin-Embedder-Policy", "credentialless");
+  }
+  next();
 });
 
 app.use(attachUser);
@@ -100,6 +118,8 @@ app.get("/api/me", auth.me);
 app.use("/api/account", account);
 app.use("/api/trial", trial);
 app.use("/api/enhance", enhance);
+app.use("/api/cloud", cloud);
+app.use("/api/usage", usage);
 app.use("/api/auth", auth.router);
 app.use("/api/admin", admin);
 app.use("/api/engine", engine);
@@ -125,6 +145,7 @@ app.get("/api/setup-check", (req, res) => {
     // This exact text must be listed under "Authorized redirect URIs" in Google Cloud.
     googleRedirectUri: googleUtil.redirectUri(req),
     googleConfigured: googleUtil.configured(),
+    cloudConfigured: cloudSettings().configured, // yes/no only: the key itself is never shown
     contactEmailSet: !!contactEmail(),
     emailConfigured: emailConfig().configured, // optional: needed only for Admin -> "Email everyone"
     databaseIsHosted: !!(process.env.TURSO_DATABASE_URL && process.env.TURSO_AUTH_TOKEN),
@@ -134,8 +155,11 @@ app.use("/api", (req, res) => res.status(404).json({ error: "Not found." }));
 
 // Error handler: never leak internals.
 app.use((err, req, res, next) => {
-  console.error(err);
   if (res.headersSent) return next(err);
+  // a request that is too big or isn't valid JSON is the sender's problem, not a crash
+  if (err && err.type === "entity.too.large") return res.status(413).json({ error: "That request is too large." });
+  if (err && err.type === "entity.parse.failed") return res.status(400).json({ error: "That request couldn’t be read." });
+  console.error(err);
   res.status(500).json({ error: "Something went wrong." });
 });
 

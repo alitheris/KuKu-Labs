@@ -3,15 +3,16 @@ import { engine, LANGUAGES } from "./engine.js";
 import { S, MAX_CHARS, GRADS, CLONE_GRAD } from "./state.js";
 import { mountResult, stopAllPlayback } from "./results.js";
 import { SR, splitText, calmSettings, calmLabel, stretch, toInt16, wavBlob, peaks } from "./audio.js";
-import { esc, toast } from "./api.js";
+import { api, esc, toast } from "./api.js";
 import { deleteVoice } from "./voice-store.js";
 import { ctx, contactHref } from "./ctx.js";
+import { mountModeBar } from "./cloud.js";
 
 const words = (t) => (t.trim().match(/\S+/g) || []).length;
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const langLabel = () => (LANGUAGES.find((l) => l.id === engine.language) || LANGUAGES[0]).label;
 const MAX_RESULTS = 20;
-const MAX_RESULT_BYTES = 400 * 1024 * 1024; // keep memory sane: a 30,000-character voice is ~100 MB
+const MAX_RESULT_BYTES = 400 * 1024 * 1024; // keep memory sane (a 5,000-character voice is ~20 MB)
 
 // A generation can outlive the screen it started on (switch tools, come back).
 // So the "what's on screen right now" registry lives at module level, and a
@@ -34,13 +35,14 @@ function guardUnload() {
 
 const upgradeLine = () => {
   const href = contactHref();
-  return `To keep creating, ${href ? `<a href="${href.replace(/"/g, "&quot;")}" target="_blank" rel="noopener">contact us</a> to` : "contact us to"} activate the Monthly plan: $10 for one month of unlimited text to speech and voice cloning, plus 30 voice enhancements.`;
+  return `To keep creating, ${href ? `<a href="${href.replace(/"/g, "&quot;")}" target="_blank" rel="noopener">contact us</a> to` : "contact us to"} activate the Monthly plan: $10 for one month of unlimited on-device text to speech and voice cloning, 2 cloud generations a day and 30 voice enhancements.`;
 };
 
 export function mountTts(body, host, opts = {}) {
   const trial = opts.trial || null; // set while the person is making their one free voice
   const MAX = trial ? trial.maxChars : MAX_CHARS;
   body.innerHTML = `
+  <div id="modebar"></div>
   <div class="sgrid">
     <div class="sg-main">
       <div class="card">
@@ -67,6 +69,8 @@ export function mountTts(body, host, opts = {}) {
   </div>`;
 
   const $ = (id) => body.querySelector(id);
+  // the On device | Cloud switch (the free voice is on device only: Cloud comes with the plan)
+  const modeBar = mountModeBar($("#modebar"), "device", host, { locked: !!trial });
   const txt = $("#txt"), cc = $("#cc"), go = $("#go"), results = $("#results");
   txt.value = S.text;
   $("#sp").value = S.speed;
@@ -283,6 +287,8 @@ export function mountTts(body, host, opts = {}) {
       r.pct = 1;
       r.status = "done";
       refresh(r);
+      // tell the server it happened (just a count, for the Account page): never the text or the audio
+      api.post("/api/usage/device", { id: r.id, chars: text.length, seconds: Math.round(seconds) }).catch(() => {});
       if (trial) {
         // That was the free voice: record it, show what to do next, and close the Studio's engine.
         r.trial = true;

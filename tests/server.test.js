@@ -310,7 +310,7 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     assert.ok(priv.includes("Limited Use requirements"), "Google user-data (Limited Use) statement");
     assert.ok(priv.includes("Testland") && !priv.includes("undefined"), "country from settings; no template leftovers");
     const terms = await (await req("/terms")).text();
-    assert.ok(terms.includes("Testland") && terms.includes('href="/privacy"') && terms.includes("30,000 characters"));
+    assert.ok(terms.includes("Testland") && terms.includes('href="/privacy"') && terms.includes("5,000 characters"));
   });
 
   await test("the policy is true to the code: cookies, storage, providers and stored fields match", async () => {

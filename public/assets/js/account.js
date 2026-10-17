@@ -25,6 +25,7 @@ function planView(plan, trial) {
         `<div class="acct-row"><span>Plan</span><b>Monthly</b></div>`,
         `<div class="acct-row"><span>Ends on</span><b>${fmtDate(plan.expiresAt)}</b></div>`,
         `<div class="acct-row"><span>Time left</span><b>${d} day${d === 1 ? "" : "s"}</b></div>`,
+        `<div class="acct-row"><span>Cloud generations</span><b id="cloudRow">…</b></div>`,
       ],
       note: "Your plan doesn’t renew by itself. To keep going after it ends, contact us and we’ll continue it.",
     };
@@ -41,7 +42,7 @@ function planView(plan, trial) {
     tag: "off",
     label: "No plan yet",
     lines: [`<div class="acct-row"><span>Plan</span><b>None</b></div>`, freeVoiceRow(trial)],
-    note: `Contact us to activate the Monthly plan: $10 for one month of unlimited text to speech and voice cloning, plus 30 voice enhancements.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
+    note: `Contact us to activate the Monthly plan: $10 for one month of unlimited on-device text to speech and voice cloning, 2 cloud generations a day and 30 voice enhancements.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
   };
 }
 
@@ -72,9 +73,14 @@ export function mount(view) {
         </div>
       </div>
 
+      <div class="card" data-card="usage" data-r="1" data-d="120">
+        <div class="lbl" style="font-size:15px">Your usage</div>
+        <div id="usage"><div class="us-skel"></div><div class="us-skel"></div><div class="us-skel"></div></div>
+      </div>
+
       <div class="card" data-card="data" data-r="1" data-d="150">
         <div class="lbl" style="font-size:15px">Your data</div>
-        <p class="acct-note" style="margin-top:10px">Text, recordings and generated audio stay on your device — they’re never sent to us. Voices you clone are saved only in this browser.</p>
+        <p class="acct-note" style="margin-top:10px">On device, your text, recordings and generated audio stay on your device — they’re never sent to us, and voices you clone are saved only in this browser. <b>Cloud voices are different:</b> your text (and any voice sample) is sent to our cloud voice provider, which may use it to train its models.</p>
         <div class="acct-row" style="margin-top:6px"><span>Saved voices in this browser</span><b id="voiceCount">…</b></div>
         <div class="acct-btns">
           <button class="pillbtn" id="dl">Download my data</button>
@@ -112,6 +118,39 @@ export function mount(view) {
   </section>`;
 
   const $ = (id) => view.querySelector(id);
+  // everything the person has used: Cloud, On device and the Voice Enhancer
+  const n = (v) => Number(v).toLocaleString("en-US");
+  const clock = (ts) => new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const day = (ts) => new Date(ts).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+  const mins = (sec) => (sec < 60 ? `${Math.round(sec)} sec` : sec < 3600 ? `${Math.round(sec / 60)} min` : `${Math.floor(sec / 3600)} h ${Math.round((sec % 3600) / 60)} min`);
+  const meter = (used, max, label) => `<div class="cl-meter" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${used}"><i style="width:${max ? Math.min(100, (used / max) * 100) : 0}%"></i></div>`;
+  function paintUsage(d) {
+    const c = d.cloud, dev = d.device, en = d.enhance;
+    // Cloud voices
+    const cloudHtml = c.tier !== "paid"
+      ? `<div class="us-sec"><div class="us-h"><span>Cloud voices</span><span class="us-pill off">Monthly plan</span></div><p class="acct-note" style="margin:8px 0 0">Not in your current plan. Cloud is faster, with voice cloning and style control: 2 generations a day, up to 5,000 characters each.</p></div>`
+      : `<div class="us-sec" data-us="cloud"><div class="us-h"><span>Cloud voices</span><span class="us-pill">${c.remainingToday} of ${c.perDay} left today</span></div>
+          <div class="acct-row"><span>Generations today</span><b>${c.usedToday} of ${c.perDay} used</b></div>${meter(c.usedToday, c.perDay, "Cloud generations used today")}
+          <div class="us-sub">Back at ${clock(c.resetsAt)}</div>
+          <div class="acct-row" style="margin-top:14px"><span>Characters this month</span><b>${n(c.monthCharsUsed)} of ${n(c.monthCharLimit)} used</b></div>${meter(c.monthCharsUsed, c.monthCharLimit, "Cloud characters used this month")}
+          <div class="us-sub">${n(c.monthCharsLeft)} left · resets ${day(c.monthResetsAt)} · up to ${n(c.maxChars)} per generation</div></div>`;
+    // On device (unlimited): a count, and a bar that grows with use but can never fill
+    const fill = 100 * (1 - Math.exp(-dev.month.generations / 40));
+    const deviceHtml = `<div class="us-sec" data-us="device"><div class="us-h"><span>On device speech</span><span class="us-pill ${dev.unlimited ? "" : "off"}">${dev.unlimited ? "∞ Unlimited" : "Free voice"}</span></div>
+        <div class="acct-row"><span>Today</span><b>${n(dev.today.generations)} generation${dev.today.generations === 1 ? "" : "s"} · ${n(dev.today.chars)} characters</b></div>
+        <div class="acct-row"><span>This month</span><b>${n(dev.month.generations)} generation${dev.month.generations === 1 ? "" : "s"} · ${n(dev.month.chars)} characters</b></div>
+        <div class="us-inf" role="progressbar" aria-label="On device generations this month (unlimited)" aria-valuenow="${dev.month.generations}"><i style="width:${fill.toFixed(1)}%"></i></div>
+        <div class="us-sub">${dev.unlimited ? "Unlimited, so the bar never fills" : "Your plan includes one free voice; unlimited comes with the Monthly plan"} · up to ${n(dev.maxChars)} characters per generation${dev.month.seconds ? ` · ${mins(dev.month.seconds)} of audio this month` : ""}</div>
+        ${dev.total.generations ? `<div class="us-sub" style="margin-top:4px">All time: ${n(dev.total.generations)} generations · ${n(dev.total.chars)} characters</div>` : ""}</div>`;
+    // Voice Enhancer
+    const enhHtml = `<div class="us-sec" data-us="enhance"><div class="us-h"><span>Voice Enhancer</span><span class="us-pill">${en.remaining} of ${en.limit} left</span></div>
+        <div class="acct-row"><span>Used this month</span><b>${en.used} of ${en.limit}</b></div>${meter(en.used, en.limit, "Voice Enhancer runs used this month")}
+        <div class="us-sub">${mins(en.secondsThisMonth)} of audio enhanced this month · up to ${Math.round(en.maxSeconds / 60)} min each · resets ${day(en.resetsAt)}</div></div>`;
+    $("#usage").innerHTML = cloudHtml + deviceHtml + enhHtml;
+    const row = $("#cloudRow");
+    if (row) row.textContent = c.configured ? `${c.remainingToday} of ${c.perDay} left today` : "Not available right now";
+  }
+  api.get("/api/usage").then(paintUsage).catch(() => { const u = $("#usage"); if (u) u.innerHTML = `<p class="acct-note">We couldn’t load your usage just now. Reload the page to try again.</p>`; });
 
   let voices = [];
 

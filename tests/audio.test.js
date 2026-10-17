@@ -11,7 +11,7 @@ const test = async (name, fn) => { try { await fn(); passed++; console.log(`  âœ
   const state = fs.readFileSync(path.join(__dirname, "..", "public", "assets", "js", "state.js"), "utf8");
   console.log("\nAudio tests\n");
 
-  await test("the limit is 30,000 characters", () => assert.ok(/MAX_CHARS = 30000;/.test(state)));
+  await test("the on-device limit is 5,000 characters per generation", () => assert.ok(/MAX_CHARS = 5000;/.test(state)));
 
   await test("a full 30,000-character script splits into engine-sized pieces, losing nothing", () => {
     const text = "The quick brown fox jumps over the lazy dog. ".repeat(667).slice(0, 30000);

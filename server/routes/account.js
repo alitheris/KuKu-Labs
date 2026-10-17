@@ -18,6 +18,8 @@ router.post("/delete", async (req, res) => {
   await db.run(`DELETE FROM sessions WHERE user_id = ?`, [user.id]);
   await db.run(`DELETE FROM activations WHERE user_id = ?`, [user.id]);
   await db.run(`DELETE FROM enhance_usage WHERE user_id = ?`, [user.id]);
+  await db.run(`DELETE FROM cloud_jobs WHERE user_id = ?`, [user.id]);
+  await db.run(`DELETE FROM tts_usage WHERE user_id = ?`, [user.id]);
   await db.run(`DELETE FROM email_recipients WHERE user_id = ?`, [user.id]);
   await db.run(`UPDATE activations SET admin_email = '(deleted admin)' WHERE lower(admin_email) = lower(?)`, [user.email]);
   await db.run(`DELETE FROM users WHERE id = ?`, [user.id]);

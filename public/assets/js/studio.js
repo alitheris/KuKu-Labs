@@ -5,10 +5,11 @@ import { ctx, contactHref } from "./ctx.js";
 import { engine } from "./engine.js";
 import { overlay } from "./overlay.js";
 import { api, esc, toast } from "./api.js";
-import { S, TOOLS, resetForUser } from "./state.js";
+import { S, TOOLS, resetForUser, saveMode } from "./state.js";
 import { listVoices } from "./voice-store.js";
 import { mountTts, mountTrialUsed } from "./tts.js";
 import { mountClone } from "./clone.js";
+import { mountCloud, compareHtml } from "./cloud.js";
 import { mount as mountEnhance } from "./enhance.js";
 import { soonBody } from "./soon.js";
 import { mountAdmin } from "./admin.js";
@@ -82,7 +83,8 @@ export function mount(view) {
     const lead = ended ? "Your month has ended." : trialState() === "used" ? "You’ve used your free voice." : "Your account is ready.";
     return `<div class="card locked">
       <div style="font-size:24px;font-weight:600;letter-spacing:-.03em">Your plan isn’t active</div>
-      <p>${lead} Contact us to ${ended ? "continue" : "activate"} your plan — $10 for one month of unlimited text to speech and voice cloning, plus 30 voice enhancements.</p>
+      <p>${lead} Contact us to ${ended ? "continue" : "activate"} your plan — $10 for one month of unlimited on-device text to speech and voice cloning, 2 cloud generations a day and 30 voice enhancements.</p>
+      ${compareHtml()}
       <div style="margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
         ${href ? `<a class="btn-dark" href="${esc(href)}" target="_blank" rel="noopener">Contact us</a>` : ""}
         <button class="btn-ghost" id="recheck">Check again</button>
@@ -98,8 +100,9 @@ export function mount(view) {
       <span class="trial-pill">Free</span>
       <div style="font-size:24px;font-weight:600;letter-spacing:-.03em">Make your free voice</div>
       <p>Your account includes <b>one free voice</b>: a single Text to Speech generation of up to ${max} characters. It runs on your own device. It isn’t saved, so you’ll download it as soon as it’s ready.</p>
+      ${compareHtml()}
       <div style="margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn-dark" id="startTrial">Start my free voice</button></div>
-      <div class="trial-more">Want unlimited voices and voice cloning?${href ? ` <a href="${esc(href)}" target="_blank" rel="noopener">Contact us</a> —` : ""} $10 for one month.</div>
+      <div class="trial-more">Want unlimited voices, voice cloning and Cloud?${href ? ` <a href="${esc(href)}" target="_blank" rel="noopener">Contact us</a> —` : ""} $10 for one month.</div>
     </div>`;
   }
 
@@ -131,6 +134,15 @@ export function mount(view) {
       paintSide();
       paintHead();
       paintBody();
+      if (active() && !engine.ready && (id === "clone" || (id === "tts" && S.ttsMode !== "cloud"))) boot(); // coming from Cloud: load the on-device voice engine now
+    },
+    // Text to Speech has two ways of working: "device" (private, unlimited) and "cloud" (faster, plan only)
+    setTtsMode(mode) {
+      if (mode !== "cloud" && mode !== "device") return;
+      S.ttsMode = mode;
+      saveMode(mode);
+      paintBody();
+      if (mode === "device" && active() && !engine.ready) boot(); // loads the on-device engine behind the loading screen
     },
   };
 
@@ -183,6 +195,10 @@ export function mount(view) {
       });
       return;
     }
+    if (t.id === "tts" && S.ttsMode === "cloud") {
+      tool = mountCloud(body, host); // Cloud doesn't need the on-device model, so it never waits for it
+      return;
+    }
     if (!engine.ready) return; // the loading screen is up; we'll be called again when it finishes
     tool = t.id === "tts" ? mountTts(body, host) : mountClone(body, host);
   }
@@ -205,6 +221,7 @@ export function mount(view) {
 
   async function boot() {
     if (booting || !canUse()) return;
+    if (active() && S.tool === "tts" && S.ttsMode === "cloud") return; // Cloud is selected: load the on-device model only if they switch
     booting = true;
     try {
       S.cloned = await listVoices(ctx.user.id).catch(() => []);

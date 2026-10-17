@@ -123,6 +123,96 @@ function enhanceInfo(user, used, now = Date.now()) {
   return { tier, limit: t.limit, maxSeconds: t.maxSeconds, used, remaining: Math.max(0, t.limit - used), resetsAt: monthBounds(now).end };
 }
 
+// ---------------------------------------------------------------------------------------------
+// Cloud voices (text to speech made by OpenRouter → Fish Audio). Everything is read from the
+// environment on every call, so changing a setting only needs a redeploy. The API key never leaves
+// the server: the browser talks to /api/cloud/*, which talks to OpenRouter.
+const CLOUD_LIMITS = {
+  free: { perDay: 0 }, // the free plan has no cloud generations
+  paid: { perDay: 2 }, // cloud generations per day (UTC day)
+  maxChars: 5000, // per generation
+  monthChars: 300000, // per calendar month in total (2 a day × 5,000 characters × 30 days)
+};
+const DEVICE_MAX_CHARS = 5000; // On device: per generation, so it stays quick on every device
+const DEFAULT_CLOUD_VOICE = { name: "Default voice", id: "b347db033a6549378b48d00acb0d06cd" }; // the example voice from OpenRouter's docs
+
+function envInt(name, dflt, min, max) {
+  const n = Math.round(Number(process.env[name]));
+  return Number.isFinite(n) && n >= min && n <= max ? n : dflt;
+}
+/** CLOUD_VOICES is "Name=voiceid; Name=voiceid" (or a JSON list of {name,id}). Anything unusable is skipped. */
+function parseCloudVoices(raw) {
+  const out = [];
+  const add = (name, id) => {
+    name = String(name || "").trim().slice(0, 40);
+    id = String(id || "").trim();
+    if (name && /^[A-Za-z0-9_-]{4,64}$/.test(id) && !out.some((v) => v.id === id) && out.length < 24) out.push({ name, id });
+  };
+  const text = String(raw || "").trim();
+  if (text.startsWith("[")) {
+    try { JSON.parse(text).forEach((v) => add(v && v.name, v && v.id)); } catch (e) { /* fall through to the default */ }
+  } else if (text) {
+    text.split(/[;\n]/).forEach((part) => { const i = part.indexOf("="); if (i > 0) add(part.slice(0, i), part.slice(i + 1)); });
+  }
+  return out.length ? out : [DEFAULT_CLOUD_VOICE];
+}
+function cloudSettings() {
+  const env = process.env;
+  const key = String(env.OPENROUTER_API_KEY || "").trim();
+  return {
+    key,
+    configured: !!key,
+    model: String(env.CLOUD_TTS_MODEL || "fish-audio/s2.1-pro-free").trim(),
+    baseUrl: String(env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1").trim().replace(/\/+$/, ""),
+    cloning: String(env.CLOUD_CLONING || "on").trim().toLowerCase() !== "off",
+    recommendedChars: envInt("CLOUD_RECOMMENDED_CHARS", 3000, 500, CLOUD_LIMITS.maxChars),
+    chunkChars: envInt("CLOUD_CHUNK_CHARS", 1000, 200, 3000),
+    dailyRequests: envInt("CLOUD_DAILY_REQUESTS", 900, 1, 1000000),
+    perMinute: envInt("CLOUD_REQUESTS_PER_MINUTE", 18, 1, 600),
+    timeoutMs: envInt("CLOUD_TIMEOUT_MS", 24000, 3000, 55000),
+    voices: parseCloudVoices(env.CLOUD_VOICES),
+  };
+}
+function dayBounds(now = Date.now()) {
+  const d = new Date(now);
+  const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  return { start, end: start + 86400000 };
+}
+/**
+ * What the browser may know about Cloud voices: never the key, the model, or the real voice ids.
+ * usage = { today: generations made today, monthChars: characters used this month }.
+ */
+function cloudInfo(user, usage, now = Date.now()) {
+  const c = cloudSettings();
+  const tier = planInfo(user).active ? "paid" : "free";
+  const perDay = CLOUD_LIMITS[tier].perDay;
+  const monthLimit = tier === "paid" ? CLOUD_LIMITS.monthChars : 0;
+  const today = Number(usage && usage.today) || 0;
+  const monthChars = Number(usage && usage.monthChars) || 0;
+  const remainingToday = Math.max(0, perDay - today);
+  return {
+    configured: c.configured,
+    tier,
+    perDay,
+    usedToday: today,
+    remainingToday,
+    resetsAt: dayBounds(now).end, // today's count restarts at midnight UTC
+    monthCharLimit: monthLimit,
+    monthCharsUsed: monthChars,
+    monthCharsLeft: Math.max(0, monthLimit - monthChars),
+    monthResetsAt: monthBounds(now).end,
+    maxChars: CLOUD_LIMITS.maxChars,
+    recommendedChars: c.recommendedChars,
+    chunkChars: c.chunkChars,
+    cloning: c.cloning,
+    voices: c.voices.map((v, i) => ({ id: `v${i}`, name: v.name })),
+    // what the Cloud screen counts down: today's generations
+    limit: perDay,
+    used: today,
+    remaining: remainingToday,
+  };
+}
+
 /** Adds calendar months (Oct 4 + 1 month = Nov 4), clamping short months. */
 function addMonths(timestamp, months) {
   const d = new Date(timestamp);
@@ -142,4 +232,4 @@ function publicConfig() {
   };
 }
 
-module.exports = { emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, trialInfo, hasEngineAccess, ENHANCE_LIMITS, monthBounds, enhanceInfo, TRIAL_CHARS, TRIAL_WINDOW_MS, addMonths, publicConfig, DAY };
+module.exports = { emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, trialInfo, hasEngineAccess, ENHANCE_LIMITS, monthBounds, enhanceInfo, CLOUD_LIMITS, DEVICE_MAX_CHARS, dayBounds, cloudSettings, cloudInfo, parseCloudVoices, TRIAL_CHARS, TRIAL_WINDOW_MS, addMonths, publicConfig, DAY };

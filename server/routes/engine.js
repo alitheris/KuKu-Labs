@@ -23,6 +23,8 @@ router.get("/worker.js", requireEngineAccess, (req, res) => {
     // A worker runs under the policy in ITS OWN response, not the page's. This one
     // adds 'unsafe-eval' (needed by the tokenizer library) for the worker only.
     .set("Content-Security-Policy", toHeader(directives({ workerEval: true })))
+    // the page that starts this worker is cross-origin isolated (see app.js), so the worker must say so too
+    .set("Cross-Origin-Embedder-Policy", "credentialless")
     .set("Cache-Control", "private, no-store")
     .send(workerSource);
 });

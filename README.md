@@ -148,6 +148,40 @@ are fine for short clips.
 
 ---
 
+## Text to Speech: On device and Cloud
+
+**On device** runs the voice model in the visitor's own browser: private, unlimited, up to **5,000 characters** per generation (short enough to be
+quick on every device). **Cloud** is made by OpenRouter → Fish Audio: faster, with voice cloning and style control, but **not private** (the text and any
+voice sample go to those companies, which may train on them; the Privacy Policy and Terms say so). Cloud comes with the Monthly plan:
+**2 generations a day, up to 5,000 characters each, 300,000 characters a month** (`CLOUD_LIMITS` in `server/utils/config.js`; the day and month are UTC).
+A failed or cancelled generation is given back.
+
+**Setting it up (Netlify → Site configuration → Environment variables):** `OPENROUTER_API_KEY` is the only required one (create it at
+openrouter.ai/settings/keys). The key stays on the server: the browser only talks to `/api/cloud/*`. Optional: `CLOUD_TTS_MODEL` (default
+`fish-audio/s2.1-pro-free`), `CLOUD_VOICES` (`Name=voiceid; Name=voiceid`, ids from fish.audio), `CLOUD_CLONING` (`on`/`off`), `CLOUD_RECOMMENDED_CHARS`
+(long-text warning, default 3000), `CLOUD_CHUNK_CHARS` (text is sent in pieces of this size, default 1000; lower it if generations time out),
+`CLOUD_DAILY_REQUESTS` / `CLOUD_REQUESTS_PER_MINUTE` (keeps the whole site under OpenRouter's limits). See `.env.example`.
+
+**Know before you launch:** the "-free" model is meant for testing / low volume. OpenRouter limits free models to 20 requests a minute and 50 a day
+(1,000 a day once you have bought $10 of credits), shared by your whole site. One 5,000-character generation is about 5-7 requests, so set
+`CLOUD_DAILY_REQUESTS=45` until you have bought credits (the default 900 assumes you have), or switch `CLOUD_TTS_MODEL` to the paid model.
+Cloud voice cloning uses OpenRouter's `input_references`; if the provider does not support it for your model, set `CLOUD_CLONING=off`.
+**First test after deploying:** open `/api/setup-check` (it shows `cloudConfigured: true`), then make one short Cloud generation as a paid account.
+
+**Usage on the Account page:** Cloud (generations today, characters this month), On device (how many generations and characters, and a bar that grows with use
+but never fills, because it is unlimited) and the Voice Enhancer (runs and minutes). The browser reports each finished on-device generation to
+`/api/usage/device` (a count and a length, never the text or audio); `GET /api/usage` feeds the page.
+
+## Faster on-device generation
+
+The voice engine can use several CPU cores (WebAssembly threads), but browsers only allow that on a "cross-origin isolated" page. The Studio page now
+sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless` (also for the engine worker and the Enhancer worker; see
+`server/app.js`, `server/routes/engine.js` and `netlify.toml`). `credentialless` (rather than `require-corp`) is deliberate: the model runtime still loads from
+a CDN that does not have to opt in, and a browser that does not support it (Safari) simply keeps one thread, as before. The engine uses up to 4 threads.
+Tested: the page becomes isolated, the engine and Enhancer workers still start, a worker can still load a script from a CDN that sends no opt-in header,
+and Google sign-in still works. **Not tested here:** real generation speed (the model cannot be downloaded in the build environment). Expect a clear
+speed-up on multi-core desktops and Android phones, and none on iPhones/Safari (which run with one thread and no SIMD to save memory).
+
 ## Updating a site that is already live (nothing is lost)
 
 Everything people have is kept in your Turso database and in their own browsers, and an update touches neither:
@@ -156,7 +190,7 @@ Everything people have is kept in your Turso database and in their own browsers,
   previous version and opening the same database with this one: same session cookie, plan still active, same end date.
 - **Cloned voices stay.** They are saved in each person's own browser; the update does not touch them.
 - **What you do:** replace the files in your GitHub repository with this folder's contents (keep your repository's own `.git`), let Netlify deploy, and keep
-  your existing environment variables (including `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `SESSION_SECRET`, `ADMIN_EMAILS`). Do **not** create a new
+  your existing environment variables (including `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `APP_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAILS`). Do **not** create a new
   Turso database, or you would start with no users. New optional settings (`SMTP_*`, `EMAIL_FROM`) are only needed for the "Email everyone" tool.
 - Keep `APP_URL` set to `https://kukulabs.online`: the sitemap and page addresses are built from it on every deploy.
 
@@ -382,7 +416,7 @@ them, they press *Check again* (or just reopen the tab) — no re-login needed.
 - Cloned voices are stored **in the person's own browser**, per account — only the
   voice "fingerprint" is kept, not their recording. Clearing browser data removes them.
 - Languages: English, German, Italian, Portuguese, Spanish (what the engine ships).
-- The per-generation limit is **30,000 characters** (`MAX_CHARS` in `public/assets/js/state.js`). That is roughly half an hour of speech, so a very long script takes a long time and a lot of memory — a desktop handles it far better than a phone. Finished voices are kept in memory only until about 400 MB is reached, then the oldest are dropped (download what you want to keep).
+- The per-generation limit is **5,000 characters** (`MAX_CHARS` in `public/assets/js/state.js`, and `CLOUD_LIMITS` / `DEVICE_MAX_CHARS` in `server/utils/config.js`): about five minutes of speech, short enough to be quick on every device. On device is unlimited in how many you make.
 - If you edit `server/engine/inference-worker.js`, run `npm run build:engine`.
 - **Content-Security-Policy.** The pages people type into never allow string evaluation. The voice-engine worker is the one exception: its tokenizer library (`sentencepiece.js`) builds helper functions with `new Function(...)` at start-up, so the worker is served with its own policy that adds `'unsafe-eval'`. A worker runs under the policy in *its own* response, so this doesn't loosen the pages, and the worker has no access to the page, your cookies or the account. The policy lives in one place, `server/utils/csp.js`; `netlify.toml` must match it (a test checks that). If the browser console ever shows "violates Content Security Policy", the blocked address belongs there.
   address belongs in `server/utils/csp.js` **and** `netlify.toml` (keep the two the same).

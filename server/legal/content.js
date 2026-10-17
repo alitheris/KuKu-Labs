@@ -28,9 +28,9 @@ function privacy(c) {
             "ul",
             [
               "You sign in with Google. We keep your name, email address and Google account ID, and the date your plan ends.",
-              "What you type, the audio you upload and the voices you create are processed <strong>on your own device</strong>. They are not sent to our servers.",
+              "<strong>On device</strong>, what you type, the audio you upload and the voices you create are processed on your own device and are not sent to our servers. <strong>Cloud voices are different</strong> and not private: your text (and any voice sample) goes to a cloud voice provider that may use it to train its models. See “Cloud voices” below.",
               "Voices you clone are saved only in your own browser, and the Voice Enhancer cleans up your recordings on your device too: we only count how many times you use it.",
-              "We do not sell your information, show advertising, or use your information to train AI models.",
+              "We do not sell your information, show advertising, or use your information to train AI models. (The cloud voice provider is a separate company: see “Cloud voices”.)",
               "You can see your information, download it and delete your account yourself on the Account page.",
             ],
           ],
@@ -55,11 +55,15 @@ function privacy(c) {
           ["p", "To keep you signed in, your browser holds a session cookie. On our server we store only a one-way hash of the session token, the account it belongs to and when it expires (30 days after you sign in). A separate short-lived cookie is used during the sign-in itself, to protect it from forgery."],
           ["h3", "Update emails"],
           ["p", "After you sign in, the owner of the service may send occasional update emails about the service itself, such as new features and changes. Every one has an unsubscribe link, and you can switch them off at any time in your Account. To do this we keep a personal unsubscribe code for you, whether you have opted out, and a record of which update emails were sent to you and whether they were delivered."],
+          ["h3", "On device usage"],
+          ["p", "To show you your usage on the Account page, your browser tells us each time you finish an on-device generation: the time, how many characters it had and how long the audio is. We do not receive the text or the audio. On device remains unlimited."],
+          ["h3", "Cloud voice usage"],
+          ["p", "Cloud voices have a daily and a monthly allowance. To apply them we record each cloud generation: the time and how many characters it had. We do not keep the text or the audio."],
           ["h3", "Voice Enhancer usage"],
           ["p", "The Voice Enhancer has a monthly allowance. To apply it we record each time you start the enhancer: the time, and how long the audio was. We never receive the audio itself."],
           ["h3", "Technical information"],
           ["p", "Like any website, the providers that host our site and database process technical information needed to deliver the service, such as your IP address, browser type and the time of each request. We also use your IP address briefly, in memory, to limit how many requests a single visitor can make, which protects the service from abuse. We do not use this information to build advertising or behavioural profiles."],
-          ["h3", "What we do not collect"],
+          ["h3", "What we do not collect when you use On device"],
           [
             "ul",
             [
@@ -69,7 +73,7 @@ function privacy(c) {
               "The “voice fingerprint” of a voice you clone.",
             ],
           ],
-          ["p", `${c.name} runs the voice model inside your own browser, using your device’s processor and memory, so none of the above is sent to us.`],
+          ["p", `${c.name} runs the voice model inside your own browser, using your device’s processor and memory, so none of the above is sent to us when you use On device. Cloud voices work differently — see “Cloud voices (not private)” below.`],
           ["h3", "Information stored on your own device"],
           [
             "ul",
@@ -85,6 +89,24 @@ function privacy(c) {
         ],
       },
       {
+        id: "cloud",
+        title: "Cloud voices (not private)",
+        blocks: [
+          ["p", "Cloud voices are an optional way to make speech that comes with the Monthly plan. <strong>Unlike On device, Cloud is not private.</strong> When you press Generate in Cloud mode:"],
+          [
+            "ul",
+            [
+              "<strong>What is sent.</strong> The text you want spoken, any style instruction you write and — only if you choose to clone a voice in Cloud — the voice sample you upload (a clean 12-second clip made from your file). It goes to our server, which passes it to OpenRouter, Inc. and on to Fish Audio, the company that runs the voice model.",
+              "<strong>What those companies may do.</strong> They process it to make the audio, and may store it and use it to train their models, under their own terms and privacy policies. We cannot control that or ask them to delete it. Do not use Cloud for anything confidential or sensitive.",
+              "<strong>What we keep.</strong> A record of each cloud generation: when it happened and how many characters it had. We do not keep your text or the audio. A voice sample is kept on our server only while its generation is running, and is erased the moment it finishes (if the page is closed first, it is erased automatically about 2 hours after it was started).",
+              "<strong>An anonymous code.</strong> We give the provider a random code for your account (never your name or email) so that abuse can be spotted and blocked.",
+              "<strong>Voice samples.</strong> Only use a voice you own or have permission to use. See “Voice cloning and consent” in our Terms.",
+            ],
+          ],
+          ["p", "Choose <strong>On device</strong> if you want your text, recordings and voices to stay on your own device."],
+        ],
+      },
+      {
         id: "use",
         title: "How we use your information",
         blocks: [
@@ -92,7 +114,7 @@ function privacy(c) {
             "ul",
             [
               "<strong>To provide the service</strong> — to sign you in, recognise your account, show your plan and unlock the Studio while your plan is active.",
-              "<strong>To manage plans</strong> — to activate, continue or end a plan, and to give each account its one free voice and make sure it is used only once.",
+              "<strong>To manage plans</strong> — to activate, continue or end a plan, to count Cloud generations and Voice Enhancer runs against the monthly allowances, and to give each account its one free voice and make sure it is used only once.",
               "<strong>To protect the service</strong> — to detect and prevent abuse, enforce limits and keep the service secure.",
               "<strong>To communicate</strong> — to reply to your questions and requests, and tell you about important changes to your account or these policies.",
               "<strong>To meet legal obligations</strong> — and to respond to lawful requests.",
@@ -122,7 +144,9 @@ function privacy(c) {
                 ["Google", "Sign-in with Google", "The Google account details you approve while signing in. See Google’s Privacy Policy."],
                 ["Netlify", "Hosts the website and runs our server code", "Technical information (IP address, browser, request details) and the data our server processes."],
                 ["Turso", "Hosts our account database", "The account and plan records described above."],
-                ["Email delivery provider (for example Gmail or Brevo)", "Delivers the update emails", "Your name, your email address and the message we send you."],
+                ["OpenRouter, Inc.", "Routes Cloud voice requests to the voice provider (only when you use Cloud)", "The text, style instruction and any voice sample you send in Cloud, plus an anonymous account code. See OpenRouter’s Privacy Policy."],
+          ["Fish Audio", "Makes the speech for Cloud voices (only when you use Cloud)", "The same information. It may store it and use it to train its models. See Fish Audio’s privacy policy."],
+          ["Email delivery provider (for example Gmail or Brevo)", "Delivers the update emails", "Your name, your email address and the message we send you."],
                 ["jsDelivr (cdn.jsdelivr.net)", "Delivers the ONNX Runtime library used by the voice engine", "Your IP address and browser details when the Studio loads."],
                 ["Hugging Face (huggingface.co)", "Hosts the voice model files downloaded into your browser", "Your IP address and browser details when the model downloads."],
               ],
@@ -161,6 +185,8 @@ function privacy(c) {
               "<strong>Sign-in sessions</strong> — each expires 30 days after you sign in, and all are removed when your account is deleted.",
               "<strong>Plan activity records</strong> — kept with your account and removed with it.",
               "<strong>Voice Enhancer usage records</strong> (time and length only) — kept to apply the monthly allowance, and removed with your account.",
+              "<strong>Cloud generation records</strong> (time and number of characters only) — kept to apply the daily and monthly allowances, and removed with your account.",
+              "<strong>On-device usage records</strong> (time, number of characters and length of audio only) — kept to show your usage, and removed with your account.",
               "<strong>Update email records</strong> (which update emails were sent to you, and delivery status) — removed with your account. Your unsubscribe choice is kept for as long as your account exists.",
               "<strong>Messages you send us</strong> — for as long as needed to handle your request and keep a record of it.",
               "<strong>Technical logs held by our providers</strong> — according to their own retention periods.",
@@ -235,8 +261,8 @@ function terms(c) {
         id: "service",
         title: "The Service",
         blocks: [
-          ["p", `${c.name} is a web studio. Today it offers <strong>Text to Speech</strong> (turning text you write into spoken audio), <strong>Voice Cloning</strong> (creating a reusable digital voice from a sample you provide) and the <strong>Voice Enhancer</strong> (cleaning up a recording: removing noise and echo, evening out the volume and setting its loudness). Other tools shown on the site (Thumbnail Generator, Voice Cropping and Script Writer) are marked “Coming soon”, are not yet available, and may change or may never launch.`],
-          ["p", "The voice engine and the Voice Enhancer run in your browser. The first time you use them, your browser downloads the model and keeps it for later visits. Generating speech or enhancing audio uses your device’s processor, memory, storage and internet data. You are responsible for any data charges, and speed and quality depend on your device."],
+          ["p", `${c.name} is a web studio. Today it offers <strong>Text to Speech</strong> (turning text you write into spoken audio, either On device or in the Cloud), <strong>Voice Cloning</strong> (creating a reusable digital voice from a sample you provide) and the <strong>Voice Enhancer</strong> (cleaning up a recording: removing noise and echo, evening out the volume and setting its loudness). Other tools shown on the site (Thumbnail Generator, Voice Cropping and Script Writer) are marked “Coming soon”, are not yet available, and may change or may never launch.`],
+          ["p", "The voice engine and the Voice Enhancer run in your browser. The first time you use them, your browser downloads the model and keeps it for later visits. Generating speech or enhancing audio uses your device’s processor, memory, storage and internet data. You are responsible for any data charges, and speed and quality depend on your device. Cloud voices are different: they are made by a cloud voice provider, not on your device (see “Cloud voices” below)."],
         ],
       },
       {
@@ -259,7 +285,7 @@ function terms(c) {
         id: "plans",
         title: "Plans, payment and access",
         blocks: [
-          ["p", `Using the Studio requires an active plan. The Monthly plan is currently <strong>${esc(c.price)}</strong> for one month and includes text to speech and voice cloning with no limit on the number of generations, subject to the fair-use rule and the per-generation limit below, plus 30 Voice Enhancer runs a month. The price shown on the Pricing page when you buy applies to the month you buy.`],
+          ["p", `Using the Studio requires an active plan. The Monthly plan is currently <strong>${esc(c.price)}</strong> for one month and includes On-device text to speech and voice cloning with no limit on the number of generations, subject to the fair-use rule and the per-generation limit below, plus 2 Cloud generations a day and 30 Voice Enhancer runs a month. The price shown on the Pricing page when you buy applies to the month you buy.`],
           [
             "ul",
             [
@@ -269,7 +295,8 @@ function terms(c) {
               "<strong>Renewal.</strong> Plans do not renew automatically. You can ask us to continue your plan. Continuing adds one month after your remaining time, or from the day we continue it if your plan has already ended.",
               "<strong>When a plan ends.</strong> Access to the Studio stops automatically at the end of the period and returns only when we continue it. Voices saved in your browser stay there but cannot be used until your plan is active again.",
               "<strong>Voice Enhancer allowance.</strong> Every signed-in account can enhance 5 recordings a month, each up to 10 minutes long. While a plan is active this becomes 30 a month, each up to 30 minutes long. The allowance is counted per calendar month (UTC), restarts on the 1st and does not carry over. A run that fails or that you stop before it finishes is not counted. Enhancing happens on your device and the result is not stored by us, so download it when it is ready.",
-              "<strong>Limits.</strong> A single generation can contain up to 30,000 characters. We may adjust limits to keep the Service reliable.",
+              "<strong>Cloud generations.</strong> While a plan is active you can make 2 Cloud generations a day, each up to 5,000 characters, and up to 300,000 characters a month in total. Both are counted in UTC: the daily count restarts at midnight UTC, and the monthly total on the 1st; neither carries over. A generation that fails or that you cancel before it finishes is given back. Texts of more than about 3,000 characters can produce an unstable or faulty voice; pressing Generate still uses one of your generations, and generating again uses another. The free plan has no Cloud generations. On device is unlimited.",
+              "<strong>Limits.</strong> A single generation, On device or in the Cloud, can contain up to 5,000 characters. We may adjust limits to keep the Service reliable.",
               "<strong>Fair use.</strong> “No limit” means no cap on the number of generations for ordinary personal and business use. We may limit or end use that is automated, abusive, or places an unreasonable load on the Service.",
               "<strong>Taxes.</strong> Prices may not include taxes or payment-provider fees where these apply. You are responsible for them.",
             ],
@@ -307,6 +334,21 @@ function terms(c) {
         ],
       },
       {
+        id: "cloud",
+        title: "Cloud voices",
+        blocks: [
+          [
+            "ul",
+            [
+              "<strong>Not private.</strong> In Cloud mode your text, any style instruction and any voice sample are sent through our server to a cloud voice provider (OpenRouter, Inc. and Fish Audio), which may store them and use them to train its models. Do not use Cloud for confidential or sensitive material; use On device for that. Our Privacy Policy explains this in full.",
+              "<strong>Availability.</strong> Cloud voices depend on third-party services. They can be slow, busy, limited, change, or be unavailable, and we may adjust or pause them at any time. We do not promise a particular speed, quality or voice, and the same text can sound different each time.",
+              "<strong>Your content.</strong> You must have the right to use the text you send, and you must not send anything unlawful. The rules in “Voice cloning and consent” apply equally to voices you clone in the Cloud.",
+              "<strong>Review before you rely on it.</strong> Generated audio can contain mistakes, mispronunciations or unexpected sounds. Listen to it before you publish it or rely on it.",
+            ],
+          ],
+        ],
+      },
+      {
         id: "cloning",
         title: "Voice cloning and consent",
         blocks: [
@@ -317,7 +359,7 @@ function terms(c) {
               "Never use a cloned voice to mislead people into believing a real person said something they did not, to commit fraud or harassment, or to get past voice-based security.",
               "Where the law or a platform’s rules require it, tell your audience that audio is AI-generated.",
               "You are responsible for complying with laws on privacy, personality and publicity rights, consent and AI-generated media.",
-              "We do not listen to your samples and cannot verify consent, so responsibility for it is yours. We may suspend accounts that misuse voice cloning.",
+              "We do not listen to your samples and cannot verify consent, so responsibility for it is yours. We may suspend accounts that misuse voice cloning. These rules also apply to voice samples you use in the Cloud, which are sent to our cloud voice provider.",
             ],
           ],
         ],
@@ -326,7 +368,7 @@ function terms(c) {
         id: "content",
         title: "Your content and generated audio",
         blocks: [
-          ["p", "Your text, recordings and generated audio are processed on your device and are not sent to us, so we claim no rights in them. As between you and us, you own what you create, to the extent the law allows, and you are responsible for it and for how you use it."],
+          ["p", "On device, your text, recordings and generated audio are processed on your device and are not sent to us; in the Cloud they pass through our server to a cloud voice provider. Either way, we claim no rights in them. As between you and us, you own what you create, to the extent the law allows, and you are responsible for it and for how you use it."],
           ["p", "The voice model and speech engine are made by third parties and are provided under their own licences. You must use the Service and its output consistently with those licences, which may place limits on how generated audio can be used."],
         ],
       },
