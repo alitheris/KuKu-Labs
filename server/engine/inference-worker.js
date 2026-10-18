@@ -736,9 +736,10 @@ async function loadOrt() {
         ort.env.wasm.proxy = false;
     } else {
         ort.env.wasm.simd = true;
-        ort.env.wasm.numThreads = self.crossOriginIsolated
-            ? Math.min(navigator.hardwareConcurrency || 4, 4)
-            : 1;
+        // ONE thread, always. More than one needs ONNX Runtime's helper workers, and with this runtime setup they fail to
+        // start ("Uncaught [object ErrorEvent]", reproduced with the real ONNX Runtime 1.18.0 whether it is loaded from a CDN or
+        // from this site), which stops the model from loading. Do not raise this without testing the real engine.
+        ort.env.wasm.numThreads = 1;
     }
     precomputeFlowBuffers();
 }

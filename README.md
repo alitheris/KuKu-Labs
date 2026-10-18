@@ -172,15 +172,17 @@ Cloud voice cloning uses OpenRouter's `input_references`; if the provider does n
 but never fills, because it is unlimited) and the Voice Enhancer (runs and minutes). The browser reports each finished on-device generation to
 `/api/usage/device` (a count and a length, never the text or audio); `GET /api/usage` feeds the page.
 
-## Faster on-device generation
+## On-device generation speed (and what NOT to change)
 
-The voice engine can use several CPU cores (WebAssembly threads), but browsers only allow that on a "cross-origin isolated" page. The Studio page now
-sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless` (also for the engine worker and the Enhancer worker; see
-`server/app.js`, `server/routes/engine.js` and `netlify.toml`). `credentialless` (rather than `require-corp`) is deliberate: the model runtime still loads from
-a CDN that does not have to opt in, and a browser that does not support it (Safari) simply keeps one thread, as before. The engine uses up to 4 threads.
-Tested: the page becomes isolated, the engine and Enhancer workers still start, a worker can still load a script from a CDN that sends no opt-in header,
-and Google sign-in still works. **Not tested here:** real generation speed (the model cannot be downloaded in the build environment). Expect a clear
-speed-up on multi-core desktops and Android phones, and none on iPhones/Safari (which run with one thread and no SIMD to save memory).
+The voice engine runs ONNX Runtime 1.18.0 (from jsDelivr) with **one thread** (`ort.env.wasm.numThreads = 1` in `server/engine/inference-worker.js`).
+**Do not raise it.** A previous attempt to use several CPU threads (with cross-origin isolation headers) stopped the model from loading for everyone,
+with `Uncaught [object ErrorEvent]`. That was reproduced with the real ONNX Runtime: with more than one thread the runtime's helper workers fail to start,
+whether the runtime is loaded from a CDN or from this site. `tests/engine-safety.test.js` guards against it (one thread only, no cross-origin-isolation headers,
+the served engine matches its source).
+
+What keeps generation quick today: each on-device generation is limited to **5,000 characters** (about five minutes of speech), so it finishes in a
+reasonable time on every device, and Cloud mode is there for people who want it faster. Real multi-threading would need a different runtime build or a newer
+ONNX Runtime and must be tested against the real engine on a staging deploy first.
 
 ## Updating a site that is already live (nothing is lost)
 

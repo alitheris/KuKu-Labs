@@ -72,19 +72,6 @@ app.use((req, res, next) => {
   res.status(403).json({ error: "Cross-site request blocked." });
 });
 
-// Cross-origin isolation for the Studio page and the two workers it starts. This is what lets the voice engine use
-// several CPU cores (WebAssembly threads) instead of one. "credentialless" (not "require-corp") means the model
-// runtime can still come from a CDN without that CDN having to opt in; a browser that doesn't understand it just
-// keeps working with one thread. (netlify.toml repeats these for the static files.)
-const ISOLATED_PATHS = new Set(["/", "/index.html", "/assets/js/enhance/worker.js"]);
-app.use((req, res, next) => {
-  if (ISOLATED_PATHS.has(req.path)) {
-    res.set("Cross-Origin-Opener-Policy", "same-origin");
-    res.set("Cross-Origin-Embedder-Policy", "credentialless");
-  }
-  next();
-});
-
 app.use(attachUser);
 
 // ------------------------------------------------------------------- rate limits
