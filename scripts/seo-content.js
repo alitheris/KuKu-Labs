@@ -15,7 +15,7 @@ module.exports = [
     lead: "Paste your script, pick a voice and get natural speech. Choose how it’s made: On device is private and unlimited but slower; Cloud is faster, with voice cloning and style control, but not private. Your first voice is free.",
     cta: { label: "Make your free voice", href: "/#/login" },
     steps: [
-      { t: "Write or paste your text", d: "Up to 5,000 characters per generation, about five minutes of speech: short enough to be quick on any device. Your first free voice is up to 5,000 characters too." },
+      { t: "Write or paste your text", d: "Up to 10,000 characters per on-device generation with the Monthly plan (about ten minutes of speech), and up to 5,000 in Cloud. Your first free voice is up to 5,000 characters." },
       { t: "Choose On device or Cloud", d: "On device runs on your own computer or phone: private and unlimited. Cloud is faster and adds voice cloning and style control, with 2 generations a day on the Monthly plan." },
       { t: "Pick a voice, generate, download", d: "Eight built-in voices on device in five languages, plus cloud voices. Watch the audio build up, play it back, then download a WAV file." },
     ],
@@ -31,10 +31,10 @@ module.exports = [
     note: { t: "On device is private. Cloud is not.", d: "On device, the voice model runs in your browser and nothing you type is uploaded. In Cloud, your text (and any voice sample) is sent to a cloud voice provider, which may use it to train its models. Pick the one that fits the job." },
     faq: [
       { q: "What’s the difference between On device and Cloud?", a: "On device runs on your own computer or phone: it’s private and unlimited, but takes longer, especially the first time and on phones. Cloud runs on servers: it’s faster and adds voice cloning and style control, but it isn’t private and is limited to 2 generations a day on the Monthly plan." },
-      { q: "Is text to speech on KUKU Labs free?", a: "Every account can make one free voice on device: a single generation of up to 5,000 characters. The Monthly plan ($10 for one month) adds unlimited on-device generations of up to 5,000 characters each, plus 2 Cloud generations a day." },
+      { q: "Is text to speech on KUKU Labs free?", a: "Every account can make one free voice on device: a single generation of up to 5,000 characters. The Monthly plan ($10 for one month) adds unlimited on-device generations of up to 10,000 characters each, plus 2 Cloud generations a day." },
       { q: "Which languages and voices are available?", a: "On device: English, German, Italian, Portuguese and Spanish, with eight built-in voices. Cloud has its own set of voices. You can clone your own voice in either mode." },
       { q: "Is my text uploaded anywhere?", a: "Not On device: the voice model runs in your browser and nothing you type is uploaded. In Cloud, yes: your text is sent through our server to a cloud voice provider, which may use it to train its models." },
-      { q: "How long can the text be?", a: "Up to 5,000 characters per generation, in either mode (about five minutes of speech). Keeping each generation short keeps it quick on every device and the voice stable; in Cloud, texts above about 3,000 characters can make the voice less stable." },
+      { q: "How long can the text be?", a: "On device, up to 10,000 characters per generation on the Monthly plan (about ten minutes of speech), and up to 5,000 for the free voice. In Cloud, up to 5,000 characters per generation; texts above about 3,000 can make the cloud voice less stable." },
       { q: "Can I use the audio in my videos or podcasts?", a: "You own what you create, as far as the law allows, and you are responsible for how you use it. The voice models are provided by third parties under their own licences, so check that your use fits them. See our Terms for details." },
     ],
     related: ["voice-cloning", "voice-enhancer", "pricing"],
@@ -146,7 +146,7 @@ module.exports = [
     cta: { label: "Try it free", href: "/#/login" },
     plans: [
       { name: "Free", price: "$0", sub: "With a Google sign-in", items: ["1 free voice: on-device text to speech up to 5,000 characters", "Voice Enhancer: 5 a month, up to 10 minutes each", "All processing on your own device: private"] },
-      { name: "Monthly", price: "$10", sub: "For one month, no auto-renewal", items: ["Unlimited on-device text to speech, up to 5,000 characters each (private)", "Cloud voices: 2 generations a day, up to 5,000 characters each (faster, not private)", "Voice cloning, on device and in the Cloud", "Voice Enhancer: 30 a month, up to 30 minutes each", "Speed and calmness controls, and style control in Cloud"], featured: true },
+      { name: "Monthly", price: "$10", sub: "For one month, no auto-renewal", items: ["Unlimited on-device text to speech, up to 10,000 characters each (private)", "Cloud voices: 2 generations a day, up to 5,000 characters each (faster, not private)", "Voice cloning, on device and in the Cloud", "Voice Enhancer: 30 a month, up to 30 minutes each", "Speed and calmness controls, and style control in Cloud"], featured: true },
       { name: "Pro & Team", price: "Soon", sub: "Coming later", items: ["More plans will arrive later, with plenty of notice"] },
     ],
     steps: [
@@ -158,7 +158,7 @@ module.exports = [
     note: { t: "You always see the price first.", d: "Plans are activated by hand after you pay, so there are no surprise renewals. See our Terms for the details on payment and refunds." },
     faq: [
       { q: "What do I get for free?", a: "One free voice (an on-device text-to-speech generation of up to 5,000 characters) and 5 voice enhancements every month, each up to 10 minutes. The free plan has no Cloud generations." },
-      { q: "What does the Monthly plan include?", a: "Unlimited on-device text to speech (up to 5,000 characters each), voice cloning, 2 Cloud generations a day (up to 5,000 characters each, 300,000 characters a month), and 30 voice enhancements a month, each up to 30 minutes." },
+      { q: "What does the Monthly plan include?", a: "Unlimited on-device text to speech (up to 10,000 characters each), voice cloning, 2 Cloud generations a day (up to 5,000 characters each, 300,000 characters a month), and 30 voice enhancements a month, each up to 30 minutes." },
       { q: "What is a Cloud generation?", a: "One press of Generate in Cloud mode, for a text of up to 5,000 characters. You get 2 a day (and up to 300,000 characters a month). If a generation fails or you cancel it, you get it back. On device is always unlimited." },
       { q: "How do I pay?", a: "Contact us and we’ll arrange payment, then activate your plan. The website itself doesn’t take card payments." },
       { q: "Does it renew automatically?", a: "No. The plan lasts one calendar month and ends by itself. You can ask us to continue it." },

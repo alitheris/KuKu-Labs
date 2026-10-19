@@ -133,7 +133,7 @@ const CLOUD_LIMITS = {
   maxChars: 5000, // per generation
   monthChars: 300000, // per calendar month in total (2 a day × 5,000 characters × 30 days)
 };
-const DEVICE_MAX_CHARS = 5000; // On device: per generation, so it stays quick on every device
+const DEVICE_MAX_CHARS = 10000; // On device, with a plan: per generation (the free voice is limited to TRIAL_CHARS)
 const DEFAULT_CLOUD_VOICE = { name: "Default voice", id: "b347db033a6549378b48d00acb0d06cd" }; // the example voice from OpenRouter's docs
 
 function envInt(name, dflt, min, max) {
@@ -232,4 +232,4 @@ function publicConfig() {
   };
 }
 
-module.exports = { emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, trialInfo, hasEngineAccess, ENHANCE_LIMITS, monthBounds, enhanceInfo, CLOUD_LIMITS, DEVICE_MAX_CHARS, dayBounds, cloudSettings, cloudInfo, parseCloudVoices, TRIAL_CHARS, TRIAL_WINDOW_MS, addMonths, publicConfig, DAY };
+module.exports = { TRIAL_CHARS, emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, trialInfo, hasEngineAccess, ENHANCE_LIMITS, monthBounds, enhanceInfo, CLOUD_LIMITS, DEVICE_MAX_CHARS, dayBounds, cloudSettings, cloudInfo, parseCloudVoices, TRIAL_CHARS, TRIAL_WINDOW_MS, addMonths, publicConfig, DAY };

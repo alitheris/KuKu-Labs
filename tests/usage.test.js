@@ -34,10 +34,10 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
   await test("a new account starts at zero, and the answer has Cloud, On device and the Voice Enhancer", async () => {
     const j = await (await get("/api/usage", paid)).json();
     assert.deepStrictEqual([j.cloud.perDay, j.cloud.usedToday, j.cloud.monthCharLimit, j.cloud.maxChars], [2, 0, 300000, 5000]);
-    assert.deepStrictEqual([j.device.unlimited, j.device.maxChars, j.device.today.generations, j.device.month.chars, j.device.total.generations], [true, 5000, 0, 0, 0]);
+    assert.deepStrictEqual([j.device.unlimited, j.device.maxChars, j.device.today.generations, j.device.month.chars, j.device.total.generations], [true, 10000, 0, 0, 0]);
     assert.deepStrictEqual([j.enhance.limit, j.enhance.used, j.enhance.remaining, j.enhance.secondsThisMonth], [30, 0, 30, 0]);
     const f = await (await get("/api/usage", free)).json();
-    assert.deepStrictEqual([f.cloud.tier, f.cloud.perDay, f.device.unlimited, f.enhance.limit], ["free", 0, false, 5]);
+    assert.deepStrictEqual([f.cloud.tier, f.cloud.perDay, f.device.unlimited, f.device.maxChars, f.enhance.limit], ["free", 0, false, 5000, 5]);
   });
   await test("an on-device generation is recorded as a count — and only once, however many times it is reported", async () => {
     const a = await post("/api/usage/device", paid, { id: "gen-0001-abcd", chars: 1200, seconds: 80 });
@@ -48,8 +48,13 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
     assert.deepStrictEqual([j.device.today.generations, j.device.today.chars, j.device.today.seconds], [2, 1500, 100]);
     assert.deepStrictEqual([j.device.month.generations, j.device.total.chars], [2, 1500]);
   });
+  await test("a plan can make on-device generations of up to 10,000 characters", async () => {
+    const r = await post("/api/usage/device", paid, { id: "gen-big-10000", chars: 10000, seconds: 600 });
+    assert.deepStrictEqual(await r.json(), { ok: true, counted: true });
+    await db.run("DELETE FROM tts_usage WHERE id = 'gen-big-10000'");
+  });
   await test("nonsense reports are refused", async () => {
-    for (const body of [{ id: "x", chars: 10 }, { id: "good-id-123", chars: 0 }, { id: "good-id-123", chars: 5200 }, { id: "good-id-123", chars: 10, seconds: -5 }, { id: "bad id!", chars: 10 }, { chars: 10 }]) {
+    for (const body of [{ id: "x", chars: 10 }, { id: "good-id-123", chars: 0 }, { id: "good-id-123", chars: 10100 }, { id: "good-id-123", chars: 10, seconds: -5 }, { id: "bad id!", chars: 10 }, { chars: 10 }]) {
       assert.strictEqual((await post("/api/usage/device", paid, body)).status, 400, JSON.stringify(body));
     }
     assert.strictEqual((await (await get("/api/usage", paid)).json()).device.total.generations, 2);

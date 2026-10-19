@@ -1,7 +1,7 @@
 // state.js — Studio state that survives switching tools (and leaving/returning).
 import { DEFAULT_LANGUAGE } from "./engine.js";
 
-export const MAX_CHARS = 5000; // per on-device generation: keeps it quick on every device
+export const MAX_CHARS = 10000; // per on-device generation with a plan (the free voice has its own, smaller limit from the server: 5,000)
 
 export const TOOLS = [
   { id: "tts", label: "Text to Speech", desc: "Turn any text into lifelike speech.", live: true },

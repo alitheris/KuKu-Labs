@@ -8,7 +8,7 @@
 const express = require("express");
 const db = require("../db");
 const { requireAuth } = require("../utils/guards");
-const { enhanceInfo, cloudInfo, planInfo, hasEngineAccess, monthBounds, dayBounds, DEVICE_MAX_CHARS } = require("../utils/config");
+const { enhanceInfo, cloudInfo, planInfo, hasEngineAccess, monthBounds, dayBounds, DEVICE_MAX_CHARS, TRIAL_CHARS } = require("../utils/config");
 const cloud = require("./cloud");
 const enhance = require("./enhance");
 
@@ -35,7 +35,7 @@ router.get("/", async (req, res) => {
   ]);
   res.set("Cache-Control", "no-store").json({
     cloud: cloudInfo(user, cloudUsage, now),
-    device: { unlimited: planInfo(user).active, maxChars: DEVICE_MAX_CHARS, today, month: thisMonth, total, monthResetsAt: month.end, dayResetsAt: day.end },
+    device: { unlimited: planInfo(user).active, maxChars: planInfo(user).active ? DEVICE_MAX_CHARS : TRIAL_CHARS, today, month: thisMonth, total, monthResetsAt: month.end, dayResetsAt: day.end },
     enhance: { ...enhanceInfo(user, enhUsed, now), secondsThisMonth: Number(enhSecs?.s) || 0 },
   });
 });
@@ -45,7 +45,8 @@ router.post("/device", async (req, res) => {
   const id = String(req.body?.id || "");
   const chars = Math.round(Number(req.body?.chars));
   const seconds = Math.round(Number(req.body?.seconds) || 0);
-  if (!/^[A-Za-z0-9_-]{6,64}$/.test(id) || !Number.isFinite(chars) || chars < 1 || chars > DEVICE_MAX_CHARS + 50 || seconds < 0 || seconds > 4 * 3600) {
+  const cap = planInfo(req.user).active ? DEVICE_MAX_CHARS : TRIAL_CHARS; // a plan: 10,000; the free voice: 5,000
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(id) || !Number.isFinite(chars) || chars < 1 || chars > cap + 50 || seconds < 0 || seconds > 4 * 3600) {
     return res.status(400).json({ error: "That usage record couldn’t be read." });
   }
   const day = dayBounds();

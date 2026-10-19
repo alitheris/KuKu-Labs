@@ -150,8 +150,7 @@ are fine for short clips.
 
 ## Text to Speech: On device and Cloud
 
-**On device** runs the voice model in the visitor's own browser: private, unlimited, up to **5,000 characters** per generation (short enough to be
-quick on every device). **Cloud** is made by OpenRouter → Fish Audio: faster, with voice cloning and style control, but **not private** (the text and any
+**On device** runs the voice model in the visitor's own browser: private, unlimited, up to **10,000 characters** per generation with the Monthly plan (5,000 for the free voice). **Cloud** is made by OpenRouter → Fish Audio: faster, with voice cloning and style control, but **not private** (the text and any
 voice sample go to those companies, which may train on them; the Privacy Policy and Terms say so). Cloud comes with the Monthly plan:
 **2 generations a day, up to 5,000 characters each, 300,000 characters a month** (`CLOUD_LIMITS` in `server/utils/config.js`; the day and month are UTC).
 A failed or cancelled generation is given back.
@@ -180,8 +179,8 @@ with `Uncaught [object ErrorEvent]`. That was reproduced with the real ONNX Runt
 whether the runtime is loaded from a CDN or from this site. `tests/engine-safety.test.js` guards against it (one thread only, no cross-origin-isolation headers,
 the served engine matches its source).
 
-What keeps generation quick today: each on-device generation is limited to **5,000 characters** (about five minutes of speech), so it finishes in a
-reasonable time on every device, and Cloud mode is there for people who want it faster. Real multi-threading would need a different runtime build or a newer
+What keeps generation quick today: each on-device generation is limited to **10,000 characters** with a plan (about ten minutes of speech; 5,000 for the free voice), so it finishes in a
+reasonable time on most devices, and Cloud mode is there for people who want it faster. Real multi-threading would need a different runtime build or a newer
 ONNX Runtime and must be tested against the real engine on a staging deploy first.
 
 ## Updating a site that is already live (nothing is lost)
@@ -418,7 +417,7 @@ them, they press *Check again* (or just reopen the tab) — no re-login needed.
 - Cloned voices are stored **in the person's own browser**, per account — only the
   voice "fingerprint" is kept, not their recording. Clearing browser data removes them.
 - Languages: English, German, Italian, Portuguese, Spanish (what the engine ships).
-- The per-generation limit is **5,000 characters** (`MAX_CHARS` in `public/assets/js/state.js`, and `CLOUD_LIMITS` / `DEVICE_MAX_CHARS` in `server/utils/config.js`): about five minutes of speech, short enough to be quick on every device. On device is unlimited in how many you make.
+- The per-generation limits are **10,000 characters On device with a plan** (`MAX_CHARS` in `public/assets/js/state.js` and `DEVICE_MAX_CHARS` in `server/utils/config.js`), **5,000 for the free voice** (`TRIAL_CHARS`) and **5,000 in the Cloud** (`CLOUD_LIMITS`). On device is unlimited in how many you make.
 - If you edit `server/engine/inference-worker.js`, run `npm run build:engine`.
 - **Content-Security-Policy.** The pages people type into never allow string evaluation. The voice-engine worker is the one exception: its tokenizer library (`sentencepiece.js`) builds helper functions with `new Function(...)` at start-up, so the worker is served with its own policy that adds `'unsafe-eval'`. A worker runs under the policy in *its own* response, so this doesn't loosen the pages, and the worker has no access to the page, your cookies or the account. The policy lives in one place, `server/utils/csp.js`; `netlify.toml` must match it (a test checks that). If the browser console ever shows "violates Content Security Policy", the blocked address belongs there.
   address belongs in `server/utils/csp.js` **and** `netlify.toml` (keep the two the same).

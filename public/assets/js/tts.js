@@ -12,7 +12,7 @@ const words = (t) => (t.trim().match(/\S+/g) || []).length;
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const langLabel = () => (LANGUAGES.find((l) => l.id === engine.language) || LANGUAGES[0]).label;
 const MAX_RESULTS = 20;
-const MAX_RESULT_BYTES = 400 * 1024 * 1024; // keep memory sane (a 5,000-character voice is ~20 MB)
+const MAX_RESULT_BYTES = 400 * 1024 * 1024; // keep memory sane (a 10,000-character voice is ~40 MB)
 
 // A generation can outlive the screen it started on (switch tools, come back).
 // So the "what's on screen right now" registry lives at module level, and a
