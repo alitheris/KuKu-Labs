@@ -148,6 +148,23 @@ are fine for short clips.
 
 ---
 
+## Payments (Stripe)
+
+People buy the Monthly plan with **Stripe Checkout** (Stripe's own hosted page: your site never sees a card), and **the plan switches on automatically**.
+How it works: *Buy* (`#/buy`) → `POST /api/stripe/checkout` creates a Checkout Session (the price, $10 for one month, is set on the server) → the customer pays on
+Stripe → **Stripe sends a signed message to `/api/stripe/webhook`** → the server verifies the signature and, in one all-or-nothing database step, records the payment,
+adds one month to the plan (to the end of the current plan, or from today if it had ended) and writes the audit line. A payment can only ever switch a plan on **once**
+(the Checkout Session id is the primary key of the `payments` table), however many times Stripe repeats the message. A full refund in Stripe takes that month
+back off; partial refunds and disputes are left for you to decide in the Dashboard. The page the customer returns to also asks Stripe "did it go through?" if the
+message is slow, using the same once-only activation. Admin activation by hand still works.
+
+**Set-up (test mode first, then live).** In Netlify → Site configuration → Environment variables (tick *Contains secret values*): `STRIPE_SECRET_KEY` (a restricted key, `rk_...`, with
+*Checkout Sessions: Write*) and `STRIPE_WEBHOOK_SECRET` (`whsec_...`). In the Stripe Dashboard (Developers → Webhooks → Add endpoint): URL
+`https://kukulabs.online/api/stripe/webhook`, events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`.
+Payments switch on only when **both** values are set (`/api/setup-check` shows `paymentsEnabled` and the mode, never the values). Test with card `4242 4242 4242 4242`.
+**Test mode and live mode are separate:** to go live, repeat it with your *live* key and a *live* webhook endpoint and replace the two values. Never put keys in code or in GitHub.
+Tests: `tests/stripe.test.js` (signatures, once-only activation, refunds, the Netlify raw-body path).
+
 ## Text to Speech: On device and Cloud
 
 **On device** runs the voice model in the visitor's own browser: private, unlimited, up to **10,000 characters** per generation with the Monthly plan (5,000 for the free voice). **Cloud** is made by OpenRouter → Fish Audio: faster, with voice cloning and style control, but **not private** (the text and any

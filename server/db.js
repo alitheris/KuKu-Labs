@@ -95,6 +95,24 @@ const SCHEMA = [
     bucket TEXT PRIMARY KEY,
     n      INTEGER NOT NULL DEFAULT 0
   )`,
+  // One row per payment made through Stripe Checkout. session_id is the primary key, so a payment can only ever
+  // switch a plan on once, however many times Stripe repeats its message. user_id/email are blanked if the account
+  // is deleted; the amounts and dates stay (they are accounting records).
+  `CREATE TABLE IF NOT EXISTS payments (
+    session_id     TEXT PRIMARY KEY,
+    payment_intent TEXT,
+    user_id        TEXT,
+    email          TEXT,
+    amount         INTEGER,
+    currency       TEXT,
+    months         INTEGER NOT NULL DEFAULT 1,
+    status         TEXT NOT NULL,
+    livemode       INTEGER NOT NULL DEFAULT 0,
+    created_at     INTEGER NOT NULL,
+    refunded_at    INTEGER
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_payments_intent ON payments(payment_intent)`,
+  `CREATE INDEX IF NOT EXISTS idx_payments_user ON payments(user_id, created_at)`,
   // One row per on-device Text to Speech generation (when, how many characters, how long the audio — never the text or audio).
   // The browser reports it so the Account page can show usage; it is informational (On device is unlimited).
   `CREATE TABLE IF NOT EXISTS tts_usage (
@@ -163,4 +181,25 @@ async function run(sql, args = []) {
   return { changes: rs.rowsAffected };
 }
 
-module.exports = { get, all, run, ensureSchema, usingTurso };
+/** Runs several statements as ONE all-or-nothing step: tx.get / tx.all / tx.run. If anything throws, nothing is saved. */
+async function transaction(fn) {
+  await ensureSchema();
+  const tx = await client.transaction("write");
+  const api = {
+    get: async (sql, args = []) => (await tx.execute({ sql, args })).rows[0] || null,
+    all: async (sql, args = []) => (await tx.execute({ sql, args })).rows,
+    run: async (sql, args = []) => ({ changes: (await tx.execute({ sql, args })).rowsAffected }),
+  };
+  try {
+    const out = await fn(api);
+    await tx.commit();
+    return out;
+  } catch (e) {
+    try { await tx.rollback(); } catch (_) { /* already closed */ }
+    throw e;
+  } finally {
+    try { tx.close(); } catch (_) { /* already closed */ }
+  }
+}
+
+module.exports = { get, all, run, transaction, ensureSchema, usingTurso };

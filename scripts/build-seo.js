@@ -142,7 +142,7 @@ ${headTags({ title: homeTitle, description: homeDesc, p: "/", ld: homeLd, extra:
     <p class="mk-kicker">${esc(pg.kicker)}</p>
     <h1>${esc(pg.h1)}</h1>
     <p class="mk-lead">${esc(pg.lead)}</p>
-    <div class="mk-cta"><a class="btn-dark" href="${esc(pg.cta.href)}" style="padding:15px 30px">${esc(pg.cta.label)}</a>${pg.slug !== "pricing" ? `<a class="btn-ghost" href="/pricing" style="padding:15px 30px">See pricing</a>` : ""}</div>
+    <div class="mk-cta"><a class="btn-dark" href="${esc(pg.cta.href)}" style="padding:15px 30px">${esc(pg.cta.label)}</a>${pg.cta2 ? `<a class="btn-ghost" href="${esc(pg.cta2.href)}" style="padding:15px 30px">${esc(pg.cta2.label)}</a>` : pg.slug !== "pricing" ? `<a class="btn-ghost" href="/pricing" style="padding:15px 30px">See pricing</a>` : ""}</div>
   </div></section>
   ${plans}
   ${section("", `<h2>${pg.slug === "pricing" ? "How it works" : "How it works"}</h2><ol class="mk-steps">${pg.steps.map((s, i) => `<li><span class="mk-n">${i + 1}</span><div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p></div></li>`).join("")}</ol>`)}

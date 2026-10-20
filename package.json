@@ -9,7 +9,7 @@
     "dev": "node --watch server/index.js",
     "build:engine": "node scripts/build-engine.js",
     "check": "node scripts/check-setup.js",
-    "test": "node tests/server.test.js && node tests/worker.test.js && node tests/audio.test.js && node tests/netlify.test.js && node tests/migration.test.js && node tests/wording.test.js && node tests/email.test.js && node tests/enhancer.test.js && node tests/seo.test.js && node tests/cloud.test.js && node tests/usage.test.js && node tests/netlify-audio.test.js && node tests/engine-safety.test.js",
+    "test": "node tests/server.test.js && node tests/worker.test.js && node tests/audio.test.js && node tests/netlify.test.js && node tests/migration.test.js && node tests/wording.test.js && node tests/email.test.js && node tests/enhancer.test.js && node tests/seo.test.js && node tests/cloud.test.js && node tests/usage.test.js && node tests/netlify-audio.test.js && node tests/engine-safety.test.js && node tests/stripe.test.js",
     "build:enhancer": "node scripts/build-enhancer.js",
     "build:seo": "node scripts/build-seo.js"
   },
@@ -21,7 +21,8 @@
     "express-rate-limit": "^7.4.0",
     "helmet": "^7.1.0",
     "nodemailer": "^6.10.1",
-    "serverless-http": "^3.2.0"
+    "serverless-http": "^3.2.0",
+    "stripe": "^23.0.0"
   },
   "engines": {
     "node": ">=18.18.0"

@@ -13,8 +13,9 @@ const LOADERS = {
   login: () => import("./login.js"),
   studio: () => import("./studio.js"),
   account: () => import("./account.js"),
+  buy: () => import("./buy.js"),
 };
-const NEEDS_USER = new Set(["studio", "account"]);
+const NEEDS_USER = new Set(["studio", "account", "buy"]);
 let current = null;
 let io = null;
 let routeToken = 0;
@@ -112,7 +113,15 @@ async function route() {
     view.innerHTML = '<div class="boot" aria-label="Loading"><span></span></div>';
     await ctx.pending;
   }
-  if (NEEDS_USER.has(name) && !ctx.user) return location.replace("#/login");
+  if (NEEDS_USER.has(name) && !ctx.user) {
+    if (name === "buy") { try { sessionStorage.setItem("kuku_after_login", "#/buy"); } catch (e) { /* private mode */ } } // sign in, then carry on to buying
+    return location.replace("#/login");
+  }
+  if (ctx.user) {
+    let next = null;
+    try { next = sessionStorage.getItem("kuku_after_login"); sessionStorage.removeItem("kuku_after_login"); } catch (e) { /* private mode */ }
+    if (next === "#/buy" && name !== "buy") return location.replace("#/buy");
+  }
   if (name === "login" && ctx.user) return location.replace("#/studio");
 
   const token = ++routeToken;

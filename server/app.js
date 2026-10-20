@@ -12,7 +12,7 @@ const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
 
 const { attachUser } = require("./utils/guards");
-const { baseUrl, configuredUrl, contactEmail, emailConfig, cloudSettings } = require("./utils/config");
+const { baseUrl, configuredUrl, contactEmail, emailConfig, cloudSettings, stripeSettings } = require("./utils/config");
 const googleUtil = require("./utils/google");
 const { directives: cspDirectives } = require("./utils/csp");
 const auth = require("./routes/auth");
@@ -25,6 +25,7 @@ const trial = require("./routes/trial");
 const enhance = require("./routes/enhance");
 const cloud = require("./routes/cloud");
 const usage = require("./routes/usage");
+const stripeRoutes = require("./routes/stripe");
 
 const app = express();
 app.set("trust proxy", 1);
@@ -50,6 +51,10 @@ app.use(
     crossOriginResourcePolicy: { policy: "same-origin" },
   })
 );
+
+// Stripe's "payment succeeded" message. It must be read as raw bytes (the signature covers them), so it is handled here,
+// before the JSON parser. It is not a browser request: the signature is its only way in, and it is checked first.
+app.post("/api/stripe/webhook", express.raw({ type: "application/json", limit: "1mb" }), stripeRoutes.webhook);
 
 // Requests are small (100 KB) except the one that carries a voice sample for Cloud voice cloning.
 const jsonSmall = express.json({ limit: "100kb" });
@@ -107,6 +112,7 @@ app.use("/api/trial", trial);
 app.use("/api/enhance", enhance);
 app.use("/api/cloud", cloud);
 app.use("/api/usage", usage);
+app.use("/api/stripe", limiter(40, 60 * 60 * 1000), stripeRoutes.router);
 app.use("/api/auth", auth.router);
 app.use("/api/admin", admin);
 app.use("/api/engine", engine);
@@ -133,6 +139,10 @@ app.get("/api/setup-check", (req, res) => {
     googleRedirectUri: googleUtil.redirectUri(req),
     googleConfigured: googleUtil.configured(),
     cloudConfigured: cloudSettings().configured, // yes/no only: the key itself is never shown
+    stripeKeySet: stripeSettings().hasKey, // yes/no only (never the key)
+    stripeWebhookSecretSet: stripeSettings().hasWebhookSecret,
+    paymentsEnabled: stripeSettings().enabled, // both of the above
+    stripeMode: stripeSettings().mode, // "test" or "live" (taken from the key's prefix)
     contactEmailSet: !!contactEmail(),
     emailConfigured: emailConfig().configured, // optional: needed only for Admin -> "Email everyone"
     databaseIsHosted: !!(process.env.TURSO_DATABASE_URL && process.env.TURSO_AUTH_TOKEN),

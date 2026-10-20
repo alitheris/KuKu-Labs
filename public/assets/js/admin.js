@@ -71,7 +71,7 @@ export function mountAdmin(body) {
       $("#log").innerHTML = log.length
         ? log
             .slice(0, 12)
-            .map((l) => `<div class="adm-logrow"><span>${l.action === "revoke" ? "Ended" : `Activated ${l.months} month${l.months === 1 ? "" : "s"} for`} <b>${esc(l.userEmail || "—")}</b></span><span class="adm-sub">${l.expiresAfter ? `until ${fmtDate(l.expiresAfter)} · ` : ""}${fmtDate(l.createdAt)}</span></div>`)
+            .map((l) => `<div class="adm-logrow"><span>${l.action === "revoke" ? "Ended" : l.action === "stripe_payment" ? `Paid online (${l.months} month${l.months === 1 ? "" : "s"}) for` : l.action === "stripe_refund" ? `Refunded online, ${Math.abs(l.months)} month${Math.abs(l.months) === 1 ? "" : "s"} taken off, for` : `Activated ${l.months} month${l.months === 1 ? "" : "s"} for`} <b>${esc(l.userEmail || "—")}</b></span><span class="adm-sub">${l.expiresAfter ? `until ${fmtDate(l.expiresAfter)} · ` : ""}${fmtDate(l.createdAt)}</span></div>`)
             .join("")
         : `<div class="empty">Nothing yet.</div>`;
     } catch (e) {

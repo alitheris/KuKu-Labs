@@ -1,6 +1,6 @@
 // account.js — "Account": who you are, your plan, and control over your data.
 // Only reachable when signed in (app.js sends everyone else to the login page).
-import { ctx, contactHref } from "./ctx.js";
+import { ctx, contactHref, payEnabled } from "./ctx.js";
 import { api, esc, toast, fmtDate } from "./api.js";
 import { engine } from "./engine.js";
 import { overlay } from "./overlay.js";
@@ -27,7 +27,7 @@ function planView(plan, trial) {
         `<div class="acct-row"><span>Time left</span><b>${d} day${d === 1 ? "" : "s"}</b></div>`,
         `<div class="acct-row"><span>Cloud generations</span><b id="cloudRow">…</b></div>`,
       ],
-      note: "Your plan doesn’t renew by itself. To keep going after it ends, contact us and we’ll continue it.",
+      note: payEnabled() ? "Your plan doesn’t renew by itself. To keep going after it ends, add another month any time." : "Your plan doesn’t renew by itself. To keep going after it ends, contact us and we’ll continue it.",
     };
   }
   if (plan && plan.everActive) {
@@ -35,18 +35,18 @@ function planView(plan, trial) {
       tag: "exp",
       label: "Ended",
       lines: [`<div class="acct-row"><span>Plan</span><b>Monthly</b></div>`, `<div class="acct-row"><span>Ended on</span><b>${fmtDate(plan.expiresAt)}</b></div>`],
-      note: "Contact us to continue your plan and unlock the Studio again.",
+      note: payEnabled() ? "Add a month to unlock the Studio again." : "Contact us to continue your plan and unlock the Studio again.",
     };
   }
   return {
     tag: "off",
     label: "No plan yet",
     lines: [`<div class="acct-row"><span>Plan</span><b>None</b></div>`, freeVoiceRow(trial)],
-    note: `Contact us to activate the Monthly plan: $10 for one month of unlimited on-device text to speech and voice cloning, 2 cloud generations a day and 30 voice enhancements.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
+    note: `${payEnabled() ? "Get the Monthly plan" : "Contact us to activate the Monthly plan"}: $10 for one month of unlimited on-device text to speech and voice cloning, 2 cloud generations a day and 30 voice enhancements.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
   };
 }
 
-export function mount(view) {
+export function mount(view, { params } = {}) {
   const u = ctx.user;
   const pv = planView(ctx.plan, ctx.trial);
   const href = contactHref();
@@ -59,6 +59,7 @@ export function mount(view) {
       <h1 class="acct-h">Your account</h1>
       <p class="acct-sub">Your details, your plan, and control over your data.</p>
     </div>
+    <div id="payBanner"></div>
 
     <div class="acct-grid">
       <div class="acct-col">
@@ -96,7 +97,8 @@ export function mount(view) {
         <p class="acct-note">${pv.note}</p>
         <div class="acct-btns">
           ${ctx.plan && ctx.plan.active ? `<a class="btn-dark" href="#/studio" style="padding:12px 22px;font-size:15px">Open Studio</a>` : ""}
-          ${href ? `<a class="btn-ghost" href="${esc(href)}" target="_blank" rel="noopener" style="padding:12px 22px;font-size:15px">${ctx.plan && ctx.plan.active ? "Contact us to continue" : "Contact us"}</a>` : ""}
+          ${payEnabled() ? `<a class="${ctx.plan && ctx.plan.active ? "btn-ghost" : "btn-dark"}" href="#/buy" style="padding:12px 22px;font-size:15px">${ctx.plan && ctx.plan.active ? "Add another month — $10" : ctx.plan && ctx.plan.everActive ? "Add a month — $10" : "Buy the Monthly plan — $10"}</a>` : ""}
+          ${href ? `<a class="btn-ghost" href="${esc(href)}" target="_blank" rel="noopener" style="padding:12px 22px;font-size:15px">${payEnabled() ? "Questions? Contact us" : ctx.plan && ctx.plan.active ? "Contact us to continue" : "Contact us"}</a>` : ""}
         </div>
       </div>
 
@@ -238,5 +240,35 @@ export function mount(view) {
   });
 
   loadVoices();
-  return { destroy() {} };
+  // ---- coming back from Stripe: the plan is switched on by Stripe's message to our server; here we just wait for it to show
+  let payTimer = null;
+  const banner = (kind, html) => { const b = $("#payBanner"); if (b) b.innerHTML = `<div class="pay-banner ${kind}" role="status">${html}</div>`; };
+  if (params && params.get("canceled")) banner("info", `<div><b>Checkout cancelled.</b> You haven’t been charged. You can buy the plan any time.</div>`);
+  if (params && params.get("paid")) {
+    const sessionId = params.get("session_id") || "";
+    let before = 0;
+    try { before = Number(sessionStorage.getItem("kuku_exp_before") || 0); } catch (e) { /* private mode */ }
+    banner("wait", `<span class="pay-spin"></span><div><b>Payment received.</b> Switching on your plan…</div>`);
+    let tries = 0, asked = false;
+    payTimer = setInterval(async () => {
+      tries++;
+      try { await ctx.refresh(); } catch (e) { /* try again next time */ }
+      const exp = (ctx.plan && ctx.plan.expiresAt) || 0;
+      if (ctx.plan && ctx.plan.active && exp > before) {
+        clearInterval(payTimer);
+        try { sessionStorage.removeItem("kuku_exp_before"); } catch (e) { /* private mode */ }
+        toast(`You’re on the Monthly plan until ${fmtDate(exp)}. Thank you!`);
+        location.replace("#/account"); // shows the fresh plan details
+        return;
+      }
+      // the webhook is the normal route; if it is slow, ask Stripe directly (the same once-only activation)
+      if (tries === 3 && sessionId && !asked) { asked = true; api.post("/api/stripe/sync", { sessionId }).catch(() => {}); }
+      if (tries >= 24) {
+        clearInterval(payTimer);
+        banner("late", `<div><b>We’ve received your payment, but your plan isn’t showing yet.</b> This normally takes a few seconds. Refresh this page in a minute, and if it still isn’t active, contact us with the email you paid with: we’ll sort it out straight away.</div>`);
+      }
+    }, 1500);
+  }
+
+  return { destroy() { clearInterval(payTimer); } };
 }

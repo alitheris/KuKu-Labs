@@ -40,3 +40,8 @@ export function contactHref() {
   const c = (ctx.config && ctx.config.supportContact) || "";
   return /^(mailto:|https?:\/\/|tel:)/i.test(c) ? c : "";
 }
+
+/** True when people can pay for a plan online (the server has Stripe set up). */
+export function payEnabled() {
+  return !!(ctx.config && ctx.config.paymentsEnabled);
+}

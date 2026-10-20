@@ -1,7 +1,7 @@
 // studio.js — the Studio: sidebar, header, and whichever tool is open.
 // Responsible for the "Your model is loading" screen, for locking the Studio
 // when a plan isn't active, and for noticing a plan ending while it's open.
-import { ctx, contactHref } from "./ctx.js";
+import { ctx, contactHref, payEnabled } from "./ctx.js";
 import { engine } from "./engine.js";
 import { overlay } from "./overlay.js";
 import { api, esc, toast } from "./api.js";
@@ -83,10 +83,11 @@ export function mount(view) {
     const lead = ended ? "Your month has ended." : trialState() === "used" ? "You’ve used your free voice." : "Your account is ready.";
     return `<div class="card locked">
       <div style="font-size:24px;font-weight:600;letter-spacing:-.03em">Your plan isn’t active</div>
-      <p>${lead} Contact us to ${ended ? "continue" : "activate"} your plan — $10 for one month of unlimited on-device text to speech and voice cloning, 2 cloud generations a day and 30 voice enhancements.</p>
+      <p>${lead} ${payEnabled() ? (ended ? "Add a month to continue" : "Get the Monthly plan") : `Contact us to ${ended ? "continue" : "activate"} your plan`} — $10 for one month of unlimited on-device text to speech and voice cloning, 2 cloud generations a day and 30 voice enhancements.</p>
       ${compareHtml()}
       <div style="margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-        ${href ? `<a class="btn-dark" href="${esc(href)}" target="_blank" rel="noopener">Contact us</a>` : ""}
+        ${payEnabled() ? `<a class="btn-dark" href="#/buy">${ended ? "Add a month — $10" : "Buy the Monthly plan — $10"}</a>` : ""}
+        ${href ? `<a class="${payEnabled() ? "btn-ghost" : "btn-dark"}" href="${esc(href)}" target="_blank" rel="noopener">${payEnabled() ? "Questions? Contact us" : "Contact us"}</a>` : ""}
         <button class="btn-ghost" id="recheck">Check again</button>
       </div>
       <div style="margin-top:16px;font-size:13px;color:#86868b">Signed in as ${esc(ctx.user.email)}</div>
@@ -102,7 +103,7 @@ export function mount(view) {
       <p>Your account includes <b>one free voice</b>: a single Text to Speech generation of up to ${max} characters. It runs on your own device. It isn’t saved, so you’ll download it as soon as it’s ready.</p>
       ${compareHtml()}
       <div style="margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn-dark" id="startTrial">Start my free voice</button></div>
-      <div class="trial-more">Want unlimited voices, voice cloning and Cloud?${href ? ` <a href="${esc(href)}" target="_blank" rel="noopener">Contact us</a> —` : ""} $10 for one month.</div>
+      <div class="trial-more">Want unlimited voices, voice cloning and Cloud?${payEnabled() ? ` <a href="#/buy">Get the Monthly plan</a> —` : href ? ` <a href="${esc(href)}" target="_blank" rel="noopener">Contact us</a> —` : ""} $10 for one month.</div>
     </div>`;
   }
 

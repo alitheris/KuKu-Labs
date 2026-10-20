@@ -5,7 +5,7 @@ import { mountResult, stopAllPlayback } from "./results.js";
 import { SR, splitText, calmSettings, calmLabel, stretch, toInt16, wavBlob, peaks } from "./audio.js";
 import { api, esc, toast } from "./api.js";
 import { deleteVoice } from "./voice-store.js";
-import { ctx, contactHref } from "./ctx.js";
+import { ctx, contactHref, payEnabled } from "./ctx.js";
 import { mountModeBar } from "./cloud.js";
 
 const words = (t) => (t.trim().match(/\S+/g) || []).length;
@@ -34,6 +34,7 @@ function guardUnload() {
 }
 
 const upgradeLine = () => {
+  if (payEnabled()) return `To keep creating, <a href="#/buy">get the Monthly plan</a>: $10 for one month of unlimited on-device text to speech and voice cloning, 2 cloud generations a day and 30 voice enhancements.`;
   const href = contactHref();
   return `To keep creating, ${href ? `<a href="${href.replace(/"/g, "&quot;")}" target="_blank" rel="noopener">contact us</a> to` : "contact us to"} activate the Monthly plan: $10 for one month of unlimited on-device text to speech and voice cloning, 2 cloud generations a day and 30 voice enhancements.`;
 };

@@ -213,6 +213,30 @@ function cloudInfo(user, usage, now = Date.now()) {
   };
 }
 
+// ---------------------------------------------------------------------------------------------
+// Payments (Stripe Checkout). Everything comes from the server's environment; the browser never sees a key.
+//   STRIPE_SECRET_KEY      a restricted key (rk_...) or secret key (sk_...): lets the server create Checkout sessions
+//   STRIPE_WEBHOOK_SECRET  (whsec_...) lets the server trust Stripe's "payment succeeded" messages
+//   STRIPE_PRICE_ID        optional: a Price you made in Stripe; without it the price below is used
+// Payments are switched on only when BOTH the key and the webhook secret are set, so nobody can pay for a plan the
+// server wouldn't be able to switch on afterwards.
+const PLAN = { months: 1, amountCents: 1000, currency: "usd", name: "KUKU Labs Monthly plan (1 month)", description: "One month of the Monthly plan. No automatic renewal." };
+const MAX_MONTHS_AHEAD = 12; // someone who already has more than a year left can't buy another month
+function stripeSettings() {
+  const env = process.env;
+  const key = String(env.STRIPE_SECRET_KEY || "").trim();
+  const webhookSecret = String(env.STRIPE_WEBHOOK_SECRET || "").trim();
+  return {
+    key,
+    webhookSecret,
+    priceId: String(env.STRIPE_PRICE_ID || "").trim(),
+    hasKey: !!key,
+    hasWebhookSecret: !!webhookSecret,
+    enabled: !!(key && webhookSecret),
+    mode: /^[sr]k_test_/.test(key) ? "test" : /^[sr]k_live_/.test(key) ? "live" : key ? "unknown" : null,
+  };
+}
+
 /** Adds calendar months (Oct 4 + 1 month = Nov 4), clamping short months. */
 function addMonths(timestamp, months) {
   const d = new Date(timestamp);
@@ -226,10 +250,11 @@ function addMonths(timestamp, months) {
 
 function publicConfig() {
   return {
+    paymentsEnabled: stripeSettings().enabled, // true when people can pay for a plan online
     googleEnabled: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
     supportContact: process.env.SUPPORT_CONTACT || "",
     supportLabel: process.env.SUPPORT_LABEL || "",
   };
 }
 
-module.exports = { TRIAL_CHARS, emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, trialInfo, hasEngineAccess, ENHANCE_LIMITS, monthBounds, enhanceInfo, CLOUD_LIMITS, DEVICE_MAX_CHARS, dayBounds, cloudSettings, cloudInfo, parseCloudVoices, TRIAL_CHARS, TRIAL_WINDOW_MS, addMonths, publicConfig, DAY };
+module.exports = { PLAN, MAX_MONTHS_AHEAD, stripeSettings, TRIAL_CHARS, emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, trialInfo, hasEngineAccess, ENHANCE_LIMITS, monthBounds, enhanceInfo, CLOUD_LIMITS, DEVICE_MAX_CHARS, dayBounds, cloudSettings, cloudInfo, parseCloudVoices, TRIAL_CHARS, TRIAL_WINDOW_MS, addMonths, publicConfig, DAY };
