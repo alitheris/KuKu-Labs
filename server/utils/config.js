@@ -52,6 +52,7 @@ function legalConfig(req) {
     email: contactEmail(),
     siteUrl: baseUrl(req),
     price: "US$10",
+    priceYearly: "US$100",
     updated: "October 6, 2026",
   };
 }
@@ -162,6 +163,7 @@ function cloudSettings() {
   return {
     key,
     configured: !!key,
+    launched: String(env.CLOUD_LAUNCHED || "off").trim().toLowerCase() === "on", // Cloud voices are "coming very soon" until this is on
     model: String(env.CLOUD_TTS_MODEL || "fish-audio/s2.1-pro-free").trim(),
     baseUrl: String(env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1").trim().replace(/\/+$/, ""),
     cloning: String(env.CLOUD_CLONING || "on").trim().toLowerCase() !== "off",
@@ -192,6 +194,7 @@ function cloudInfo(user, usage, now = Date.now()) {
   const remainingToday = Math.max(0, perDay - today);
   return {
     configured: c.configured,
+    comingSoon: !c.launched, // everything is visible, but generating is switched off
     tier,
     perDay,
     usedToday: today,
@@ -220,8 +223,14 @@ function cloudInfo(user, usage, now = Date.now()) {
 //   STRIPE_PRICE_ID        optional: a Price you made in Stripe; without it the price below is used
 // Payments are switched on only when BOTH the key and the webhook secret are set, so nobody can pay for a plan the
 // server wouldn't be able to switch on afterwards.
-const PLAN = { months: 1, amountCents: 1000, currency: "usd", name: "KUKU Labs Monthly plan (1 month)", description: "One month of the Monthly plan. No automatic renewal." };
-const MAX_MONTHS_AHEAD = 12; // someone who already has more than a year left can't buy another month
+// What can be bought. The SERVER owns these: the browser only ever names one of the keys, never a price or a length.
+// (Pro is coming soon and deliberately not here, so it cannot be bought.)
+const PLANS = {
+  monthly: { key: "monthly", months: 1, amountCents: 1000, currency: "usd", name: "KUKU Labs Basic plan (1 month)", description: "One month of the Basic plan. No automatic renewal." },
+  yearly: { key: "yearly", months: 12, amountCents: 10000, currency: "usd", name: "KUKU Labs Basic plan (12 months)", description: "Twelve months of the Basic plan for one payment. No automatic renewal." },
+};
+const PLAN = PLANS.monthly; // (older code and tests)
+const MAX_MONTHS_AHEAD = 24; // a purchase may not take anyone more than two years ahead
 function stripeSettings() {
   const env = process.env;
   const key = String(env.STRIPE_SECRET_KEY || "").trim();
@@ -230,6 +239,7 @@ function stripeSettings() {
     key,
     webhookSecret,
     priceId: String(env.STRIPE_PRICE_ID || "").trim(),
+    priceIds: { monthly: String(env.STRIPE_PRICE_ID || "").trim(), yearly: String(env.STRIPE_PRICE_ID_YEARLY || "").trim() },
     hasKey: !!key,
     hasWebhookSecret: !!webhookSecret,
     enabled: !!(key && webhookSecret),
@@ -257,4 +267,4 @@ function publicConfig() {
   };
 }
 
-module.exports = { PLAN, MAX_MONTHS_AHEAD, stripeSettings, TRIAL_CHARS, emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, trialInfo, hasEngineAccess, ENHANCE_LIMITS, monthBounds, enhanceInfo, CLOUD_LIMITS, DEVICE_MAX_CHARS, dayBounds, cloudSettings, cloudInfo, parseCloudVoices, TRIAL_CHARS, TRIAL_WINDOW_MS, addMonths, publicConfig, DAY };
+module.exports = { PLAN, PLANS, MAX_MONTHS_AHEAD, stripeSettings, TRIAL_CHARS, emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, trialInfo, hasEngineAccess, ENHANCE_LIMITS, monthBounds, enhanceInfo, CLOUD_LIMITS, DEVICE_MAX_CHARS, dayBounds, cloudSettings, cloudInfo, parseCloudVoices, TRIAL_CHARS, TRIAL_WINDOW_MS, addMonths, publicConfig, DAY };

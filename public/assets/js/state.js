@@ -44,6 +44,9 @@ export const S = {
   voice: null, // { kind: "builtin", name } | { kind: "cloned", id }
   cloned: [], // saved cloned voices for this account
   results: [], // generated voices, newest first
+  restoredFor: null, // whose saved generations have been put back (see saved-results.js)
+  language: DEFAULT_LANGUAGE, // the language chosen on the Text to Speech screen
+  phononOff: false, // the fast voices couldn't start in this session: classic voices are used instead
   clone: { name: "", file: null, consent: false, language: DEFAULT_LANGUAGE },
   busy: false,
   trialDone: false, // the one free voice has been generated in this session
@@ -52,6 +55,9 @@ export const S = {
 export function resetForUser() {
   S.results.forEach((r) => r.url && URL.revokeObjectURL(r.url));
   S.results = [];
+  S.restoredFor = null;
+  S.language = DEFAULT_LANGUAGE;
+  S.phononOff = false;
   S.cloned = [];
   S.voice = null;
   S.busy = false;

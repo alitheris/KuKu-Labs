@@ -5,7 +5,7 @@ const express = require("express");
 const crypto = require("crypto");
 const db = require("../db");
 const { requireAdmin } = require("../utils/guards");
-const { planInfo, addMonths } = require("../utils/config");
+const { planInfo, addMonths, stripeSettings } = require("../utils/config");
 
 const router = express.Router();
 router.use(requireAdmin);
@@ -113,6 +113,22 @@ router.get("/log", async (req, res) => {
       expiresAfter: r.expires_after,
       createdAt: r.created_at,
     })),
+  });
+});
+
+// Payments taken through Stripe: the latest 100, and totals kept apart for TEST and LIVE money.
+router.get("/payments", async (req, res) => {
+  const rows = await db.all(`SELECT p.session_id, p.amount, p.currency, p.months, p.status, p.livemode, p.created_at, p.refunded_at, COALESCE(u.email, p.email) AS email
+                             FROM payments p LEFT JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC LIMIT 100`);
+  const sums = await db.all(`SELECT livemode, status, COUNT(*) AS n, COALESCE(SUM(amount), 0) AS cents FROM payments GROUP BY livemode, status`);
+  const totals = { live: {}, test: {} };
+  for (const r of sums) totals[r.livemode ? "live" : "test"][r.status] = { n: Number(r.n), cents: Number(r.cents) };
+  res.set("Cache-Control", "no-store").json({
+    mode: stripeSettings().mode,
+    enabled: stripeSettings().enabled,
+    totals,
+    needsReview: Number((await db.get(`SELECT COUNT(*) AS n FROM payments WHERE status IN ('review', 'orphan') AND livemode = ?`, [stripeSettings().mode === "live" ? 1 : 0]))?.n) || 0,
+    payments: rows.map((r) => ({ id: String(r.session_id).slice(-10), at: r.created_at, email: r.email || null, amount: r.amount, currency: r.currency, months: r.months, status: r.status, live: !!r.livemode, refundedAt: r.refunded_at || null })),
   });
 });
 

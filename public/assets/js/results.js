@@ -109,7 +109,7 @@ export function mountResult(container, r, { prepend = false } = {}) {
         }
       }
       if (r.status === "preparing") {
-        timeEl.textContent = "Preparing…";
+        timeEl.textContent = r.prep || "Preparing…";
       } else if (r.status === "gen") {
         eq.set(r.pct);
         timeEl.textContent = r.left == null ? "Estimating…" : `${fmtTime(r.left)} left`;

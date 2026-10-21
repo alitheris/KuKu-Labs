@@ -70,9 +70,10 @@ router.get("/", async (req, res) => {
 // ------------------------------------------------------------------------------------------------ start
 router.post("/start", async (req, res) => {
   const c = cloudSettings();
+  if (!c.launched) return fail(res, 503, "coming_soon", "Cloud voices are coming very soon. On device is unlimited and works today.");
   if (!c.configured) return fail(res, 503, "unavailable", "Cloud voices aren’t available right now. On device is still unlimited.");
   if (!planInfo(req.user).active) {
-    return fail(res, 403, "plan_required", "Cloud voices come with the Monthly plan. On device is always available.", { cloud: await infoFor(req.user) });
+    return fail(res, 403, "plan_required", "Cloud voices come with the Basic plan. On device is always available.", { cloud: await infoFor(req.user) });
   }
   await sweep();
 
@@ -151,6 +152,7 @@ function describeUpstream(status, cloning) {
 
 router.post("/speech", async (req, res) => {
   const c = cloudSettings();
+  if (!c.launched) return fail(res, 503, "coming_soon", "Cloud voices are coming very soon.");
   if (!c.configured) return fail(res, 503, "unavailable", "Cloud voices aren’t available right now.");
   const now = Date.now();
   const jobId = String(req.body?.jobId || "");

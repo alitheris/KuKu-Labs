@@ -7,11 +7,13 @@ import { S, GRADS } from "./state.js";
 import { api, esc, toast } from "./api.js";
 import { mountResult, stopAllPlayback } from "./results.js";
 import { toInt16, wavBlob, peaks, decodeToMono24k, bestWindow } from "./audio.js";
+import { ctx } from "./ctx.js";
+import { KEEP_RESULTS, saveResult, removeSaved, restoreInto } from "./saved-results.js";
 
 const RATE = 44100; // cloud audio is kept at full quality
 const GAP_SECONDS = 0.22; // a natural pause between pieces
 const CONCURRENCY = 2;
-const MAX_RESULTS = 20;
+const MAX_RESULTS = KEEP_RESULTS;
 const MAX_RESULT_BYTES = 400 * 1024 * 1024;
 const STYLES = [
   { id: "natural", label: "Natural", text: "" },
@@ -57,15 +59,16 @@ function lockReason(info) {
 }
 
 // ---------------------------------------------------------------------------------------- the switch
-const DEVICE_TEXT = `<b>Private and unlimited.</b> Everything runs on your own device, so nothing you type ever leaves it. It takes longer — especially the first time, and on phones.`;
+const DEVICE_TEXT = `<b>Private and unlimited.</b> Everything runs on your own device, so nothing you type ever leaves it. Built-in voices are fast; cloned voices take longer, especially the first time and on phones.`;
 function infoHtml(mode, info) {
   const why = lockReason(info);
   if (mode === "device") {
-    const tail = why === "plan" ? ` <span class="cl-dim">Cloud voices (faster, 2 generations a day) come with the Monthly plan.</span>` : "";
+    const tail = why === "plan" ? ` <span class="cl-dim">Cloud voices (faster, 2 generations a day, coming very soon) come with the Basic plan.</span>` : "";
     return DEVICE_TEXT + tail;
   }
+  if (why === "plan") return `<b>Cloud voices come with the Basic plan</b> and are coming very soon: 2 generations a day, up to 5,000 characters each.`;
+  if (info && info.comingSoon) return `<b>Cloud voices are coming very soon.</b> You can look around and try the options, but generating is switched off for now. On device is unlimited and works today.`;
   if (why === "unavailable") return `<b>Cloud voices aren’t available right now.</b> On device is still unlimited.`;
-  if (why === "plan") return `<b>Cloud voices come with the Monthly plan:</b> 2 generations a day, up to 5,000 characters each.`;
   if (!info) return `<b>Fast, with voice cloning and style control.</b>`;
   return `<b>Faster, with voice cloning and style control.</b> Your text and any voice sample are sent to our cloud voice provider, which may use them to train its models — so Cloud is <b>not private</b>. <b>${info.remainingToday} of ${info.perDay}</b> generations left today, up to ${num(info.maxChars)} characters each.`;
 }
@@ -76,11 +79,12 @@ export function mountModeBar(box, mode, host, { locked = false } = {}) {
   const paint = () => {
     const info = S.cloudInfo;
     const why = locked ? "plan" : lockReason(info);
-    const cloudOff = why === "plan" || why === "unavailable";
+    const soon = !!(info && info.comingSoon) && !locked && why !== "plan"; // coming soon: open it and look around
+    const cloudOff = why === "plan" || (why === "unavailable" && !soon);
     box.innerHTML = `
       <div class="cl-seg" role="tablist" aria-label="How to make speech">
         <button role="tab" type="button" data-mode="device" aria-selected="${mode === "device"}" class="${mode === "device" ? "on" : ""}">${ICON_DEVICE}On device</button>
-        <button role="tab" type="button" data-mode="cloud" aria-selected="${mode === "cloud"}" class="${mode === "cloud" ? "on" : ""}" ${cloudOff ? "data-off=\"1\"" : ""}>${ICON_CLOUD}Cloud${why === "plan" ? `<span class="cl-badge">Plan</span>` : why === "unavailable" ? `<span class="cl-badge">Soon</span>` : ""}</button>
+        <button role="tab" type="button" data-mode="cloud" aria-selected="${mode === "cloud"}" class="${mode === "cloud" ? "on" : ""}" ${cloudOff ? "data-off=\"1\"" : ""}>${ICON_CLOUD}Cloud${why === "plan" ? `<span class="cl-badge">Plan</span>` : soon || why === "unavailable" ? `<span class="cl-badge">Soon</span>` : ""}</button>
       </div>
       <div class="cl-info" id="clInfo" aria-live="polite">${infoHtml(mode, locked ? { ...(info || {}), tier: "free", configured: true } : info)}</div>`;
   };
@@ -91,7 +95,7 @@ export function mountModeBar(box, mode, host, { locked = false } = {}) {
     if (b.dataset.off) {
       // locked or unavailable: explain instead of switching
       const info = S.cloudInfo, why = locked ? "plan" : lockReason(info);
-      toast(why === "unavailable" ? "Cloud voices aren’t available right now." : "Cloud voices come with the Monthly plan.");
+      toast(why === "unavailable" ? "Cloud voices aren’t available right now." : "Cloud voices come with the Basic plan.");
       const el = box.querySelector("#clInfo");
       if (el) { el.innerHTML = infoHtml("cloud", locked ? { tier: "free", configured: true } : info); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 900); }
       return;
@@ -105,8 +109,8 @@ export function mountModeBar(box, mode, host, { locked = false } = {}) {
 /** Two-column explanation, shown to people who don't have a plan yet. */
 export function compareHtml() {
   return `<div class="cl-cmp">
-    <div><h4>${ICON_DEVICE}On device</h4><ul><li>Unlimited with the Monthly plan (your first voice is free)</li><li>Private: runs on your device</li><li>Takes longer, especially the first time</li></ul></div>
-    <div><h4>${ICON_CLOUD}Cloud <span class="cl-badge">Monthly plan</span></h4><ul><li>2 generations a day, up to 5,000 characters each</li><li>Faster, with voice cloning and style control</li><li>Not private: your text is processed by a cloud voice provider</li></ul></div>
+    <div><h4>${ICON_DEVICE}On device</h4><ul><li>Unlimited with the Basic plan (your first voice is free)</li><li>Private: runs on your device</li><li>Fast built-in voices; cloned voices take longer</li></ul></div>
+    <div><h4>${ICON_CLOUD}Cloud <span class="cl-badge">Coming very soon</span></h4><ul><li>2 generations a day, up to 5,000 characters each</li><li>Faster, with voice cloning and style control</li><li>Not private: your text is processed by a cloud voice provider</li></ul></div>
   </div>`;
 }
 
@@ -209,6 +213,7 @@ export function mountCloud(body, host) {
   const C = S.cloud;
   body.innerHTML = `
   <div id="modebar"></div>
+  <div id="soonBar" class="cl-soonbar" hidden><span class="cl-badge">Coming very soon</span><div><b>Cloud voices aren’t switched on yet.</b> Look around and try the options: generating will start working as soon as they launch.</div></div>
   <div class="sgrid">
     <div class="sg-main">
       <div class="card">
@@ -318,6 +323,7 @@ export function mountCloud(body, host) {
   function paintAllowance() {
     const i = info(), el = $("#allow");
     if (!i) { el.innerHTML = `<div class="cl-dim">Checking your allowance…</div>`; return; }
+    if (i.comingSoon) { el.innerHTML = `<div class="rowb"><span><b style="font-size:20px;letter-spacing:-.02em">Coming very soon</b></span></div><div class="cl-note" style="margin-top:10px">Cloud generations aren’t switched on yet. Basic will include 2 a day, up to ${num(i.maxChars)} characters each.</div>`; return; }
     const dayPct = i.perDay ? Math.max(0, Math.min(100, (i.remainingToday / i.perDay) * 100)) : 0;
     const monPct = i.monthCharLimit ? Math.max(0, Math.min(100, (i.monthCharsLeft / i.monthCharLimit) * 100)) : 0;
     const cap2 = S.cloudCapacity;
@@ -331,6 +337,7 @@ export function mountCloud(body, host) {
   }
   function paintControls() {
     const i = info(), len = txt.value.length;
+    const soonBar = $("#soonBar"); if (soonBar) soonBar.hidden = !(i && i.comingSoon);
     $("#cc").textContent = `${len.toLocaleString()} / ${(i ? i.maxChars : 5000).toLocaleString()}`;
     const warn = $("#warn");
     if (i && len > i.recommendedChars) {
@@ -338,9 +345,9 @@ export function mountCloud(body, host) {
       warn.innerHTML = `<b>Long text.</b> Above ${i.recommendedChars.toLocaleString()} characters the voice can drift, become unstable or sound faulty in places. This still uses one of your generations — and generating again uses another. Shorter texts give the best quality.`;
     } else warn.hidden = true;
     const cloneReady = C.pick !== "clone" || (C.file && C.consent);
-    const ok = i && i.configured && i.tier === "paid" && i.remainingToday > 0 && txt.value.trim().length <= i.monthCharsLeft && txt.value.trim().length > 0 && cloneReady && !S.busy;
+    const ok = i && !i.comingSoon && i.configured && i.tier === "paid" && i.remainingToday > 0 && txt.value.trim().length <= i.monthCharsLeft && txt.value.trim().length > 0 && cloneReady && !S.busy;
     go.style.opacity = ok ? 1 : 0.4;
-    go.textContent = S.busy ? "Working…" : i && i.tier === "paid" && i.remainingToday <= 0 ? "No generations left today" : "Generate with Cloud";
+    go.textContent = S.busy ? "Working…" : i && i.comingSoon ? "Coming very soon" : i && i.tier === "paid" && i.remainingToday <= 0 ? "No generations left today" : "Generate with Cloud";
     paintAllowance();
     modeBar.refresh();
   }
@@ -350,7 +357,9 @@ export function mountCloud(body, host) {
   liveViews = new Map();
   repaint = paintControls;
   S.results.forEach((r) => liveViews.set(r.id, mountResult(results, r)));
-  const drop = (r) => { liveViews.get(r.id)?.remove(); liveViews.delete(r.id); S.results = S.results.filter((x) => x.id !== r.id); if (r.url) URL.revokeObjectURL(r.url); };
+  if (ctx.user) restoreInto(S, ctx.user.id).then((added) => { if (results.isConnected) added.forEach((r) => liveViews.set(r.id, mountResult(results, r))); });
+  const drop = (r) => {
+    if (ctx.user) removeSaved(ctx.user.id, r.id).catch(() => {}); liveViews.get(r.id)?.remove(); liveViews.delete(r.id); S.results = S.results.filter((x) => x.id !== r.id); if (r.url) URL.revokeObjectURL(r.url); };
   const refresh = (r) => { const v = liveViews.get(r.id); if (v) v.update(); };
 
   // ---- generation
@@ -359,9 +368,10 @@ export function mountCloud(body, host) {
     const text = txt.value.trim();
     const i = (await loadCloudInfo(true)) || info(); // always check the allowance fresh: it may have changed (midnight, another tab)
     paintControls();
+    if (i && i.comingSoon) return toast("Cloud voices are coming very soon. On device is unlimited and works today.");
     if (!text) return toast("Write something to generate first.");
     if (!i || !i.configured) return toast("Cloud voices aren’t available right now.");
-    if (i.tier !== "paid") return toast("Cloud voices come with the Monthly plan.");
+    if (i.tier !== "paid") return toast("Cloud voices come with the Basic plan.");
     if (i.remainingToday <= 0) return toast(`You’ve used today’s ${i.perDay} cloud generations. They come back at ${fmtClock(i.resetsAt)}, and On device is unlimited.`);
     if (text.length > i.monthCharsLeft) return toast(`That would go over this month’s cloud characters (${num(i.monthCharsLeft)} left). They reset on ${fmtDay(i.monthResetsAt)}.`);
     if (text.length > i.maxChars) return toast(`Cloud generations can be up to ${i.maxChars.toLocaleString()} characters.`);
@@ -375,7 +385,7 @@ export function mountCloud(body, host) {
     const voiceName = (i.voices.find((v) => v.id === C.voice) || { name: "Voice" }).name;
     const label = C.pick === "clone" ? "Cloud · Cloned voice" : `Cloud · ${cap(voiceName)}`;
     const ac = new AbortController();
-    const r = { id: `c${Date.now()}${Math.random().toString(36).slice(2, 6)}`, status: "preparing", pct: 0, left: null, seed: Math.random() * 10, voiceLabel: label, cancelled: false, view: null, source: "cloud" };
+    const r = { id: `c${Date.now()}${Math.random().toString(36).slice(2, 6)}`, status: "preparing", pct: 0, left: null, createdAt: Date.now(), seed: Math.random() * 10, voiceLabel: label, cancelled: false, view: null, source: "cloud" };
     r.onCancel = () => { r.cancelled = true; ac.abort(); };
     S.results.unshift(r);
     liveViews.set(r.id, mountResult(results, r, { prepend: true }));
@@ -446,6 +456,7 @@ export function mountCloud(body, host) {
       r.status = "done";
       outcome = "done";
       refresh(r);
+      if (ctx.user) saveResult(ctx.user.id, r).catch(() => {});
     } catch (err) {
       drop(r);
       if (r.cancelled || err.cancelled || err.message === "cancelled") toast("Generation cancelled. Your cloud generation was given back.");

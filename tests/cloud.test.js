@@ -9,7 +9,7 @@ const REAL_VOICE = "b347db033a6549378b48d00acb0d06cd";
 Object.assign(process.env, {
   PORT: String(PORT), APP_URL: `http://localhost:${PORT}`, DB_FILE: path.join(os.tmpdir(), `kuku-cloud-${Date.now()}.db`),
   GOOGLE_CLIENT_ID: "x.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "s", ADMIN_EMAILS: "owner@example.com", CONTACT_EMAIL: "hello@kukulabs.test",
-  OPENROUTER_API_KEY: KEY,
+  OPENROUTER_API_KEY: KEY, CLOUD_LAUNCHED: "on",
 });
 
 // ---- the fake provider: records every request, answers as told
@@ -71,7 +71,7 @@ const reset = () => { upstream.calls.length = 0; upstream.mode = "ok"; upstream.
   await test("status shows the allowance and voices, and never the key, the model or the real voice ids", async () => {
     const raw = await (await get("/api/cloud", paid)).text(), j = JSON.parse(raw).cloud;
     assert.deepStrictEqual([j.tier, j.perDay, j.remainingToday, j.maxChars, j.monthCharLimit, j.monthCharsLeft, j.configured, j.voices.length], ["paid", 2, 2, 5000, 300000, 300000, true, 1]);
-    assert.ok(!raw.includes(KEY) && !raw.includes("sk-or") && !raw.includes("fish-audio") && !raw.includes(REAL_VOICE), "nothing secret in the status");
+    assert.ok(!raw.includes(KEY) && !raw.includes("sk-or") && !raw.includes("fish-audio") && !raw.includes(REAL_VOICE), "nothing secret in the status"); assert.strictEqual(j.comingSoon, false);
     assert.strictEqual(j.voices[0].id, "v0");
     const f = JSON.parse(await (await get("/api/cloud", free)).text()).cloud;
     assert.deepStrictEqual([f.tier, f.perDay, f.remainingToday, f.monthCharLimit], ["free", 0, 0, 0]);
@@ -80,6 +80,19 @@ const reset = () => { upstream.calls.length = 0; upstream.mode = "ok"; upstream.
     const r = await post("/api/cloud/start", free, { chars: 100 }); const j = await r.json();
     assert.strictEqual(r.status, 403); assert.strictEqual(j.code, "plan_required");
     assert.strictEqual((await db.get("SELECT COUNT(*) AS n FROM cloud_jobs WHERE user_id = ?", [await idOf("free@example.com")])).n, 0);
+  });
+  await test("until Cloud is launched it is \"coming very soon\": everything is visible, nothing works, and nothing is counted", async () => {
+    process.env.CLOUD_LAUNCHED = "off";
+    const st = JSON.parse(await (await get("/api/cloud", paid)).text()).cloud;
+    assert.deepStrictEqual([st.comingSoon, st.voices.length, st.cloning, st.perDay], [true, 1, true, 2], "the options are still there to look at");
+    const r = await post("/api/cloud/start", paid, { chars: 100 }), j = await r.json();
+    assert.strictEqual(r.status, 503); assert.strictEqual(j.code, "coming_soon"); assert.ok(/coming very soon/i.test(j.error) && /On device/.test(j.error));
+    const s2 = await post("/api/cloud/speech", paid, { jobId: "x", text: "hello" }); assert.strictEqual(s2.status, 503); assert.strictEqual((await s2.json()).code, "coming_soon");
+    assert.strictEqual((await post("/api/cloud/start", free, { chars: 100 })).status, 503, "the same for everyone");
+    assert.strictEqual(upstream.calls.length, 0, "nothing was ever sent to the provider");
+    assert.strictEqual(JSON.parse(await (await get("/api/cloud", paid)).text()).cloud.usedToday, 0);
+    process.env.CLOUD_LAUNCHED = "on";
+    assert.strictEqual(JSON.parse(await (await get("/api/cloud", paid)).text()).cloud.comingSoon, false, "switching it on launches it");
   });
   await test("with no API key set, Cloud says it isn't available (and On device is unaffected)", async () => {
     const k = process.env.OPENROUTER_API_KEY; process.env.OPENROUTER_API_KEY = "";

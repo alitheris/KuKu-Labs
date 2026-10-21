@@ -28,7 +28,7 @@ function privacy(c) {
             "ul",
             [
               "You sign in with Google. We keep your name, email address and Google account ID, and the date your plan ends.",
-              "<strong>On device</strong>, what you type, the audio you upload and the voices you create are processed on your own device and are not sent to our servers. <strong>Cloud voices are different</strong> and not private: your text (and any voice sample) goes to a cloud voice provider that may use it to train its models. See “Cloud voices” below.",
+              "<strong>On device</strong>, what you type, the audio you upload and the voices you create are processed on your own device and are not sent to our servers. <strong>Cloud voices (coming very soon) are different</strong> and not private: your text (and any voice sample) goes to a cloud voice provider that may use it to train its models. See “Cloud voices” below.",
               "Voices you clone are saved only in your own browser, and the Voice Enhancer cleans up your recordings on your device too: we only count how many times you use it.",
               "We do not sell your information, show advertising, or use your information to train AI models. (The cloud voice provider is a separate company: see “Cloud voices”.)",
               "You can see your information, download it and delete your account yourself on the Account page.",
@@ -74,6 +74,7 @@ function privacy(c) {
             ],
           ],
           ["p", `${c.name} runs the voice model inside your own browser, using your device’s processor and memory, so none of the above is sent to us when you use On device. Cloud voices work differently — see “Cloud voices (not private)” below.`],
+          ["p", "<strong>Your last five generations.</strong> So that a reload does not lose your work, your browser keeps the last five voices you make on a plan (the audio files) in its own storage. They stay on your device and are never sent to us. They are removed when you sign out, delete your account or clear your browser’s site data, and the oldest is deleted when you make a sixth. The free voice is never saved."],
           ["h3", "Information stored on your own device"],
           [
             "ul",
@@ -92,7 +93,7 @@ function privacy(c) {
         id: "cloud",
         title: "Cloud voices (not private)",
         blocks: [
-          ["p", "Cloud voices are an optional way to make speech that comes with the Monthly plan. <strong>Unlike On device, Cloud is not private.</strong> When you press Generate in Cloud mode:"],
+          ["p", "Cloud voices are <strong>coming very soon</strong>. Until they launch nothing is sent to any cloud provider. They will be an optional way to make speech that comes with the Basic plan. <strong>Unlike On device, Cloud will not be private.</strong> When you press Generate in Cloud mode:"],
           [
             "ul",
             [
@@ -149,7 +150,7 @@ function privacy(c) {
           ["Fish Audio", "Makes the speech for Cloud voices (only when you use Cloud)", "The same information. It may store it and use it to train its models. See Fish Audio’s privacy policy."],
           ["Email delivery provider (for example Gmail or Brevo)", "Delivers the update emails", "Your name, your email address and the message we send you."],
                 ["jsDelivr (cdn.jsdelivr.net)", "Delivers the ONNX Runtime library used by the voice engine", "Your IP address and browser details when the Studio loads."],
-                ["Hugging Face (huggingface.co)", "Hosts the voice model files downloaded into your browser", "Your IP address and browser details when the model downloads."],
+                ["Hugging Face (huggingface.co)", "Hosts the voice model, the voice files and the voice samples downloaded into your browser", "Your IP address and browser details when the voice model, a voice file or a voice sample downloads."],
               ],
             },
           ],
@@ -168,6 +169,10 @@ function privacy(c) {
                 ["kuku_session", "Cookie (HTTP-only, secure)", "Keeps you signed in", "Up to 30 days, or until you sign out"],
                 ["kuku_oauth_state", "Cookie (HTTP-only, secure)", "Protects the Google sign-in from forgery", "10 minutes"],
                 ["kuku-voices", "Browser storage (IndexedDB)", "Your cloned voices", "Until you delete them or clear site data"],
+                ["kuku-results (IndexedDB)", "Your last five on-device generations (the audio), so a reload does not lose them", "Until you sign out, delete your account, clear site data, or make a sixth generation (the oldest goes first)."],
+                ["Cache Storage (voice model)", "The voice model for the fast built-in voices, downloaded once from Hugging Face so it does not have to be downloaded again", "Until you clear site data in your browser."],
+                ["kuku_my_voices_v1:<your account> (localStorage)", "The short list of voices you added to your studio from the Voice Library (just their ids)", "Until you remove them, delete your account or clear site data."],
+                ["Cache Storage: kuku-phonon-voices-v1, kuku-voice-samples-v1", "The files of voices you used and the samples you listened to, downloaded once from Hugging Face so they do not have to be downloaded again", "Until you clear site data in your browser."],
                 ["kuku-engine-v1", "Browser storage (Cache)", "Voice model files, so they load faster", "Until you clear site data"],
               ],
             },
@@ -265,6 +270,7 @@ function terms(c) {
         blocks: [
           ["p", `${c.name} is a web studio. Today it offers <strong>Text to Speech</strong> (turning text you write into spoken audio, either On device or in the Cloud), <strong>Voice Cloning</strong> (creating a reusable digital voice from a sample you provide) and the <strong>Voice Enhancer</strong> (cleaning up a recording: removing noise and echo, evening out the volume and setting its loudness). Other tools shown on the site (Thumbnail Generator, Voice Cropping and Script Writer) are marked “Coming soon”, are not yet available, and may change or may never launch.`],
           ["p", "The voice engine and the Voice Enhancer run in your browser. The first time you use them, your browser downloads the model and keeps it for later visits. Generating speech or enhancing audio uses your device’s processor, memory, storage and internet data. You are responsible for any data charges, and speed and quality depend on your device. Cloud voices are different: they are made by a cloud voice provider, not on your device (see “Cloud voices” below)."],
+          ["p", "For your convenience your browser keeps your last five on-device generations in its own storage, so a reload does not lose them. We never receive them and cannot recover them: if you sign out, clear your browser’s data, or make a sixth generation, the oldest is gone, so download anything you want to keep."],
         ],
       },
       {
@@ -287,17 +293,17 @@ function terms(c) {
         id: "plans",
         title: "Plans, payment and access",
         blocks: [
-          ["p", `Using the Studio requires an active plan. The Monthly plan is currently <strong>${esc(c.price)}</strong> for one month and includes On-device text to speech and voice cloning with no limit on the number of generations, subject to the fair-use rule and the per-generation limit below, plus 2 Cloud generations a day and 30 Voice Enhancer runs a month. The price shown on the Pricing page when you buy applies to the month you buy.`],
+          ["p", `Using the Studio requires an active plan. The Basic plan is currently <strong>${esc(c.price)}</strong> for one month, or <strong>${esc(c.priceYearly)}</strong> for twelve months paid in one payment, and includes On-device text to speech and voice cloning with no limit on the number of generations, subject to the fair-use rule and the per-generation limit below, plus 30 Voice Enhancer runs a month and, once Cloud voices launch, 2 Cloud generations a day. The price shown when you buy applies to the period you buy. A Pro plan (US$20 a month or US$200 a year) is coming soon: it cannot be bought yet, and its price and contents may change before it launches.`],
           [
             "ul",
             [
               "<strong>How you pay.</strong> You pay for a plan by card, or another method Stripe offers where you live, on Stripe’s secure checkout page. Stripe processes the payment; this website never sees or stores your payment details. The price is shown before you pay, is charged once, in US dollars, and buys one month. If you would rather pay another way, contact us.",
               "<strong>Free voice.</strong> An account that has never had a plan can make one free voice: a single Text to Speech generation of up to 5,000 characters, once per account. It does not include voice cloning and is not saved, so download it as soon as it is ready. Once you have used it, or if your account has already had a plan, it is not available again. It is offered at our discretion, is not a plan or a trial of one, and we may change or withdraw it at any time.",
               "<strong>Activation.</strong> Your plan switches on automatically as soon as Stripe confirms your payment, which is usually within seconds. If it does not, contact us with the email you paid with and we will activate it by hand. Your plan period starts when it is activated and lasts one calendar month.",
-              "<strong>Renewal.</strong> Plans do not renew automatically, and we never charge you again unless you choose to buy. To continue, buy another month: it is added after your remaining time, or from the day you pay if your plan has already ended.",
+              "<strong>Renewal.</strong> Plans do not renew automatically, and we never charge you again unless you choose to buy. To continue, buy another month (or year): it is added after your remaining time, or from the day you pay if your plan has already ended.",
               "<strong>When a plan ends.</strong> Access to the Studio stops automatically at the end of the period and returns when you buy another month (or we continue it). Voices saved in your browser stay there but cannot be used until your plan is active again.",
               "<strong>Voice Enhancer allowance.</strong> Every signed-in account can enhance 5 recordings a month, each up to 10 minutes long. While a plan is active this becomes 30 a month, each up to 30 minutes long. The allowance is counted per calendar month (UTC), restarts on the 1st and does not carry over. A run that fails or that you stop before it finishes is not counted. Enhancing happens on your device and the result is not stored by us, so download it when it is ready.",
-              "<strong>Cloud generations.</strong> While a plan is active you can make 2 Cloud generations a day, each up to 5,000 characters, and up to 300,000 characters a month in total. Both are counted in UTC: the daily count restarts at midnight UTC, and the monthly total on the 1st; neither carries over. A generation that fails or that you cancel before it finishes is given back. Texts of more than about 3,000 characters can produce an unstable or faulty voice; pressing Generate still uses one of your generations, and generating again uses another. The free plan has no Cloud generations. On device is unlimited.",
+              "<strong>Cloud generations.</strong> Cloud voices are coming very soon and are not available yet. Once they launch, while a plan is active you can make 2 Cloud generations a day, each up to 5,000 characters, and up to 300,000 characters a month in total. Both are counted in UTC: the daily count restarts at midnight UTC, and the monthly total on the 1st; neither carries over. A generation that fails or that you cancel before it finishes is given back. Texts of more than about 3,000 characters can produce an unstable or faulty voice; pressing Generate still uses one of your generations, and generating again uses another. The free plan has no Cloud generations. On device is unlimited.",
               "<strong>Limits.</strong> A single On-device generation can contain up to 10,000 characters with a plan (5,000 for the free voice), and a single Cloud generation up to 5,000 characters. We may adjust limits to keep the Service reliable.",
               "<strong>Fair use.</strong> “No limit” means no cap on the number of generations for ordinary personal and business use. We may limit or end use that is automated, abusive, or places an unreasonable load on the Service.",
               "<strong>Taxes.</strong> Prices may not include taxes or payment-provider fees where these apply. You are responsible for them.",
@@ -342,6 +348,7 @@ function terms(c) {
           [
             "ul",
             [
+              "<strong>Coming very soon.</strong> Cloud voices are not available yet. Everything below describes how they will work when they launch.",
               "<strong>Not private.</strong> In Cloud mode your text, any style instruction and any voice sample are sent through our server to a cloud voice provider (OpenRouter, Inc. and Fish Audio), which may store them and use them to train its models. Do not use Cloud for confidential or sensitive material; use On device for that. Our Privacy Policy explains this in full.",
               "<strong>Availability.</strong> Cloud voices depend on third-party services. They can be slow, busy, limited, change, or be unavailable, and we may adjust or pause them at any time. We do not promise a particular speed, quality or voice, and the same text can sound different each time.",
               "<strong>Your content.</strong> You must have the right to use the text you send, and you must not send anything unlawful. The rules in “Voice cloning and consent” apply equally to voices you clone in the Cloud.",

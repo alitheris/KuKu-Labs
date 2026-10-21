@@ -14,6 +14,8 @@ const LOADERS = {
   studio: () => import("./studio.js"),
   account: () => import("./account.js"),
   buy: () => import("./buy.js"),
+  voices: () => import("./library.js"), // the Voice Library (open to everyone) …
+  voice: () => import("./library.js"), // … and a page for each voice: #/voices/<id>
 };
 const NEEDS_USER = new Set(["studio", "account", "buy"]);
 let current = null;
@@ -43,7 +45,9 @@ async function logout() {
     await api.post("/api/auth/logout");
   } catch (e) {}
   engine.terminate();
+  try { (await import("./phonon.js")).phonon.dispose(); } catch (e) { /* never loaded */ }
   overlay.hide();
+  if (ctx.user) { try { (await import("./saved-results.js")).clearSaved(ctx.user.id).catch(() => {}); } catch (e) { /* no storage */ } } // signing out removes your saved generations from this browser
   ctx.user = null;
   ctx.plan = null;
   ctx.setHint(false);
@@ -105,7 +109,9 @@ function parseHash() {
 async function route() {
   const { path, params } = parseHash();
   if (path === "terms" || path === "privacy" || path === "pricing") return location.replace("/" + path); // real pages now
-  const name = LOADERS[path] ? path : "";
+  let name = LOADERS[path] ? path : "";
+  const vm = /^voices\/([\w-]+)$/.exec(path);
+  if (vm) { name = "voice"; params.set("id", vm[1]); }
 
   if (NEEDS_USER.has(name) && !ctx.loaded) {
     // the Studio and Account need to know who you are: wait for the answer, with a spinner (and no footer) meanwhile
@@ -120,7 +126,9 @@ async function route() {
   if (ctx.user) {
     let next = null;
     try { next = sessionStorage.getItem("kuku_after_login"); sessionStorage.removeItem("kuku_after_login"); } catch (e) { /* private mode */ }
-    if (next === "#/buy" && name !== "buy") return location.replace("#/buy");
+    // sign in, then carry on to what they were doing: buying, or the voice they were looking at
+    const back = /^#\/(buy|voices(\/[\w-]+)?)$/.test(next || "") ? next : null;
+    if (back && location.hash !== back) return location.replace(back);
   }
   if (name === "login" && ctx.user) return location.replace("#/studio");
 

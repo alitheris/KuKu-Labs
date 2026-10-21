@@ -150,25 +150,98 @@ are fine for short clips.
 
 ## Payments (Stripe)
 
-People buy the Monthly plan with **Stripe Checkout** (Stripe's own hosted page: your site never sees a card), and **the plan switches on automatically**.
-How it works: *Buy* (`#/buy`) → `POST /api/stripe/checkout` creates a Checkout Session (the price, $10 for one month, is set on the server) → the customer pays on
-Stripe → **Stripe sends a signed message to `/api/stripe/webhook`** → the server verifies the signature and, in one all-or-nothing database step, records the payment,
-adds one month to the plan (to the end of the current plan, or from today if it had ended) and writes the audit line. A payment can only ever switch a plan on **once**
-(the Checkout Session id is the primary key of the `payments` table), however many times Stripe repeats the message. A full refund in Stripe takes that month
-back off; partial refunds and disputes are left for you to decide in the Dashboard. The page the customer returns to also asks Stripe "did it go through?" if the
-message is slow, using the same once-only activation. Admin activation by hand still works.
+**What is on sale:** the **Basic** plan, **$10 for one month** or **$100 for twelve months** (one payment each, no automatic renewal). **Pro** ($20 a month / $200 a year) is
+shown as "Coming soon" and **cannot be bought**: the server only accepts the plan names in `PLANS` (`server/utils/config.js`), so a made-up or Pro plan name is refused.
+Prices live in that one place on the server (and in the wording on the pricing page / Terms); the browser can only name a plan, never a price or a length.
 
-**Set-up (test mode first, then live).** In Netlify → Site configuration → Environment variables (tick *Contains secret values*): `STRIPE_SECRET_KEY` (a restricted key, `rk_...`, with
-*Checkout Sessions: Write*) and `STRIPE_WEBHOOK_SECRET` (`whsec_...`). In the Stripe Dashboard (Developers → Webhooks → Add endpoint): URL
-`https://kukulabs.online/api/stripe/webhook`, events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`.
-Payments switch on only when **both** values are set (`/api/setup-check` shows `paymentsEnabled` and the mode, never the values). Test with card `4242 4242 4242 4242`.
-**Test mode and live mode are separate:** to go live, repeat it with your *live* key and a *live* webhook endpoint and replace the two values. Never put keys in code or in GitHub.
-Tests: `tests/stripe.test.js` (signatures, once-only activation, refunds, the Netlify raw-body path).
+**How it works.** *Buy* (`#/buy?plan=monthly|yearly`) → `POST /api/stripe/checkout` creates a Stripe Checkout Session → the customer pays on Stripe's own page (your site never sees a card)
+→ **Stripe sends a signed message to `/api/stripe/webhook`** → the server verifies the signature and, in one all-or-nothing database step, records the payment, adds the months to the plan
+(to the end of the current plan, or from today if it had ended) and writes the audit line. A payment can only ever switch a plan on **once**. The page the customer returns to also asks Stripe
+"did it go through?" if the message is slow (same once-only activation). A **full** refund in Stripe takes those months back off; partial refunds and disputes are left for you.
+
+**Real-money safety.** The months come from the server's plan list, never from numbers in the message, and the amount actually paid (before tax) must equal the plan's price in the right currency.
+If it doesn't (for example a Price in Stripe pointed at the wrong plan) **nothing is switched on by itself**: the payment is recorded as *Needs review*, the server log says `PAYMENT NEEDS REVIEW`,
+and it is flagged at the top of **Admin → Payments**. Check it in Stripe, then activate the plan by hand in the admin page, or refund it. Nobody can buy more than two years of plan time at once.
+
+**Admin → Payments** lists the latest 100 payments, with **TEST** money and **LIVE** money counted separately. `/api/setup-check` shows `paymentsEnabled`, `stripeMode` ("test"/"live") and warns about
+a live key with a non-https `APP_URL` (never the keys themselves).
+
+### Set-up in test mode
+In Netlify → Site configuration → Environment variables (tick *Contains secret values*): `STRIPE_SECRET_KEY` (a restricted key, `rk_test_...`, permission *Checkout Sessions: Write*) and `STRIPE_WEBHOOK_SECRET`
+(`whsec_...`). In the Stripe Dashboard (test mode) → Developers → Webhooks → Add endpoint: URL `https://kukulabs.online/api/stripe/webhook`, events `checkout.session.completed`,
+`checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`. Payments switch on only when **both** values are set. Test card: `4242 4242 4242 4242`.
+
+### Going live with REAL payments: checklist
+Test mode and live mode are completely separate worlds in Stripe, so every step is repeated in **live** mode.
+1. **Activate your Stripe account** (Dashboard → "Activate your account": business details and the bank account for payouts). Live payments can't be taken until Stripe has approved it.
+2. Switch the Dashboard to **Live mode** and create a **live restricted key** (Developers → API keys → Create restricted key, *Checkout Sessions: Write*). Copy it (`rk_live_...`).
+3. In live mode add the **live webhook endpoint** (same URL, same four events) and copy its signing secret (a different `whsec_...`). **Delete or disable the TEST-mode endpoint** (on the live site it would only fail signature checks).
+4. In Netlify **replace** `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` with the live values and redeploy. Leave `STRIPE_PRICE_ID` / `STRIPE_PRICE_ID_YEARLY` empty (the built-in prices work in both modes). If you do
+   use Price IDs, create them again in live mode ($10 one-time, $100 one-time): the server checks the amount, so a wrong one is caught as *Needs review* instead of selling the wrong plan.
+5. Open `/api/setup-check`: it must show `"stripeMode": "live"` and no problems. `APP_URL` must be `https://...`.
+6. **Do one real purchase yourself** with your own card ($10), then check: the plan switched on, Admin → Payments shows it under LIVE, Stripe emailed a receipt. Then **refund it** in the Stripe Dashboard and check the month came back off.
+7. **Tidy the test data:** test purchases switched plans on for your test accounts. In Admin → People, end the plans of any test accounts. Test payments stay in the list, tagged TEST.
+8. Worth setting in Stripe: Settings → Public details (business name, support email) and Branding (logo, colours: shown on the checkout page), Customer emails → *Successful payments* (receipts), and the statement descriptor.
+9. **Tax:** none is collected. If you must charge VAT or sales tax somewhere, switch on Stripe Tax (it needs your tax registrations): the price check is made before tax, so it keeps working.
+10. **Disputes (chargebacks):** Stripe emails you and the server log shows `A PAYMENT WAS DISPUTED`; the plan is not changed automatically. Respond in the Stripe Dashboard.
+
+Tests: `tests/stripe.test.js` (signatures, once-only activation, yearly, review, refunds, the Netlify raw-body path).
+
+## Voices: the Voice Library (102 Phonon voices) + the classic engine (Pocket TTS)
+
+**What speaks what**
+| Voice | Engine | Where it runs |
+|---|---|---|
+| **Library voices** (all 102 Phonon voices), the "My voices" in the studio | **Phonon 31M** (`phonon-tts`), WebAssembly in a worker | the visitor's browser: fast |
+| **Cloned voices** (any language they were cloned in) | the **classic engine** (Pocket TTS, as before) | the visitor's browser |
+| **Classic voices** (Italian and the older built-in voices; also the automatic fallback when Phonon can't run in a browser) | the classic engine | the visitor's browser |
+
+Nothing here goes to a server of yours: no Colab, no Cloudflare, no API key, no paid service. (This project has never had such a backend: the classic engine has always run inside the visitor's browser, served by `/api/engine/worker.js`.)
+
+**The Voice Library** (`#/voices`, open to everyone) lists all 102 voices (90 Gradium catalogue voices in 7 locales plus 12 English character voices) with search (by name or what a voice is like; accents are ignored; "British", "Mexican"… work), language filters and female/male filters. **Every voice has its own page** (`#/voices/<id>`) with its description, a sample to hear, **Add to my studio**, **Use in Text to Speech** and similar voices. Adding needs an account (and brings you back to the voice after signing in). The studio starts with 8 voices (Zoey, Harper, Easton, Micah, Freya, Maeve, Toby, Hugh); the list lives in the browser, per account, like cloned voices (`public/assets/js/my-voices.js`).
+
+**The Text to Speech screen:** the text, then a **dock** (the chosen voice + Generate) that stays pinned under the top bar while you scroll, then **your audio** right under it, then the voices: **My cloned voices** first, **My voices** below (each with a ▶ Sample and a Details link). No drawers. Pressing a voice selects it; ✕ removes it from your studio (never from the library); "Add voices" leads to the library.
+
+**Where the voices come from.** `scripts/data/phonon-voices.jsonl` is a verbatim copy of Gradium's `gradium/phonon-voices` list (Apache-2.0). `npm run build:voices` turns it into `public/assets/vendor/phonon-voices-<rev>/voices.json` and **refuses to build unless every sample path matches** `tests/data/phonon-voices-samples.txt`, an independent copy of the sample list as the repository's own page shows it. Every address (a voice's file, its sample) is pinned to ONE commit (`CATALOG_REV` in `voice-catalog.js`). To update: replace the .jsonl and the sample list, set the new commit, run the script, run `npm test`.
+
+**Samples** are the official Ogg Opus clips (made by Gradium with Phonon 31M), fetched from Hugging Face the first time you press ▶ and then kept in the browser. One plays at a time. A browser that can't play Ogg Opus (older Safari) gets a short sample made on the device with the voice itself instead (it loads the speech model once). **Voice files** (a small `.safetensors` each) are fetched only for voices you actually use, and kept too.
+
+**How the engine is chosen** (`public/assets/js/voices.js`, pure functions, tested in `tests/voices.test.js`): a cloned voice is always the classic engine; a library voice carries `engine: "phonon"`, a classic voice `engine: "pocket"`. Display names are never used to route. The text language the speech model is told follows the **voice** ("en", "fr", "de", "es", "pt"); switching between voices of different languages swaps the model's language (one model in memory at a time; the files are cached, so it is quick).
+
+**Loaded only when needed.** Opening the Studio or the library loads *no* voice model. The fast engine loads the first time you press Generate (real downloaded bytes are shown, never an invented percentage) and is then reused; the classic engine loads only when a cloned voice (or the Clone tool, or a classic voice) needs it. Memory is freed on sign-out, when a free voice is finished and when a plan ends.
+
+**What is downloaded, and from where**
+- the runtime (`phonon-tts` 0.4.0, 8.4 MB, single-threaded builds): from **your own site**, `/assets/vendor/phonon-0.4.0/` (cached for a year: the folder name carries the version);
+- the voice list: **from your own site** (31 KB), so browsing the library needs no outside request;
+- the voice model **Phonon 31M** (English-first, **Apache 2.0**, public) from Hugging Face, **once**, kept in Cache Storage;
+- a voice's file and sample from `huggingface.co/gradium/phonon-voices` (pinned commit), when used.
+The security policy and Netlify headers needed **no change** (WebAssembly, same-site workers, the Hugging Face hosts, and `blob:` audio were already allowed).
+
+**Settings** (`OPTIONS` at the top of `public/assets/js/phonon.js`): `quant "q8"`, `device "cpu"`, `threads 1`.
+- *Threads:* more than one thread needs "cross-origin isolation" headers (COOP/COEP) on the **whole site**. This site deliberately does not send them (an earlier attempt with another runtime stopped the voice model loading for everyone), so Phonon runs on one thread: still fast (the maker reports about 26× real time on one laptop core and 2.3× on a Raspberry Pi 5 core). `tests/engine-safety.test.js` and `tests/phonon.test.js` fail if those headers ever appear.
+- *WebGPU:* change `device` to `"auto"` to let capable desktops use the graphics card. It is **opt-in** because it is not faster on every device; compare on your own devices before shipping it.
+- *Browsers:* the runtime needs WebAssembly SIMD (all current Chrome, Edge, Firefox and Safari/iOS). Without it, or if the model can't be fetched, the voices card says so and offers **"Use classic voices instead"**, so nothing is ever left without a voice.
+
+**Languages: please check this yourself.** The browser runs Phonon 31M, which is English-first. Gradium's catalog lists French, German, Spanish and Portuguese voices with samples "on Phonon S (31M)", and the library plays those samples, but how well *your own text* comes out in those languages with the on-device model is not something that could be verified here. The library says "listen to the sample first" on those voices. Test a few before promoting them.
+
+**The sliders.** *Speed* is applied to the audio afterwards. *Calmness* sets Phonon's sampling temperature: 0.3 (the documented default) at the slider's default position, between 0.1 and 0.55 at the ends.
+
+**Upgrading Phonon:** `npm install --save-dev --save-exact phonon-tts@X.Y.Z`, then `npm run vendor:phonon` (it only ever replaces old versions of the runtime, never the voice catalog), then change `PHONON_VERSION` in `public/assets/js/phonon.js`, then `npm test`. Only Phonon **31M** can be loaded in a browser; the 40M models are gated and licensed **CC BY-NC 4.0 (non-commercial)**: do not use them on a paid site.
+
+**Manual test checklist** (needs internet, because the voice model comes from Hugging Face; use a paid or free account)
+1. Open the Voice Library (Studio sidebar → Voice Library, or `#/voices`): 102 voices; press ▶ on a few (the first plays after a short download); open a voice's page.
+2. Add two voices; open Text to Speech: they are in **My voices**. No loading screen appeared.
+3. Pick a voice, press Generate. The first time you see "Downloading the voice model, once… N of M MB"; then audio appears right under the text, playable and downloadable (a 24 kHz WAV). Generate again: it starts at once.
+4. Generate with a French (or German, Spanish, Portuguese) voice and **listen**: decide whether you are happy with other languages.
+5. Clone a voice (Voice Cloning). It appears under **My cloned voices, above My voices**. Select it and press Generate: now the classic engine's usual loading screen appears, then the speech.
+6. Scroll down through the voices: Generate stays pinned and clickable.
+7. Turn the network off after step 3: the fast voices still work (the model and the used voice files are cached). Turn it off before ever loading it: you get a clear message with *Try again* / *Use classic voices instead*.
+8. Generate six times: only the last five remain (saved in the browser); reload: they are still there.
 
 ## Text to Speech: On device and Cloud
 
-**On device** runs the voice model in the visitor's own browser: private, unlimited, up to **10,000 characters** per generation with the Monthly plan (5,000 for the free voice). **Cloud** is made by OpenRouter → Fish Audio: faster, with voice cloning and style control, but **not private** (the text and any
-voice sample go to those companies, which may train on them; the Privacy Policy and Terms say so). Cloud comes with the Monthly plan:
+**On device** runs the voice model in the visitor's own browser: private, unlimited, up to **10,000 characters** per generation with the Basic plan (5,000 for the free voice). **Cloud** is made by OpenRouter → Fish Audio: faster, with voice cloning and style control, but **not private** (the text and any
+voice sample go to those companies, which may train on them; the Privacy Policy and Terms say so). Cloud comes with the Basic plan:
 **2 generations a day, up to 5,000 characters each, 300,000 characters a month** (`CLOUD_LIMITS` in `server/utils/config.js`; the day and month are UTC).
 A failed or cancelled generation is given back.
 

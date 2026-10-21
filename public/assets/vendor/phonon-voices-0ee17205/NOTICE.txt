@@ -1,0 +1,5 @@
+Phonon voice catalog — 102 voices (90 catalogue voices in 7 locales + 12 English character voices).
+Source: https://huggingface.co/gradium/phonon-voices @ 0ee17205f254b5abc43b266c8a0f215565c352f7 (voices.jsonl), by Gradium, licence Apache-2.0.
+This file lists the voices (name, language, locale, gender, age, description, and the path of each voice's sample).
+The voice files (.safetensors) and the samples (.ogg) are NOT copied here: the browser fetches them from Hugging Face, pinned to that commit.
+Regenerate with: npm run build:voices

@@ -1,0 +1,6 @@
+phonon-tts 0.4.0 — browser runtime, copied unchanged from the npm package (https://www.npmjs.com/package/phonon-tts).
+Code licence: MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE here). Source: https://github.com/gradium-ai/xn-ptts
+
+Only the single-threaded WebAssembly builds are included (the multi-threaded builds need cross-origin isolation, which this site does not use).
+The voice model is NOT part of this folder: the browser downloads Phonon 31M (English, Apache 2.0) from Hugging Face on first use and keeps it in its cache.
+Regenerate with: npm run vendor:phonon

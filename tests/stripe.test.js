@@ -11,7 +11,7 @@ const PORT = 4319;
 const KEY = ["sk", "test", "THISISAFAKEKEYFORTESTSONLY0123456789"].join("_"); // built at run time so secret scanners never see a key-shaped string in the file
 const WHSEC = ["whsec", "thisisafakewebhooksecretfortests0123456789"].join("_");
 const DB_FILE = path.join(os.tmpdir(), `kuku-stripe-${Date.now()}.db`);
-Object.assign(process.env, { PORT: String(PORT), APP_URL: `http://localhost:${PORT}`, DB_FILE, GOOGLE_CLIENT_ID: "x.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "s", CONTACT_EMAIL: "hello@kukulabs.test" });
+Object.assign(process.env, { PORT: String(PORT), APP_URL: `http://localhost:${PORT}`, DB_FILE, GOOGLE_CLIENT_ID: "x.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "s", CONTACT_EMAIL: "hello@kukulabs.test", ADMIN_EMAILS: "owner@example.com" });
 const realFetch = global.fetch; let profile = null;
 const stripeCalls = []; const sessionsById = new Map(); let seq = 0; let stripeMode = "ok";
 global.fetch = async (url, o = {}) => {
@@ -52,7 +52,7 @@ const DAY = 864e5, near = (a, b, ms = 5000) => Math.abs(a - b) <= ms;
 
 // ---- Stripe's messages: built and signed exactly as Stripe does
 const evt = (type, object, extra = {}) => ({ id: `evt_${++seq}`, object: "event", type, api_version: "2026-09-30.endive", created: Math.floor(Date.now() / 1000), livemode: false, data: { object }, ...extra });
-const session = (o = {}) => { const k = ++seq; return { id: o.id || `cs_test_paid${k}AbCdEfGhIj`, object: "checkout.session", mode: "payment", status: "complete", payment_status: "paid", client_reference_id: o.user, customer_email: o.email, customer_details: { email: o.email }, amount_total: 1000, currency: "usd", payment_intent: o.pi || `pi_test_${k}`, livemode: false, metadata: { app: "kuku-labs", user_id: o.user, plan: "monthly", months: "1", ...(o.metadata || {}) }, ...(o.extra || {}) }; };
+const session = (o = {}) => { const k = ++seq; return { id: o.id || `cs_test_paid${k}AbCdEfGhIj`, object: "checkout.session", mode: "payment", status: "complete", payment_status: "paid", client_reference_id: o.user, customer_email: o.email, customer_details: { email: o.email }, amount_total: 1000, amount_subtotal: 1000, currency: "usd", payment_intent: o.pi || `pi_test_${k}`, livemode: false, metadata: { app: "kuku-labs", user_id: o.user, plan: "monthly", months: "1", ...(o.metadata || {}) }, ...(o.extra || {}) }; };
 const signedHeader = (payload, secret = WHSEC, t = Math.floor(Date.now() / 1000)) => `t=${t},v1=${crypto.createHmac("sha256", secret).update(`${t}.${payload}`).digest("hex")}`;
 const hook = (payloadObj, { secret = WHSEC, t, raw, header } = {}) => { const payload = raw || JSON.stringify(payloadObj); return fetch(B + "/api/stripe/webhook", { method: "POST", headers: { "content-type": "application/json", ...(header === null ? {} : { "stripe-signature": header || signedHeader(payload, secret, t) }) }, body: payload }); };
 async function test(name, fn) { try { await fn(); passed++; out(`  ✓ ${name}`); } catch (e) { process.exitCode = 1; out(`  ✗ ${name}\n    ${e.message}`); } n++; }
@@ -102,9 +102,36 @@ async function test(name, fn) { try { await fn(); passed++; out(`  ✓ ${name}`)
     assert.deepStrictEqual([stripeCalls[0].form["line_items[0][price]"], stripeCalls[0].form["line_items[0][price_data][unit_amount]"]], ["price_1Abc", undefined]);
     delete process.env.STRIPE_PRICE_ID;
   });
-  await test("someone with more than a year of plan left isn't sold another month by accident", async () => {
-    await setPlan("paying@example.com", addMonths(Date.now(), 13)); stripeCalls.length = 0;
-    const r = await post("/api/stripe/checkout", paying); assert.strictEqual(r.status, 409); assert.strictEqual(stripeCalls.length, 0);
+  await test("the yearly plan: $100, twelve months, tagged as yearly — and the price still comes only from the server", async () => {
+    stripeCalls.length = 0;
+    const r = await post("/api/stripe/checkout", free, { plan: "yearly", amount: 1, months: 1 }), j = await r.json();
+    assert.strictEqual(r.status, 200); assert.ok(/^https:\/\/checkout\.stripe\.com\//.test(j.url));
+    const f = stripeCalls[0].form;
+    assert.deepStrictEqual([f["line_items[0][price_data][unit_amount]"], f["line_items[0][price_data][currency]"], f["metadata[plan]"], f["metadata[months]"], f.mode], ["10000", "usd", "yearly", "12", "payment"]);
+    assert.ok(/12 months/.test(f["line_items[0][price_data][product_data][name]"]) && /^kuku-yearly-plan-[a-z]{8}$/.test(f.integration_identifier));
+    assert.strictEqual(f["payment_intent_data[description]"], f["line_items[0][price_data][product_data][name]"]);
+  });
+  await test("only plans that are on sale can be bought: Pro (coming soon), made-up names and tricks are refused before Stripe is contacted", async () => {
+    stripeCalls.length = 0;
+    for (const plan of ["pro", "pro_yearly", "yearly ", "YEARLY", "__proto__", "constructor", "toString", "", "monthly,yearly", 12]) {
+      const r = await post("/api/stripe/checkout", free, { plan }); const code = (await r.json()).code;
+      if (plan === "") assert.strictEqual(r.status, 200, "an empty choice means the default (monthly)");
+      else assert.deepStrictEqual([r.status, code], [400, "bad_plan"], String(plan));
+    }
+    assert.strictEqual(stripeCalls.length, 1, "only the harmless default reached Stripe");
+  });
+  await test("each plan can use its own Price from Stripe (STRIPE_PRICE_ID / STRIPE_PRICE_ID_YEARLY)", async () => {
+    process.env.STRIPE_PRICE_ID_YEARLY = "price_1Year"; stripeCalls.length = 0;
+    await post("/api/stripe/checkout", free, { plan: "yearly" }); await post("/api/stripe/checkout", free, { plan: "monthly" });
+    assert.deepStrictEqual([stripeCalls[0].form["line_items[0][price]"], stripeCalls[1].form["line_items[0][price]"], stripeCalls[1].form["line_items[0][price_data][unit_amount]"]], ["price_1Year", undefined, "1000"], "yearly uses its Price; monthly is unaffected");
+    delete process.env.STRIPE_PRICE_ID_YEARLY;
+  });
+  await test("nobody is sold more than two years of plan: a purchase that would go past it is refused, one that fits is fine", async () => {
+    stripeCalls.length = 0;
+    await setPlan("paying@example.com", addMonths(Date.now(), 24)); assert.strictEqual((await post("/api/stripe/checkout", paying)).status, 409, "24 months ahead + 1 month is too much");
+    await setPlan("paying@example.com", addMonths(Date.now(), 13)); assert.strictEqual((await post("/api/stripe/checkout", paying)).status, 200, "13 months ahead + 1 month is fine");
+    assert.strictEqual((await post("/api/stripe/checkout", paying, { plan: "yearly" })).status, 409, "13 months ahead + 12 months is too much");
+    await setPlan("paying@example.com", addMonths(Date.now(), 11)); assert.strictEqual((await post("/api/stripe/checkout", paying, { plan: "yearly" })).status, 200, "11 + 12 fits");
     await setPlan("paying@example.com", 0);
   });
   await test("when Stripe has a problem the person gets a friendly message — never Stripe's words, never the key — and the log is clean too", async () => {
@@ -196,6 +223,47 @@ async function test(name, fn) { try { await fn(); passed++; out(`  ✓ ${name}`)
     const both = (await userOf("stranger@example.com")).plan_expires_at; assert.ok(near(both, addMonths(Date.now(), 2), 8000));
     await hook(evt("charge.refunded", { id: "ch_2", object: "charge", payment_intent: "pi_two_a", refunded: true, amount_refunded: 1000, amount: 1000 }));
     assert.strictEqual((await userOf("stranger@example.com")).plan_expires_at, addMonths(both, -1)); assert.ok((await userOf("stranger@example.com")).plan_expires_at > Date.now());
+  });
+  await test("a paid yearly checkout adds twelve months; a full refund of it takes exactly those twelve back", async () => {
+    await setPlan("stranger@example.com", 0);
+    const s = session({ user: idStranger, email: "stranger@example.com", pi: "pi_year_1", metadata: { plan: "yearly", months: "12" }, extra: { amount_total: 10000, amount_subtotal: 10000 } });
+    assert.strictEqual((await hook(evt("checkout.session.completed", s))).status, 200);
+    const u = await userOf("stranger@example.com"); assert.ok(near(u.plan_expires_at, addMonths(Date.now(), 12), 8000), "a year from today");
+    const p = await db.get("SELECT amount, months FROM payments WHERE session_id = ?", [s.id]); assert.deepStrictEqual([p.amount, p.months], [10000, 12]);
+    await hook(evt("checkout.session.completed", s)); assert.strictEqual((await userOf("stranger@example.com")).plan_expires_at, u.plan_expires_at, "still once");
+    await hook(evt("charge.refunded", { id: "ch_y", object: "charge", payment_intent: "pi_year_1", refunded: true, amount_refunded: 10000, amount: 10000 }));
+    const after = (await userOf("stranger@example.com")).plan_expires_at; assert.strictEqual(after, addMonths(u.plan_expires_at, -12)); assert.ok(after <= Date.now() + 5000, "the year is gone");
+  });
+  await test("REAL-MONEY SAFETY: a payment that doesn't match the plan's price switches nothing on by itself — it is recorded for review", async () => {
+    await setPlan("stranger@example.com", 0);
+    const wrongAmount = session({ user: idStranger, email: "stranger@example.com", pi: "pi_wrong_1", metadata: { plan: "yearly", months: "12" } });  // a yearly checkout that only charged $10 (e.g. a Price in Stripe pointing at the wrong plan)
+    const unknownPlan = session({ user: idStranger, pi: "pi_wrong_2", metadata: { plan: "pro", months: "12" } });
+    const wrongCurrency = session({ user: idStranger, pi: "pi_wrong_3", extra: { currency: "pkr" } });
+    errors.length = 0;
+    for (const s of [wrongAmount, unknownPlan, wrongCurrency]) assert.strictEqual((await hook(evt("checkout.session.completed", s))).status, 200, "Stripe is told it was received (no endless retries)");
+    assert.strictEqual((await userOf("stranger@example.com")).plan_expires_at || 0, 0, "nothing was switched on");
+    assert.deepStrictEqual((await db.all("SELECT status FROM payments WHERE payment_intent IN ('pi_wrong_1','pi_wrong_2','pi_wrong_3') ORDER BY payment_intent")).map((r) => r.status), ["review", "review", "review"]);
+    assert.ok(errors.join("\n").includes("PAYMENT NEEDS REVIEW"), "and it says so, loudly, in the server log");
+    await hook(evt("checkout.session.completed", wrongAmount)); assert.strictEqual((await db.get("SELECT COUNT(*) AS n FROM payments WHERE session_id = ?", [wrongAmount.id])).n, 1, "a repeat doesn't duplicate it");
+  });
+  await test("tax doesn't get in the way (the price is checked before tax), and the length comes from the plan — never from the message", async () => {
+    await setPlan("stranger@example.com", 0);
+    const taxed = session({ user: idStranger, email: "stranger@example.com", pi: "pi_tax_1", extra: { amount_total: 1190, amount_subtotal: 1000 } });
+    await hook(evt("checkout.session.completed", taxed)); assert.ok(near((await userOf("stranger@example.com")).plan_expires_at, addMonths(Date.now(), 1), 8000), "a taxed monthly payment still gives one month");
+    await setPlan("stranger@example.com", 0);
+    const greedy = session({ user: idStranger, pi: "pi_greedy_1", metadata: { plan: "monthly", months: "12" } }); // the message claims 12 months for a $10 plan
+    await hook(evt("checkout.session.completed", greedy)); assert.ok(near((await userOf("stranger@example.com")).plan_expires_at, addMonths(Date.now(), 1), 8000), "still one month");
+  });
+  await test("the owner's Payments list: admin only, test and live money kept apart, anything needing review counted", async () => {
+    const owner = await signIn("owner@example.com");
+    assert.strictEqual((await get("/api/admin/payments", paying)).status, 403, "an ordinary account can't see it");
+    assert.strictEqual((await fetch(B + "/api/admin/payments")).status, 401);
+    const r = await get("/api/admin/payments", owner), raw = await r.text(), j = JSON.parse(raw);
+    assert.strictEqual(r.status, 200); assert.ok(j.payments.length > 5 && j.totals.test.paid.n > 3, "test payments are counted as test");
+    assert.deepStrictEqual([j.mode, j.enabled], ["test", true]);
+    assert.ok(j.needsReview >= 0 && j.payments.every((p) => p.id.length <= 10 && "status" in p && "live" in p && p.live === false));
+    assert.ok(!raw.includes(KEY) && !raw.includes(WHSEC) && !/pi_|cs_test_paid/.test(raw), "no secrets and no full payment references");
+    const rev = j.payments.filter((p) => p.status === "review").length; assert.ok(rev >= 3, "the review payments are listed");
   });
   await test("disputes and unrelated events are acknowledged and change nothing", async () => {
     const before = (await db.get("SELECT COUNT(*) AS n FROM activations")).n;

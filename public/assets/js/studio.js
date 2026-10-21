@@ -7,6 +7,7 @@ import { overlay } from "./overlay.js";
 import { api, esc, toast } from "./api.js";
 import { S, TOOLS, resetForUser, saveMode } from "./state.js";
 import { listVoices } from "./voice-store.js";
+import { phonon } from "./phonon.js";
 import { mountTts, mountTrialUsed } from "./tts.js";
 import { mountClone } from "./clone.js";
 import { mountCloud, compareHtml } from "./cloud.js";
@@ -53,9 +54,11 @@ export function mount(view) {
 
   // ------------------------------------------------------------------ chrome
   function paintSide() {
-    const items = TOOLS.map(
-      (t) => `<button class="tool ${S.tool === t.id ? "on" : ""}" data-tool="${t.id}"><span class="ico"></span>${t.label}${t.live ? "" : `<span class="soon">Soon</span>`}</button>`
-    ).join("");
+    const items = TOOLS.map((t) => {
+      const b = `<button class="tool ${S.tool === t.id ? "on" : ""}" data-tool="${t.id}"><span class="ico"></span>${t.label}${t.live ? "" : `<span class="soon">Soon</span>`}</button>`;
+      // the Voice Library is its own page (a link, not a tool inside the Studio): it sits right after Text to Speech's neighbours
+      return t.id === "clone" ? b + `<a class="tool" href="#/voices"><span class="ico"></span>Voice Library</a>` : b;
+    }).join("");
     const admin = ctx.user.isAdmin ? `<div class="side-sep"></div><button class="tool ${S.tool === "admin" ? "on" : ""}" data-tool="admin"><span class="ico"></span>Admin</button>` : "";
     $("#sideList").innerHTML = items + admin;
   }
@@ -83,10 +86,10 @@ export function mount(view) {
     const lead = ended ? "Your month has ended." : trialState() === "used" ? "You’ve used your free voice." : "Your account is ready.";
     return `<div class="card locked">
       <div style="font-size:24px;font-weight:600;letter-spacing:-.03em">Your plan isn’t active</div>
-      <p>${lead} ${payEnabled() ? (ended ? "Add a month to continue" : "Get the Monthly plan") : `Contact us to ${ended ? "continue" : "activate"} your plan`} — $10 for one month of unlimited on-device text to speech and voice cloning, 2 cloud generations a day and 30 voice enhancements.</p>
+      <p>${lead} ${payEnabled() ? (ended ? "Add a month to continue" : "Get the Basic plan") : `Contact us to ${ended ? "continue" : "activate"} your plan`} — $10 a month, or $100 a year, for unlimited on-device text to speech and voice cloning, 30 voice enhancements a month and Cloud voices (coming very soon).</p>
       ${compareHtml()}
       <div style="margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-        ${payEnabled() ? `<a class="btn-dark" href="#/buy">${ended ? "Add a month — $10" : "Buy the Monthly plan — $10"}</a>` : ""}
+        ${payEnabled() ? `<a class="btn-dark" href="#/buy">${ended ? "Add a month — $10" : "Buy the Basic plan — $10"}</a>` : ""}
         ${href ? `<a class="${payEnabled() ? "btn-ghost" : "btn-dark"}" href="${esc(href)}" target="_blank" rel="noopener">${payEnabled() ? "Questions? Contact us" : "Contact us"}</a>` : ""}
         <button class="btn-ghost" id="recheck">Check again</button>
       </div>
@@ -103,7 +106,7 @@ export function mount(view) {
       <p>Your account includes <b>one free voice</b>: a single Text to Speech generation of up to ${max} characters. It runs on your own device. It isn’t saved, so you’ll download it as soon as it’s ready.</p>
       ${compareHtml()}
       <div style="margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn-dark" id="startTrial">Start my free voice</button></div>
-      <div class="trial-more">Want unlimited voices, voice cloning and Cloud?${payEnabled() ? ` <a href="#/buy">Get the Monthly plan</a> —` : href ? ` <a href="${esc(href)}" target="_blank" rel="noopener">Contact us</a> —` : ""} $10 for one month.</div>
+      <div class="trial-more">Want unlimited voices and voice cloning?${payEnabled() ? ` <a href="#/buy">Get the Basic plan</a> —` : href ? ` <a href="${esc(href)}" target="_blank" rel="noopener">Contact us</a> —` : ""} $10 a month, or $100 a year.</div>
     </div>`;
   }
 
@@ -124,18 +127,28 @@ export function mount(view) {
   }
 
   // -------------------------------------------------------------------- body
+  // The fast built-in voices (Phonon) need no model up front. The classic engine, which speaks cloned voices (and built-in voices in other
+  // languages), is loaded only when something actually needs it: the Clone tool, a cloned voice being generated, or another language.
+  const phononFirst = () => phonon.supported() && !S.phononOff; // library voices carry their own language: the fast engine serves them all
+  const needsPocket = () => S.tool === "clone" || (S.tool === "tts" && !phononFirst());
+  async function loadCloned() {
+    S.cloned = await listVoices(ctx.user.id).catch(() => []);
+    if (tool && tool.refreshVoices) tool.refreshVoices();
+  }
+
   const host = {
     toast,
     ensureActive,
     ensureAccess,
     finishTrial,
     switchLanguage,
+    ensurePocket,
     openTool(id) {
       S.tool = id;
       paintSide();
       paintHead();
       paintBody();
-      if (active() && !engine.ready && (id === "clone" || (id === "tts" && S.ttsMode !== "cloud"))) boot(); // coming from Cloud: load the on-device voice engine now
+      if (active() && !engine.ready && needsPocket() && !(id === "tts" && S.ttsMode === "cloud")) boot(); // the classic engine loads only if this tool needs it
     },
     // Text to Speech has two ways of working: "device" (private, unlimited) and "cloud" (faster, plan only)
     setTtsMode(mode) {
@@ -143,7 +156,7 @@ export function mount(view) {
       S.ttsMode = mode;
       saveMode(mode);
       paintBody();
-      if (mode === "device" && active() && !engine.ready) boot(); // loads the on-device engine behind the loading screen
+      if (mode === "device" && active() && !engine.ready && needsPocket()) boot(); // loads the classic engine only if it is needed
     },
   };
 
@@ -177,7 +190,7 @@ export function mount(view) {
           return;
         }
         if (ts === "started") {
-          if (!engine.ready) return; // the loading screen is up; we'll be called again
+          if (!engine.ready && needsPocket()) return; // the loading screen is up; we'll be called again
           tool = mountTts(body, host, { trial: ctx.trial });
           return;
         }
@@ -200,7 +213,7 @@ export function mount(view) {
       tool = mountCloud(body, host); // Cloud doesn't need the on-device model, so it never waits for it
       return;
     }
-    if (!engine.ready) return; // the loading screen is up; we'll be called again when it finishes
+    if (!engine.ready && needsPocket()) return; // the loading screen is up; we'll be called again when it finishes
     tool = t.id === "tts" ? mountTts(body, host) : mountClone(body, host);
   }
 
@@ -225,7 +238,11 @@ export function mount(view) {
     if (active() && S.tool === "tts" && S.ttsMode === "cloud") return; // Cloud is selected: load the on-device model only if they switch
     booting = true;
     try {
-      S.cloned = await listVoices(ctx.user.id).catch(() => []);
+      await loadCloned();
+      if (!needsPocket()) { // the fast voices need no model up front: just draw the screen if it isn't up yet
+        if (alive && !tool) paintBody();
+        return;
+      }
       const ok = await bootEngine();
       if (alive) paintBody();
       if (!ok && alive) toast("The voice engine didn’t start. Reload the page to try again.");
@@ -234,7 +251,25 @@ export function mount(view) {
     }
   }
 
+  /** The Text to Speech language: English uses the fast voices (nothing to load); another language loads the classic engine for it. */
   async function switchLanguage(lang) {
+    if (lang === S.language) return true;
+    const prev = S.language;
+    S.language = lang;
+    if (phononFirst()) return true;
+    if (await ensurePocket(lang)) return true;
+    S.language = prev;
+    return false;
+  }
+
+  /** Makes sure the classic engine is loaded, in the given language (behind the loading screen). */
+  async function ensurePocket(lang = S.language) {
+    if (!engine.ready && !(await bootEngine())) return false;
+    if (engine.language !== lang) return pocketSwitchLanguage(lang);
+    return true;
+  }
+
+  async function pocketSwitchLanguage(lang) {
     if (lang === engine.language) return true;
     overlay.loading(0);
     try {
@@ -243,7 +278,7 @@ export function mount(view) {
       S.clone.language = engine.language;
       return true;
     } catch (e) {
-      if ((await overlay.error(friendly(e))) === "retry") return switchLanguage(lang);
+      if ((await overlay.error(friendly(e))) === "retry") return pocketSwitchLanguage(lang);
       // A half-finished switch leaves the engine unusable — start fresh.
       engine.terminate();
       await bootEngine();
@@ -285,11 +320,13 @@ export function mount(view) {
     }
     await ctx.refresh();
     engine.terminate();
+    phonon.dispose(); // the free voice is made: free the fast engine's memory too
     if (alive) paintHead();
   }
 
   function lockNow(reason = "plan") {
     engine.terminate();
+    phonon.dispose();
     overlay.hide();
     paintHead();
     paintBody();
@@ -329,6 +366,7 @@ export function mount(view) {
   paintSide();
   paintHead();
   paintBody();
+  loadCloned();
   boot();
 
   return {

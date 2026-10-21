@@ -23,6 +23,10 @@ export function mountAdmin(body) {
         <button class="act" style="width:auto;padding:13px 24px" type="submit">Activate 1 month</button>
       </form>
     </div>
+    <div class="card" id="payCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="lbl" style="font-size:15px">Payments</div><span id="payMode"></span></div>
+      <div id="payBody"><div class="empty">Loading…</div></div>
+    </div>
     <div class="card" id="emCard">
       <div class="lbl" style="font-size:15px">Email everyone</div>
       <div id="emBody"><div class="empty">Loading…</div></div>
@@ -124,10 +128,30 @@ export function mountAdmin(body) {
 
   load();
   loadLog();
+  loadPayments();
   const email = mountEmail($("#emBody"));
   return { destroy: () => { clearTimeout(timer); email.destroy(); } };
 }
 
+
+// ---------------------------------------------------------------------------- payments (Stripe)
+async function loadPayments() {
+  const box = document.querySelector("#payBody");
+  if (!box) return;
+  try {
+    const d = await api.get("/api/admin/payments");
+    const money = (c, cur = "usd") => `${cur && cur.toLowerCase() !== "usd" ? cur.toUpperCase() + " " : "$"}${(c / 100).toFixed(2)}`;
+    const sum = (t) => { const p = t.paid || { n: 0, cents: 0 }, r = t.refunded || { n: 0, cents: 0 }; return `${p.n} paid · ${money(p.cents)}${r.n ? ` · ${r.n} refunded (${money(r.cents)})` : ""}`; };
+    document.querySelector("#payMode").innerHTML = d.enabled
+      ? `<span class="us-pill ${d.mode === "live" ? "" : "off"}">${d.mode === "live" ? "LIVE payments" : d.mode === "test" ? "TEST mode (no real money)" : "Payments on"}</span>`
+      : `<span class="us-pill off">Payments not set up</span>`;
+    const label = { paid: "Paid", refunded: "Refunded", review: "Needs review", orphan: "No account" };
+    box.innerHTML = `
+      ${d.needsReview ? `<div class="pay-banner late" style="margin:12px 0 4px"><div><b>${d.needsReview} payment${d.needsReview === 1 ? "" : "s"} need${d.needsReview === 1 ? "s" : ""} your attention.</b> Someone paid, but nothing was switched on automatically (the amount didn’t match the plan, or the account no longer exists). Check it in Stripe, then activate or refund it.</div></div>` : ""}
+      <div class="adm-p" style="margin:10px 0 4px"><b>Live:</b> ${sum(d.totals.live)}<br><b>Test:</b> ${sum(d.totals.test)}</div>
+      <div class="adm-log">${d.payments.length ? d.payments.map((p) => `<div class="adm-logrow"><span><b>${esc(p.email || "—")}</b> · ${money(p.amount || 0, p.currency)} for ${p.months} month${p.months === 1 ? "" : "s"} ${p.live ? "" : `<span class="us-pill off" style="font-size:11px;padding:1px 7px">TEST</span> `}<span class="us-pill ${p.status === "paid" ? "" : "off"}" style="font-size:11px;padding:1px 7px">${esc(label[p.status] || p.status)}</span></span><span>${esc(fmtDate(p.at))}</span></div>`).join("") : `<div class="empty">No payments yet.</div>`}</div>`;
+  } catch (e) { box.innerHTML = `<div class="empty">Couldn’t load payments.</div>`; }
+}
 
 // ---------------------------------------------------------------------------- email everyone
 // Compose an update, send yourself a test, then send it to everyone who has signed in. Sending runs in

@@ -6,7 +6,7 @@
 const crypto = require("crypto");
 const Stripe = require("stripe");
 const db = require("../db");
-const { stripeSettings, addMonths, baseUrl } = require("./config");
+const { stripeSettings, addMonths, baseUrl, PLANS } = require("./config");
 
 const APP_TAG = "kuku-labs"; // stamped on every session we create, so we never act on someone else's payments in a shared account
 
@@ -22,9 +22,9 @@ function stripeClient() {
 }
 
 /** A label that tags our Checkout sessions in the Stripe Dashboard: a name plus 8 random letters. */
-function newIntegrationId() {
+function newIntegrationId(planKey = "monthly") {
   const letters = Array.from(crypto.randomBytes(8), (b) => "abcdefghijklmnopqrstuvwxyz"[b % 26]).join("");
-  return `kuku-monthly-plan-${letters}`;
+  return `kuku-${planKey}-plan-${letters}`;
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -48,7 +48,13 @@ async function fulfillCheckoutSession(session) {
   if (!session || session.object !== "checkout.session" || session.mode !== "payment") return { status: "ignored" };
   if (!session.metadata || session.metadata.app !== APP_TAG) return { status: "ignored" }; // not one of ours
   if (session.payment_status === "unpaid") return { status: "unpaid" }; // a delayed payment method that hasn't come through yet
-  const months = Math.max(1, Math.min(12, parseInt(session.metadata.months, 10) || 1));
+  // What was bought is decided by OUR plan list, never by numbers inside the message: the length comes from the plan, and the amount
+  // actually paid must match the plan's price. If it doesn't (a Price in Stripe pointed at the wrong plan, a wrong currency...) nothing
+  // is switched on by itself: the payment is recorded as "review" and you decide (the admin page lists it).
+  const plan = Object.prototype.hasOwnProperty.call(PLANS, session.metadata.plan) ? PLANS[session.metadata.plan] : null;
+  const paidCents = session.amount_subtotal != null ? session.amount_subtotal : session.amount_total; // before tax, so Stripe Tax can be switched on later
+  const looksRight = !!plan && paidCents === plan.amountCents && String(session.currency || "").toLowerCase() === plan.currency;
+  const months = plan ? plan.months : 1;
   const userId = session.client_reference_id || session.metadata.user_id || null;
   const email = (session.customer_details && session.customer_details.email) || session.customer_email || null;
 
@@ -57,6 +63,11 @@ async function fulfillCheckoutSession(session) {
     const now = Date.now();
     const user = userId ? await tx.get(`SELECT * FROM users WHERE id = ?`, [userId]) : null;
     const base = [session.id, piOf(session.payment_intent), user ? user.id : null, email, session.amount_total == null ? null : session.amount_total, session.currency || null, months];
+    if (!looksRight) { // paid, but not what the plan costs: keep the record, switch nothing on, and say so loudly
+      await tx.run(`INSERT INTO payments (session_id, payment_intent, user_id, email, amount, currency, months, status, livemode, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'review', ?, ?)`, [...base, session.livemode ? 1 : 0, now]);
+      console.error(`[stripe] PAYMENT NEEDS REVIEW: ${session.id} paid ${paidCents} ${session.currency} for plan "${session.metadata.plan}", which doesn't match what that plan costs. Nothing was switched on. Check it in the Stripe Dashboard and, if it is fine, activate the plan by hand in the admin page.`);
+      return { status: "review" };
+    }
     if (!user) { // paid, but the account is gone: keep the record so you can see it (and refund it) in Stripe
       await tx.run(`INSERT INTO payments (session_id, payment_intent, user_id, email, amount, currency, months, status, livemode, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'orphan', ?, ?)`, [...base, session.livemode ? 1 : 0, now]);
       return { status: "orphan" };

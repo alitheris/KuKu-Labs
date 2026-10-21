@@ -1,4 +1,4 @@
-// server/routes/stripe.js — pay for the Monthly plan with Stripe Checkout; the plan switches on by itself.
+// server/routes/stripe.js — pay for the Basic plan (monthly or yearly) with Stripe Checkout; the plan switches on by itself.
 //
 //   POST /api/stripe/checkout  → creates a Stripe Checkout Session and returns its address (the browser goes there to pay)
 //   POST /api/stripe/webhook   → Stripe tells us the payment succeeded. THIS is what switches the plan on. The signature is
@@ -6,11 +6,11 @@
 //   POST /api/stripe/sync      → the page you land on after paying asks "did it go through?". It only asks Stripe and runs
 //                                the same once-only fulfillment, so a slow or missing webhook never leaves a customer waiting.
 //
-// The price is set HERE, on the server. The browser can't change what it costs.
+// The price and length are set HERE, on the server. The browser can only name a plan ("monthly" or "yearly"); it can't change what it costs.
 const express = require("express");
 const db = require("../db");
 const { requireAuth } = require("../utils/guards");
-const { stripeSettings, planInfo, addMonths, baseUrl, PLAN, MAX_MONTHS_AHEAD } = require("../utils/config");
+const { stripeSettings, planInfo, addMonths, baseUrl, PLANS, MAX_MONTHS_AHEAD } = require("../utils/config");
 const { stripeClient, newIntegrationId, fulfillCheckoutSession, handleChargeRefunded, APP_TAG } = require("../utils/stripe");
 
 const router = express.Router();
@@ -23,14 +23,19 @@ router.post("/checkout", requireAuth, async (req, res) => {
   const s = stripeSettings();
   const client = stripeClient();
   if (!s.enabled || !client) return fail(res, 503, "unavailable", "Online payment isn’t available yet. Please contact us to activate your plan.");
+  const key = String(req.body?.plan || "monthly");
+  if (!Object.prototype.hasOwnProperty.call(PLANS, key)) return fail(res, 400, "bad_plan", "That plan can’t be bought yet."); // e.g. Pro: coming soon
+  const plan = PLANS[key];
   const user = req.user;
-  if ((Number(user.plan_expires_at) || 0) > addMonths(Date.now(), MAX_MONTHS_AHEAD)) {
-    return fail(res, 409, "enough", "You already have more than a year of plan time, so there’s no need to buy more right now.");
+  const end = Number(user.plan_expires_at) || 0;
+  if (addMonths(Math.max(Date.now(), end), plan.months) > addMonths(Date.now(), MAX_MONTHS_AHEAD)) {
+    return fail(res, 409, "enough", "You already have a lot of plan time, so buying this now would take you more than two years ahead. Come back when it’s running lower.");
   }
   const base = baseUrl(req);
-  const item = s.priceId
-    ? { price: s.priceId, quantity: 1 }
-    : { price_data: { currency: PLAN.currency, unit_amount: PLAN.amountCents, product_data: { name: PLAN.name, description: PLAN.description } }, quantity: 1 };
+  const priceId = s.priceIds[plan.key];
+  const item = priceId
+    ? { price: priceId, quantity: 1 }
+    : { price_data: { currency: plan.currency, unit_amount: plan.amountCents, product_data: { name: plan.name, description: plan.description } }, quantity: 1 };
   try {
     const session = await client.checkout.sessions.create({
       mode: "payment",
@@ -39,9 +44,9 @@ router.post("/checkout", requireAuth, async (req, res) => {
       customer_email: user.email,
       success_url: `${base}/#/account?paid=1&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${base}/#/account?canceled=1`,
-      metadata: { app: APP_TAG, user_id: user.id, plan: "monthly", months: String(PLAN.months) },
-      payment_intent_data: { description: PLAN.name, receipt_email: user.email, metadata: { app: APP_TAG, user_id: user.id } },
-      integration_identifier: newIntegrationId(),
+      metadata: { app: APP_TAG, user_id: user.id, plan: plan.key, months: String(plan.months) },
+      payment_intent_data: { description: plan.name, receipt_email: user.email, metadata: { app: APP_TAG, user_id: user.id } },
+      integration_identifier: newIntegrationId(plan.key),
     });
     res.json({ url: session.url });
   } catch (e) {

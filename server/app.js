@@ -130,6 +130,10 @@ app.get("/api/setup-check", (req, res) => {
   if (!googleUtil.configured()) problems.push("GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET aren't both set.");
   if (!contactEmail()) problems.push("CONTACT_EMAIL isn't set (or the site hasn't been redeployed since you added it).");
   if (!process.env.TURSO_DATABASE_URL || !process.env.TURSO_AUTH_TOKEN) problems.push("TURSO_DATABASE_URL / TURSO_AUTH_TOKEN aren't both set — accounts can't be saved online without them.");
+  const pay = stripeSettings();
+  if (pay.hasKey !== pay.hasWebhookSecret) problems.push("Payments: only one of STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET is set. Both are needed, so the Buy button stays hidden until you add the other.");
+  if (pay.hasKey && pay.mode === "unknown") problems.push("STRIPE_SECRET_KEY doesn't look like a Stripe key (it should start with sk_ or rk_).");
+  if (pay.mode === "live" && configured && !/^https:\/\//.test(configured)) problems.push("You're using a LIVE Stripe key, but APP_URL isn't an https:// address. Live payments need https.");
   res.set("Cache-Control", "no-store").json({
     ok: problems.length === 0,
     problems,

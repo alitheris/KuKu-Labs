@@ -1,6 +1,8 @@
 // account.js — "Account": who you are, your plan, and control over your data.
 // Only reachable when signed in (app.js sends everyone else to the login page).
 import { ctx, contactHref, payEnabled } from "./ctx.js";
+import { clearSaved } from "./saved-results.js";
+import { clearMine } from "./my-voices.js";
 import { api, esc, toast, fmtDate } from "./api.js";
 import { engine } from "./engine.js";
 import { overlay } from "./overlay.js";
@@ -22,7 +24,7 @@ function planView(plan, trial) {
       tag: "on",
       label: "Active",
       lines: [
-        `<div class="acct-row"><span>Plan</span><b>Monthly</b></div>`,
+        `<div class="acct-row"><span>Plan</span><b>Basic</b></div>`,
         `<div class="acct-row"><span>Ends on</span><b>${fmtDate(plan.expiresAt)}</b></div>`,
         `<div class="acct-row"><span>Time left</span><b>${d} day${d === 1 ? "" : "s"}</b></div>`,
         `<div class="acct-row"><span>Cloud generations</span><b id="cloudRow">…</b></div>`,
@@ -34,7 +36,7 @@ function planView(plan, trial) {
     return {
       tag: "exp",
       label: "Ended",
-      lines: [`<div class="acct-row"><span>Plan</span><b>Monthly</b></div>`, `<div class="acct-row"><span>Ended on</span><b>${fmtDate(plan.expiresAt)}</b></div>`],
+      lines: [`<div class="acct-row"><span>Plan</span><b>Basic</b></div>`, `<div class="acct-row"><span>Ended on</span><b>${fmtDate(plan.expiresAt)}</b></div>`],
       note: payEnabled() ? "Add a month to unlock the Studio again." : "Contact us to continue your plan and unlock the Studio again.",
     };
   }
@@ -42,7 +44,7 @@ function planView(plan, trial) {
     tag: "off",
     label: "No plan yet",
     lines: [`<div class="acct-row"><span>Plan</span><b>None</b></div>`, freeVoiceRow(trial)],
-    note: `${payEnabled() ? "Get the Monthly plan" : "Contact us to activate the Monthly plan"}: $10 for one month of unlimited on-device text to speech and voice cloning, 2 cloud generations a day and 30 voice enhancements.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
+    note: `${payEnabled() ? "Get the Basic plan" : "Contact us to activate the Basic plan"}: $10 a month, or $100 a year, for unlimited on-device text to speech and voice cloning, 30 voice enhancements a month and Cloud voices (coming very soon).${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
   };
 }
 
@@ -97,7 +99,7 @@ export function mount(view, { params } = {}) {
         <p class="acct-note">${pv.note}</p>
         <div class="acct-btns">
           ${ctx.plan && ctx.plan.active ? `<a class="btn-dark" href="#/studio" style="padding:12px 22px;font-size:15px">Open Studio</a>` : ""}
-          ${payEnabled() ? `<a class="${ctx.plan && ctx.plan.active ? "btn-ghost" : "btn-dark"}" href="#/buy" style="padding:12px 22px;font-size:15px">${ctx.plan && ctx.plan.active ? "Add another month — $10" : ctx.plan && ctx.plan.everActive ? "Add a month — $10" : "Buy the Monthly plan — $10"}</a>` : ""}
+          ${payEnabled() ? `<a class="${ctx.plan && ctx.plan.active ? "btn-ghost" : "btn-dark"}" href="#/buy" style="padding:12px 22px;font-size:15px">${ctx.plan && ctx.plan.active ? "Add another month — $10" : ctx.plan && ctx.plan.everActive ? "Add a month — $10" : "Buy the Basic plan — $10"}</a>` : ""}
           ${href ? `<a class="btn-ghost" href="${esc(href)}" target="_blank" rel="noopener" style="padding:12px 22px;font-size:15px">${payEnabled() ? "Questions? Contact us" : ctx.plan && ctx.plan.active ? "Contact us to continue" : "Contact us"}</a>` : ""}
         </div>
       </div>
@@ -129,8 +131,9 @@ export function mount(view, { params } = {}) {
   function paintUsage(d) {
     const c = d.cloud, dev = d.device, en = d.enhance;
     // Cloud voices
-    const cloudHtml = c.tier !== "paid"
-      ? `<div class="us-sec"><div class="us-h"><span>Cloud voices</span><span class="us-pill off">Monthly plan</span></div><p class="acct-note" style="margin:8px 0 0">Not in your current plan. Cloud is faster, with voice cloning and style control: 2 generations a day, up to 5,000 characters each.</p></div>`
+    const soonHtml = `<div class="us-sec" data-us="cloud"><div class="us-h"><span>Cloud voices</span><span class="us-pill off">Coming very soon</span></div><p class="acct-note" style="margin:8px 0 0">Faster voices with voice cloning and style control. ${c.tier === "paid" ? "Included with your plan" : "Part of the Basic plan"}: 2 generations a day, up to 5,000 characters each. Not switched on yet.</p></div>`;
+    const cloudHtml = c.comingSoon ? soonHtml : c.tier !== "paid"
+      ? `<div class="us-sec"><div class="us-h"><span>Cloud voices</span><span class="us-pill off">Basic plan</span></div><p class="acct-note" style="margin:8px 0 0">Not in your current plan. Cloud is faster, with voice cloning and style control: 2 generations a day, up to 5,000 characters each.</p></div>`
       : `<div class="us-sec" data-us="cloud"><div class="us-h"><span>Cloud voices</span><span class="us-pill">${c.remainingToday} of ${c.perDay} left today</span></div>
           <div class="acct-row"><span>Generations today</span><b>${c.usedToday} of ${c.perDay} used</b></div>${meter(c.usedToday, c.perDay, "Cloud generations used today")}
           <div class="us-sub">Back at ${clock(c.resetsAt)}</div>
@@ -142,7 +145,7 @@ export function mount(view, { params } = {}) {
         <div class="acct-row"><span>Today</span><b>${n(dev.today.generations)} generation${dev.today.generations === 1 ? "" : "s"} · ${n(dev.today.chars)} characters</b></div>
         <div class="acct-row"><span>This month</span><b>${n(dev.month.generations)} generation${dev.month.generations === 1 ? "" : "s"} · ${n(dev.month.chars)} characters</b></div>
         <div class="us-inf" role="progressbar" aria-label="On device generations this month (unlimited)" aria-valuenow="${dev.month.generations}"><i style="width:${fill.toFixed(1)}%"></i></div>
-        <div class="us-sub">${dev.unlimited ? "Unlimited, so the bar never fills" : "Your plan includes one free voice; unlimited comes with the Monthly plan"} · up to ${n(dev.maxChars)} characters per generation${dev.month.seconds ? ` · ${mins(dev.month.seconds)} of audio this month` : ""}</div>
+        <div class="us-sub">${dev.unlimited ? "Unlimited, so the bar never fills" : "Your plan includes one free voice; unlimited comes with the Basic plan"} · up to ${n(dev.maxChars)} characters per generation${dev.month.seconds ? ` · ${mins(dev.month.seconds)} of audio this month` : ""}</div>
         ${dev.total.generations ? `<div class="us-sub" style="margin-top:4px">All time: ${n(dev.total.generations)} generations · ${n(dev.total.chars)} characters</div>` : ""}</div>`;
     // Voice Enhancer
     const enhHtml = `<div class="us-sec" data-us="enhance"><div class="us-h"><span>Voice Enhancer</span><span class="us-pill">${en.remaining} of ${en.limit} left</span></div>
@@ -150,7 +153,7 @@ export function mount(view, { params } = {}) {
         <div class="us-sub">${mins(en.secondsThisMonth)} of audio enhanced this month · up to ${Math.round(en.maxSeconds / 60)} min each · resets ${day(en.resetsAt)}</div></div>`;
     $("#usage").innerHTML = cloudHtml + deviceHtml + enhHtml;
     const row = $("#cloudRow");
-    if (row) row.textContent = c.configured ? `${c.remainingToday} of ${c.perDay} left today` : "Not available right now";
+    if (row) row.textContent = c.comingSoon ? "Coming very soon" : c.configured ? `${c.remainingToday} of ${c.perDay} left today` : "Not available right now";
   }
   api.get("/api/usage").then(paintUsage).catch(() => { const u = $("#usage"); if (u) u.innerHTML = `<p class="acct-note">We couldn’t load your usage just now. Reload the page to try again.</p>`; });
 
@@ -177,7 +180,7 @@ export function mount(view, { params } = {}) {
         isAdministrator: !!u.isAdmin,
       },
       plan: {
-        name: "Monthly",
+        name: "Basic",
         active: !!(ctx.plan && ctx.plan.active),
         endsAt: ctx.plan && ctx.plan.expiresAt ? new Date(ctx.plan.expiresAt).toISOString() : null,
       },
@@ -212,6 +215,8 @@ export function mount(view, { params } = {}) {
     delBtn.disabled = true;
     try {
       for (const v of voices) await deleteVoice(v.id);
+      try { await clearSaved(ctx.user.id); } catch (e) { /* nothing saved here */ }
+      clearMine(ctx.user.id); // the list of voices added to the studio
       await api.post("/api/account/delete", { confirm: "DELETE" });
       engine.terminate();
       overlay.hide();
@@ -257,7 +262,7 @@ export function mount(view, { params } = {}) {
       if (ctx.plan && ctx.plan.active && exp > before) {
         clearInterval(payTimer);
         try { sessionStorage.removeItem("kuku_exp_before"); } catch (e) { /* private mode */ }
-        toast(`You’re on the Monthly plan until ${fmtDate(exp)}. Thank you!`);
+        toast(`You’re on the Basic plan until ${fmtDate(exp)}. Thank you!`);
         location.replace("#/account"); // shows the fresh plan details
         return;
       }

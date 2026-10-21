@@ -74,7 +74,8 @@ const ORG = { "@type": "Organization", "@id": `${BASE}/#org`, name: SITE, url: `
 const WEBSITE = { "@type": "WebSite", "@id": `${BASE}/#website`, url: `${BASE}/`, name: SITE, publisher: { "@id": `${BASE}/#org` }, inLanguage: "en" };
 const OFFERS = [
   { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD", availability: "https://schema.org/InStock" },
-  { "@type": "Offer", name: "Monthly plan (one month, no automatic renewal)", price: "10", priceCurrency: "USD", availability: "https://schema.org/InStock" },
+  { "@type": "Offer", name: "Basic plan, one month (no automatic renewal)", price: "10", priceCurrency: "USD", availability: "https://schema.org/InStock" },
+  { "@type": "Offer", name: "Basic plan, twelve months in one payment (no automatic renewal)", price: "100", priceCurrency: "USD", availability: "https://schema.org/InStock" },
 ];
 const app = (name, description, url) => ({ "@type": "SoftwareApplication", "@id": `${url}#app`, name, url, description, applicationCategory: "MultimediaApplication", operatingSystem: "Any (web browser)", offers: OFFERS, publisher: { "@id": `${BASE}/#org` } });
 
@@ -94,7 +95,7 @@ async function main() {
 
   // ---------------------------------------------------------------- home page
   const homeTitle = `${SITE} — Text to Speech, Voice Cloning & Voice Enhancer`;
-  const homeDesc = "Turn text into natural speech, clone a voice and clean up recordings with a free voice enhancer. Private on your device, or faster in the cloud.";
+  const homeDesc = "Turn text into natural speech, clone a voice and clean up recordings with a free enhancer. Private on your device, with faster cloud voices coming very soon.";
   const homeLd = [ORG, WEBSITE,
     { "@type": "WebPage", "@id": `${BASE}/#webpage`, url: `${BASE}/`, name: homeTitle, description: homeDesc, isPartOf: { "@id": `${BASE}/#website` }, about: { "@id": `${BASE}/#app` }, inLanguage: "en" },
     app(SITE, homeDesc, `${BASE}/`)];
@@ -109,7 +110,7 @@ ${headTags({ title: homeTitle, description: homeDesc, p: "/", ld: homeLd, extra:
 <noscript>
   <div style="max-width:720px;margin:0 auto;padding:40px 24px 80px;font-family:system-ui,sans-serif;color:#1d1d1f;line-height:1.6">
     <h1 style="font-size:40px;letter-spacing:-.03em;margin:0 0 12px">${SITE}: voice tools that run in your browser</h1>
-    <p style="font-size:19px">${SITE} is a web studio for text to speech, voice cloning and voice enhancing. Turn text into natural speech, create a reusable digital voice from a short sample, or clean up a recording: remove noise and echo, even out the volume and set broadcast loudness. On device, everything runs in your own browser and nothing is uploaded; Cloud voices (Monthly plan) are faster but not private.</p>
+    <p style="font-size:19px">${SITE} is a web studio for text to speech, voice cloning and voice enhancing. Turn text into natural speech, create a reusable digital voice from a short sample, or clean up a recording: remove noise and echo, even out the volume and set broadcast loudness. On device, everything runs in your own browser and nothing is uploaded; Cloud voices (Basic plan, coming very soon) will be faster but not private.</p>
     <ul>${toolLinks}</ul>
     <p>This site needs JavaScript to run the Studio. Our policies are readable without it: <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms &amp; Conditions</a></p>
   </div>
@@ -123,7 +124,7 @@ ${headTags({ title: homeTitle, description: homeDesc, p: "/", ld: homeLd, extra:
   fs.writeFileSync(path.join(OUT, "index.html"), index);
 
   // ---------------------------------------------------------------- the public pages
-  const section = (cls, inner) => `<section class="mk-sec ${cls}"><div class="mk-in">${inner}</div></section>`;
+  const section = (cls, inner, id) => `<section${id ? ` id="${id}"` : ""} class="mk-sec ${cls}"><div class="mk-in">${inner}</div></section>`;
   for (const pg of pages) {
     const p = "/" + pg.slug, url = BASE + p;
     const crumbs = [{ "@type": "ListItem", position: 1, name: "Home", item: `${BASE}/` }, { "@type": "ListItem", position: 2, name: NAMES[pg.slug], item: url }];
@@ -133,7 +134,20 @@ ${headTags({ title: homeTitle, description: homeDesc, p: "/", ld: homeLd, extra:
       { "@type": "FAQPage", "@id": `${url}#faq`, mainEntity: pg.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }];
     if (pg.slug !== "thumbnail-generator") ld.push(app(pg.slug === "pricing" ? SITE : `${SITE} ${NAMES[pg.slug]}`, pg.description, url));
 
-    const plans = pg.plans ? section("mk-plans-sec", `<div class="mk-plans">${pg.plans.map((pl) => `<div class="mk-plan${pl.featured ? " feat" : ""}"><div class="mk-pn">${esc(pl.name)}</div><div class="mk-price">${esc(pl.price)}</div><div class="mk-psub">${esc(pl.sub)}</div><ul>${pl.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>`).join("")}</div>`) : "";
+    // Plans: Free / Basic / Pro, with a monthly | yearly switch. Both prices are in the HTML (so they read without JavaScript and in search results);
+    // the switch (static-page.js) only chooses which one is shown. Pro is "coming soon": its button can't be pressed.
+    const both = (o, kind) => (typeof o === "string" ? esc(o) : `<span class="pm">${esc(o.monthly)}</span><span class="py">${esc(o.yearly)}</span>`);
+    const card = (pl) => `<div class="mk-plan${pl.featured ? " feat" : ""}${pl.soon ? " mk-upcoming" : ""}" data-plan="${pl.key}">
+      <div class="mk-pn">${esc(pl.name)}${pl.soon ? `<span class="mk-tag">Coming soon</span>` : pl.featured ? `<span class="mk-tag">Popular</span>` : ""}</div>
+      <div class="mk-price">${both(pl.price)}</div>
+      <div class="mk-psub">${both(pl.per)}</div>
+      <div class="mk-alt">${both(pl.alt)}</div>
+      <ul>${pl.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
+      ${pl.button.href ? (typeof pl.button.href === "string" ? `<a class="mk-btn ghost" href="${esc(pl.button.href)}">${esc(pl.button.label)}</a>` : `<a class="mk-btn pm" href="${esc(pl.button.href.monthly)}">${esc(pl.button.label.monthly)}</a><a class="mk-btn py" href="${esc(pl.button.href.yearly)}">${esc(pl.button.label.yearly)}</a>`) : `<button class="mk-btn off" type="button" disabled aria-disabled="true">${esc(pl.button.label)}</button>`}
+    </div>`;
+    const plans = pg.plans ? section("mk-plans-sec", `<h2>${esc(pg.plansTitle || "Plans")}</h2>
+      <div class="mk-toggle" role="group" aria-label="Billing period"><button type="button" class="on" data-period="monthly" aria-pressed="true">Monthly</button><button type="button" data-period="yearly" aria-pressed="false">Yearly <span class="mk-save">Save up to $40</span></button></div>
+      <div class="mk-plans" data-period="monthly">${pg.plans.map(card).join("")}</div>`, "plans") : "";
     const features = pg.features.length ? section("", `<h2>What you get</h2><div class="mk-grid">${pg.features.map((f) => `<div class="mk-card"><h3>${esc(f.t)}</h3><p>${esc(f.d)}</p></div>`).join("")}</div>`) : "";
     const body = `<div class="page"><div id="nav">${NAV_STATIC}</div>
 <main>
