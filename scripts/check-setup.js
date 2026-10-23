@@ -37,12 +37,6 @@ if (!process.env.SUPPORT_CONTACT) note("SUPPORT_CONTACT is empty — people won'
 else ok(`Contact link: ${process.env.SUPPORT_CONTACT}`);
 
 const { emailConfig } = require("../server/utils/config");
-const cloud = require("../server/utils/config").cloudSettings();
-if (cloud.configured) ok(`Cloud voices: OpenRouter key is set (model ${cloud.model}; ${cloud.voices.length} voice${cloud.voices.length === 1 ? "" : "s"}; ${cloud.dailyRequests} requests/day budget)`);
-else note("OPENROUTER_API_KEY isn't set — optional; Cloud voices show as \"not available right now\" until it is (On device keeps working)");
-const pay = require("../server/utils/config").stripeSettings();
-if (pay.mode === "live" && !/^https:\/\//.test(process.env.APP_URL || "")) bad("You have a LIVE Stripe key, but APP_URL isn't an https:// address. Live payments need https.");
-if (!cloud.launched) note("Cloud voices show as \"coming very soon\" until you set CLOUD_LAUNCHED=on");
 if (pay.enabled) ok(`Payments: Stripe is ready (${pay.mode} mode): people can buy the Basic plan and it switches on by itself`);
 else if (pay.hasKey || pay.hasWebhookSecret) bad(`Payments: only one of STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET is set. Both are needed, so payments stay switched off until you add the other`);
 else note("STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET aren't set — optional; the Buy button stays hidden and people are asked to contact you to pay");

@@ -70,31 +70,6 @@ const SCHEMA = [
     seconds    INTEGER NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS idx_enhance_user_time ON enhance_usage(user_id, created_at)`,
-  // One row per Cloud-voice generation (when, how long the text was, which stage it reached — never the text).
-  // `reference` holds a voice sample only while its generation is running: it is cleared when the job finishes (or after 2 hours).
-  `CREATE TABLE IF NOT EXISTS cloud_jobs (
-    id             TEXT PRIMARY KEY,
-    user_id        TEXT NOT NULL,
-    created_at     INTEGER NOT NULL,
-    chars          INTEGER NOT NULL,
-    chars_used     INTEGER NOT NULL DEFAULT 0,
-    chunks_total   INTEGER NOT NULL DEFAULT 0,
-    chunks_ok      INTEGER NOT NULL DEFAULT 0,
-    reserved       INTEGER NOT NULL DEFAULT 0,
-    calls          INTEGER NOT NULL DEFAULT 0,
-    status         TEXT NOT NULL DEFAULT 'open',
-    voice          TEXT,
-    style          TEXT,
-    reference      TEXT,
-    reference_text TEXT,
-    finished_at    INTEGER
-  )`,
-  `CREATE INDEX IF NOT EXISTS idx_cloud_jobs_user_time ON cloud_jobs(user_id, created_at)`,
-  // Shared counters that keep the whole site under the cloud provider's request limits (per minute and per day).
-  `CREATE TABLE IF NOT EXISTS cloud_budget (
-    bucket TEXT PRIMARY KEY,
-    n      INTEGER NOT NULL DEFAULT 0
-  )`,
   // One row per payment made through Stripe Checkout. session_id is the primary key, so a payment can only ever
   // switch a plan on once, however many times Stripe repeats its message. user_id/email are blanked if the account
   // is deleted; the amounts and dates stay (they are accounting records).
@@ -145,6 +120,81 @@ const SCHEMA = [
     PRIMARY KEY (campaign_id, user_id)
   )`,
   `CREATE INDEX IF NOT EXISTS idx_email_recipients_status ON email_recipients(campaign_id, status)`,
+  // ---- the affiliate program (see server/utils/affiliate.js). Money rows are SIGNED (HMAC) so a change made behind the app's back is detected.
+  `CREATE TABLE IF NOT EXISTS affiliates (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL UNIQUE,
+    code TEXT UNIQUE,
+    link_code TEXT UNIQUE,
+    status TEXT NOT NULL DEFAULT 'active',
+    recurring_months INTEGER NOT NULL DEFAULT 0,
+    strikes INTEGER NOT NULL DEFAULT 0,
+    terms_version TEXT,
+    terms_accepted_at INTEGER,
+    created_at INTEGER NOT NULL,
+    coupon_set_at INTEGER
+  )`,
+  `CREATE TABLE IF NOT EXISTS affiliate_clicks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    affiliate_id TEXT NOT NULL,
+    day TEXT NOT NULL,
+    visitor TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    UNIQUE (affiliate_id, day, visitor)
+  )`,
+  `CREATE TABLE IF NOT EXISTS affiliate_commissions (
+    id TEXT PRIMARY KEY,
+    affiliate_id TEXT NOT NULL,
+    buyer_user_id TEXT,
+    invoice_id TEXT NOT NULL UNIQUE,
+    amount_cents INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    releases_at INTEGER NOT NULL,
+    sig TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_aff_com_aff ON affiliate_commissions(affiliate_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS affiliate_payouts (
+    id TEXT PRIMARY KEY,
+    affiliate_id TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    admin_email TEXT,
+    note TEXT,
+    created_at INTEGER NOT NULL,
+    sig TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_aff_pay_aff ON affiliate_payouts(affiliate_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS affiliate_requests (
+    id TEXT PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    affiliate_id TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open',
+    created_at INTEGER NOT NULL,
+    closed_at INTEGER
+  )`,
+  `CREATE TABLE IF NOT EXISTS affiliate_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    affiliate_id TEXT,
+    actor TEXT NOT NULL,
+    actor_email TEXT,
+    action TEXT NOT NULL,
+    detail TEXT,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_aff_events_aff ON affiliate_events(affiliate_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS banned_emails (
+    email_norm TEXT PRIMARY KEY,
+    reason TEXT,
+    created_at INTEGER NOT NULL,
+    created_by TEXT
+  )`,
+  `CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT
+  )`,
 ];
 
 let ready = null;
@@ -155,9 +205,12 @@ function ensureSchema() {
       // "CREATE TABLE IF NOT EXISTS" never adds columns to a table that already exists, so a
       // database made by an earlier version is upgraded here, once, the first time it's opened.
       const have = (await client.execute(`SELECT name FROM pragma_table_info('users')`)).rows.map((r) => r.name);
-      for (const [col, type] of [["trial_claimed_at", "INTEGER"], ["trial_used_at", "INTEGER"], ["email_opt_out", "INTEGER DEFAULT 0"], ["unsub_token", "TEXT"]]) {
+      for (const [col, type] of [["trial_claimed_at", "INTEGER"], ["trial_used_at", "INTEGER"], ["email_opt_out", "INTEGER DEFAULT 0"], ["unsub_token", "TEXT"], ["stripe_customer_id", "TEXT"], ["stripe_subscription_id", "TEXT"], ["sub_status", "TEXT"], ["sub_plan", "TEXT"], ["sub_cancel_at_period_end", "INTEGER DEFAULT 0"], ["sub_renews_at", "INTEGER"], ["referred_by", "TEXT"], ["referred_via", "TEXT"], ["referred_at", "INTEGER"], ["banned_at", "INTEGER"]]) {
         if (!have.includes(col)) await client.execute(`ALTER TABLE users ADD COLUMN ${col} ${type}`);
       }
+      await client.execute(`CREATE INDEX IF NOT EXISTS idx_users_sub ON users(stripe_subscription_id)`);
+      await client.execute(`CREATE INDEX IF NOT EXISTS idx_users_customer ON users(stripe_customer_id)`);
+      await client.execute(`CREATE INDEX IF NOT EXISTS idx_users_referred ON users(referred_by)`);
     })();
   }
   return ready;

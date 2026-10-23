@@ -22,22 +22,9 @@ export const GRADS = [
 ];
 export const CLONE_GRAD = "linear-gradient(135deg,#a0c4ff,#0066FF)";
 
-// How speech is made: "device" (private, unlimited) or "cloud" (faster, plan only). Remembered in this browser.
-export function savedMode() {
-  try { return localStorage.getItem("kuku_tts_mode") === "cloud" ? "cloud" : "device"; } catch (e) { return "device"; }
-}
-export function saveMode(mode) {
-  try { localStorage.setItem("kuku_tts_mode", mode); } catch (e) { /* private mode: it just won't be remembered */ }
-}
-const freshCloud = () => ({ voice: "v0", pick: "voice", style: "", file: null, refUri: null, refText: "", consent: false });
-
 export const S = {
   tool: "tts",
-  ttsMode: savedMode(),
-  cloud: freshCloud(), // the Cloud screen's choices
-  cloudInfo: null, // the server's answer about this person's cloud allowance
-  cloudInfoAt: 0,
-  cloudCapacity: null,
+  fastError: "", // why the voice model could not be loaded (a message), else ""
   text: "Welcome to KUKU Labs. Write anything here and turn it into natural speech.",
   speed: 1,
   calm: 40,
@@ -62,9 +49,6 @@ export function resetForUser() {
   S.voice = null;
   S.busy = false;
   S.trialDone = false;
-  S.cloud = freshCloud();
-  S.cloudInfo = null;
-  S.cloudInfoAt = 0;
-  S.cloudCapacity = null;
+  S.fastError = "";
   S.clone = { name: "", file: null, consent: false, language: DEFAULT_LANGUAGE };
 }

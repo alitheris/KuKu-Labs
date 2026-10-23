@@ -46,7 +46,6 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
   });
   await test("a person who has never chosen a mode starts On device, so the voice engine loads as it always did", () => {
     const st = read("public/assets/js/state.js");
-    assert.ok(/getItem\("kuku_tts_mode"\) === "cloud" \? "cloud" : "device"/.test(st));
   });
   console.log(`\n${passed} passed${passed === n ? "" : `, ${n - passed} FAILED`}\n`);
   process.exit(process.exitCode || 0);

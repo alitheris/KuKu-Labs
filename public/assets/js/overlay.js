@@ -12,6 +12,7 @@ const CHECK = `<svg class="ovl-check" viewBox="0 0 30 30" aria-hidden="true"><ci
 
 let kind = null;
 let hideTimer = null;
+let pendingError = null; // the code waiting on an error screen's buttons: if the screen is dismissed some other way it is told "close", never left waiting
 
 function show(html, which) {
   clearTimeout(hideTimer);
@@ -30,6 +31,7 @@ function show(html, which) {
 
 function hide() {
   clearTimeout(hideTimer);
+  if (pendingError) { const done = pendingError; pendingError = null; done("close"); }
   kind = null;
   document.documentElement.classList.remove("ovl-open"); // page paints again as the screen fades
   el().classList.remove("on");
@@ -91,6 +93,7 @@ export const overlay = {
   /** An error with a way out. Resolves "retry" or "close". */
   error(message, { retry = true } = {}) {
     return new Promise((resolve) => {
+      pendingError = resolve;
       show(
         `<div class="ovl-title">Something went wrong</div>
          <div class="ovl-sub" style="max-width:340px;line-height:1.45;white-space:normal">${esc(message)}</div>
@@ -100,7 +103,7 @@ export const overlay = {
          </div>`,
         "error"
       );
-      document.getElementById("ovlRetry")?.addEventListener("click", () => resolve("retry"));
+      document.getElementById("ovlRetry")?.addEventListener("click", () => { pendingError = null; resolve("retry"); });
       document.getElementById("ovlClose").addEventListener("click", () => {
         hide();
         resolve("close");

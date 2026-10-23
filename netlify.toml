@@ -8,6 +8,11 @@
   command = "node scripts/build-seo.js"
   functions = "netlify/functions"
 
+
+[build.environment]
+  # The Node.js October 2026 security releases (CVE-2026-111497) are fixed in 22.23.4, 24.22.1 and 26.12.1. A MAJOR number here means every
+  # build uses the newest patch of that line. Netlify Functions run on the Node.js version the build used. Do not set AWS_LAMBDA_JS_RUNTIME to an old runtime.
+  NODE_VERSION = "22"
 [functions]
   node_bundler = "esbuild"
 
@@ -31,6 +36,12 @@
   from = "/terms"
   status = 200
   to = "/.netlify/functions/api/legal/terms"
+
+[[redirects]]
+  force = true
+  from = "/affiliate-terms"
+  status = 200
+  to = "/.netlify/functions/api/legal/affiliate-terms"
 
 # the unsubscribe link in update emails (GET shows the page, POST does it)
 [[redirects]]
@@ -90,6 +101,11 @@
 
 [[headers]]
   for = "/thumbnail-generator"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/affiliate-program"
   [headers.values]
     Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 

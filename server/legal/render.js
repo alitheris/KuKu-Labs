@@ -68,7 +68,7 @@ ${doc.noindex ? '<meta name="robots" content="noindex">' : ""}
     <div class="foot">
       <div style="max-width:300px"><div style="font-weight:600;font-size:17px;letter-spacing:-.02em">${esc(c.name)}</div><p style="color:#6e6e73;line-height:1.55;font-size:14px">Voice, thumbnails and script — in one studio.</p></div>
       <div class="foot-cols">
-        <div style="display:flex;flex-direction:column;gap:12px"><span style="color:#1d1d1f;font-weight:600">Company</span><a href="/terms" style="color:#6e6e73">Terms &amp; Conditions</a><a href="/privacy" style="color:#6e6e73">Privacy Policy</a></div>
+        <div style="display:flex;flex-direction:column;gap:12px"><span style="color:#1d1d1f;font-weight:600">Company</span><a href="/terms" style="color:#6e6e73">Terms &amp; Conditions</a><a href="/affiliate-program" style="color:#6e6e73">Affiliate program</a><a href="/privacy" style="color:#6e6e73">Privacy Policy</a></div>
       </div>
     </div>
     <div class="foot-copy">© 2026 ${esc(c.name)}. All rights reserved.</div>

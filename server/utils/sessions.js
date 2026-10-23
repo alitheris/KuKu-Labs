@@ -34,7 +34,7 @@ async function userForToken(token) {
   if (!token || typeof token !== "string") return null;
   return db.get(
     `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
-     WHERE s.token_hash = ? AND s.expires_at > ?`,
+     WHERE s.token_hash = ? AND s.expires_at > ? AND u.banned_at IS NULL`,
     [hash(token), Date.now()]
   );
 }

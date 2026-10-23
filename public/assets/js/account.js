@@ -17,40 +17,49 @@ function freeVoiceRow(trial) {
   return label ? `<div class="acct-row"><span>Free voice</span><b>${label}</b></div>` : "";
 }
 
+const priceOf = (plan) => (plan === "yearly" ? "$100 a year" : "$10 a month");
+const planName = (plan) => (plan === "yearly" ? "Basic (yearly)" : "Basic");
+
 function planView(plan, trial) {
+  const sub = plan && plan.subscription;
   if (plan && plan.active) {
     const d = plan.daysLeft;
-    return {
-      tag: "on",
-      label: "Active",
-      lines: [
-        `<div class="acct-row"><span>Plan</span><b>Basic</b></div>`,
-        `<div class="acct-row"><span>Ends on</span><b>${fmtDate(plan.expiresAt)}</b></div>`,
-        `<div class="acct-row"><span>Time left</span><b>${d} day${d === 1 ? "" : "s"}</b></div>`,
-        `<div class="acct-row"><span>Cloud generations</span><b id="cloudRow">…</b></div>`,
-      ],
-      note: payEnabled() ? "Your plan doesn’t renew by itself. To keep going after it ends, add another month any time." : "Your plan doesn’t renew by itself. To keep going after it ends, contact us and we’ll continue it.",
-    };
+    const live = !!(sub && sub.live);
+    const when = live && sub.renewsAt ? fmtDate(sub.renewsAt) : fmtDate(plan.expiresAt);
+    const lines = [`<div class="acct-row"><span>Plan</span><b>${planName(sub && sub.plan)}</b></div>`];
+    let note;
+    if (live && sub.cancelAtPeriodEnd) {
+      lines.push(`<div class="acct-row"><span>Ends on</span><b>${when}</b></div>`);
+      note = `Your subscription won’t renew. You can keep using your plan until <b>${when}</b>, or keep it going before then.`;
+    } else if (live) {
+      lines.push(`<div class="acct-row"><span>Renews on</span><b>${when}</b></div>`, `<div class="acct-row"><span>Price</span><b>${priceOf(sub.plan)}</b></div>`);
+      note = sub.status === "past_due"
+        ? "Your last payment didn’t go through. Stripe will try again, and we’ll keep your plan on in the meantime. If it keeps failing, please contact us."
+        : `Renews automatically on <b>${when}</b> at ${priceOf(sub.plan)}, until you cancel. You can cancel any time and keep using your plan until the end of the period you’ve paid for.`;
+    } else {
+      lines.push(`<div class="acct-row"><span>Ends on</span><b>${fmtDate(plan.expiresAt)}</b></div>`, `<div class="acct-row"><span>Time left</span><b>${d} day${d === 1 ? "" : "s"}</b></div>`);
+      note = payEnabled() ? "This plan doesn’t renew by itself. Subscribe to keep going after it ends." : "This plan doesn’t renew by itself. Contact us to keep going after it ends.";
+    }
+    return { tag: "on", label: live && sub.cancelAtPeriodEnd ? "Ending" : "Active", lines, note };
   }
   if (plan && plan.everActive) {
     return {
       tag: "exp",
       label: "Ended",
-      lines: [`<div class="acct-row"><span>Plan</span><b>Basic</b></div>`, `<div class="acct-row"><span>Ended on</span><b>${fmtDate(plan.expiresAt)}</b></div>`],
-      note: payEnabled() ? "Add a month to unlock the Studio again." : "Contact us to continue your plan and unlock the Studio again.",
+      lines: [`<div class="acct-row"><span>Plan</span><b>${planName(sub && sub.plan)}</b></div>`, `<div class="acct-row"><span>Ended on</span><b>${fmtDate(plan.expiresAt)}</b></div>`],
+      note: payEnabled() ? "Subscribe again to unlock the Studio." : "Contact us to continue your plan and unlock the Studio again.",
     };
   }
   return {
     tag: "off",
     label: "No plan yet",
     lines: [`<div class="acct-row"><span>Plan</span><b>None</b></div>`, freeVoiceRow(trial)],
-    note: `${payEnabled() ? "Get the Basic plan" : "Contact us to activate the Basic plan"}: $10 a month, or $100 a year, for unlimited on-device text to speech and voice cloning, 30 voice enhancements a month and Cloud voices (coming very soon).${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
+    note: `${payEnabled() ? "Subscribe to the Basic plan" : "Contact us to activate the Basic plan"}: $10 a month, or $100 a year, for unlimited text to speech and voice cloning and 30 voice enhancements a month. It renews automatically and you can cancel any time.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
   };
 }
 
 export function mount(view, { params } = {}) {
   const u = ctx.user;
-  const pv = planView(ctx.plan, ctx.trial);
   const href = contactHref();
   const initial = (u.name || u.email || "?").trim().charAt(0).toUpperCase();
 
@@ -83,7 +92,7 @@ export function mount(view, { params } = {}) {
 
       <div class="card" data-card="data" data-r="1" data-d="150">
         <div class="lbl" style="font-size:15px">Your data</div>
-        <p class="acct-note" style="margin-top:10px">On device, your text, recordings and generated audio stay on your device — they’re never sent to us, and voices you clone are saved only in this browser. <b>Cloud voices are different:</b> your text (and any voice sample) is sent to our cloud voice provider, which may use it to train its models.</p>
+        <p class="acct-note" style="margin-top:10px">We don’t receive your text, your recordings or the audio you generate. Voices you clone, and your last five generations, are saved only in this browser.</p>
         <div class="acct-row" style="margin-top:6px"><span>Saved voices in this browser</span><b id="voiceCount">…</b></div>
         <div class="acct-btns">
           <button class="pillbtn" id="dl">Download my data</button>
@@ -93,15 +102,12 @@ export function mount(view, { params } = {}) {
       </div>
       </div>
       <div class="acct-col">
-      <div class="card" data-card="plan" data-r="1" data-d="100">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div class="lbl" style="font-size:15px">Your plan</div><span class="tag ${pv.tag}">${pv.label}</span></div>
-        <div class="acct-rows">${pv.lines.join("")}</div>
-        <p class="acct-note">${pv.note}</p>
-        <div class="acct-btns">
-          ${ctx.plan && ctx.plan.active ? `<a class="btn-dark" href="#/studio" style="padding:12px 22px;font-size:15px">Open Studio</a>` : ""}
-          ${payEnabled() ? `<a class="${ctx.plan && ctx.plan.active ? "btn-ghost" : "btn-dark"}" href="#/buy" style="padding:12px 22px;font-size:15px">${ctx.plan && ctx.plan.active ? "Add another month — $10" : ctx.plan && ctx.plan.everActive ? "Add a month — $10" : "Buy the Basic plan — $10"}</a>` : ""}
-          ${href ? `<a class="btn-ghost" href="${esc(href)}" target="_blank" rel="noopener" style="padding:12px 22px;font-size:15px">${payEnabled() ? "Questions? Contact us" : ctx.plan && ctx.plan.active ? "Contact us to continue" : "Contact us"}</a>` : ""}
-        </div>
+      <div class="card" data-card="plan" id="planCard" data-r="1" data-d="100"></div>
+
+      <div class="card" data-card="aff" data-r="1" data-d="140">
+        <div class="lbl" style="font-size:15px">Affiliate program</div>
+        <p class="acct-note" style="margin:8px 0 14px">${ctx.user.affiliate === "active" ? "You’re an affiliate. See your clicks, sales and earnings, and request your payout." : ctx.user.affiliate === "suspended" ? "Your affiliate account is paused. Open it to see where things stand." : "Earn $2 for every person who subscribes with your own coupon code or link. They save $2 on their first month. It’s free to join."}</p>
+        <div class="acct-btns"><a class="${ctx.user.affiliate ? "btn-dark" : "btn-ghost"}" href="#/affiliate" style="padding:12px 22px;font-size:15px">${ctx.user.affiliate ? "Open affiliate dashboard" : "Become an affiliate"}</a></div>
       </div>
 
       <div class="card" data-card="emails" data-r="1" data-d="175">
@@ -122,38 +128,66 @@ export function mount(view, { params } = {}) {
   </section>`;
 
   const $ = (id) => view.querySelector(id);
-  // everything the person has used: Cloud, On device and the Voice Enhancer
+  // ---- the plan card (drawn again after cancelling or resuming)
+  function paintPlan() {
+    const pv = planView(ctx.plan, ctx.trial);
+    const sub = ctx.plan && ctx.plan.subscription;
+    const live = !!(sub && sub.live), active = !!(ctx.plan && ctx.plan.active), ended = !!(ctx.plan && ctx.plan.everActive && !active);
+    const btn = "padding:12px 22px;font-size:15px";
+    $("#planCard").innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div class="lbl" style="font-size:15px">Your plan</div><span class="tag ${pv.tag}">${pv.label}</span></div>
+      <div class="acct-rows">${pv.lines.join("")}</div>
+      <p class="acct-note">${pv.note}</p>
+      <div class="acct-btns">
+        ${active ? `<a class="btn-dark" href="#/studio" style="${btn}">Open Studio</a>` : ""}
+        ${payEnabled() && !live ? `<a class="${active ? "btn-ghost" : "btn-dark"}" href="#/buy" style="${btn}">${active ? "Subscribe to keep going" : ended ? "Subscribe again" : "Subscribe to the Basic plan"}</a>` : ""}
+        ${live && !sub.cancelAtPeriodEnd ? `<button class="pillbtn" id="subCancel">Cancel subscription</button>` : ""}
+        ${live && sub.cancelAtPeriodEnd ? `<button class="btn-ghost" id="subResume" style="${btn}">Keep my subscription</button>` : ""}
+        ${href ? `<a class="btn-ghost" href="${esc(href)}" target="_blank" rel="noopener" style="${btn}">Questions? Contact us</a>` : ""}
+      </div>`;
+  }
+  paintPlan();
+  // the plan may have changed since this tab loaded (a renewal, a cancellation, a subscription that ended): show what is true now
+  ctx.refresh().then(() => { if ($("#planCard")) paintPlan(); }).catch(() => { /* keep what we have */ });
+  $("#planCard").addEventListener("click", async (e) => {
+    const stop = e.target.closest("#subCancel"), keep = e.target.closest("#subResume");
+    if (!stop && !keep) return;
+    const sub = ctx.plan && ctx.plan.subscription;
+    const when = sub && sub.renewsAt ? fmtDate(sub.renewsAt) : fmtDate(ctx.plan.expiresAt);
+    if (stop && !confirm(`Cancel your subscription?\n\nIt won’t renew. You can keep using your plan until ${when}.`)) return;
+    const b = stop || keep;
+    b.disabled = true;
+    try {
+      const r = await api.post(stop ? "/api/stripe/cancel" : "/api/stripe/resume", {});
+      ctx.plan = r.plan;
+      paintPlan();
+      toast(stop ? `Your subscription won’t renew. You can keep using your plan until ${when}.` : "Your subscription will keep renewing.");
+    } catch (er) {
+      b.disabled = false;
+      toast(er.message || "We couldn’t change your subscription just now. Please try again.");
+    }
+  });
+  // everything the person has used: Text to Speech and the Voice Enhancer
   const n = (v) => Number(v).toLocaleString("en-US");
   const clock = (ts) => new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const day = (ts) => new Date(ts).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
   const mins = (sec) => (sec < 60 ? `${Math.round(sec)} sec` : sec < 3600 ? `${Math.round(sec / 60)} min` : `${Math.floor(sec / 3600)} h ${Math.round((sec % 3600) / 60)} min`);
   const meter = (used, max, label) => `<div class="cl-meter" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${used}"><i style="width:${max ? Math.min(100, (used / max) * 100) : 0}%"></i></div>`;
   function paintUsage(d) {
-    const c = d.cloud, dev = d.device, en = d.enhance;
-    // Cloud voices
-    const soonHtml = `<div class="us-sec" data-us="cloud"><div class="us-h"><span>Cloud voices</span><span class="us-pill off">Coming very soon</span></div><p class="acct-note" style="margin:8px 0 0">Faster voices with voice cloning and style control. ${c.tier === "paid" ? "Included with your plan" : "Part of the Basic plan"}: 2 generations a day, up to 5,000 characters each. Not switched on yet.</p></div>`;
-    const cloudHtml = c.comingSoon ? soonHtml : c.tier !== "paid"
-      ? `<div class="us-sec"><div class="us-h"><span>Cloud voices</span><span class="us-pill off">Basic plan</span></div><p class="acct-note" style="margin:8px 0 0">Not in your current plan. Cloud is faster, with voice cloning and style control: 2 generations a day, up to 5,000 characters each.</p></div>`
-      : `<div class="us-sec" data-us="cloud"><div class="us-h"><span>Cloud voices</span><span class="us-pill">${c.remainingToday} of ${c.perDay} left today</span></div>
-          <div class="acct-row"><span>Generations today</span><b>${c.usedToday} of ${c.perDay} used</b></div>${meter(c.usedToday, c.perDay, "Cloud generations used today")}
-          <div class="us-sub">Back at ${clock(c.resetsAt)}</div>
-          <div class="acct-row" style="margin-top:14px"><span>Characters this month</span><b>${n(c.monthCharsUsed)} of ${n(c.monthCharLimit)} used</b></div>${meter(c.monthCharsUsed, c.monthCharLimit, "Cloud characters used this month")}
-          <div class="us-sub">${n(c.monthCharsLeft)} left · resets ${day(c.monthResetsAt)} · up to ${n(c.maxChars)} per generation</div></div>`;
-    // On device (unlimited): a count, and a bar that grows with use but can never fill
+    const dev = d.device, en = d.enhance;
+    // Text to speech (unlimited): a count, and a bar that grows with use but can never fill
     const fill = 100 * (1 - Math.exp(-dev.month.generations / 40));
-    const deviceHtml = `<div class="us-sec" data-us="device"><div class="us-h"><span>On device speech</span><span class="us-pill ${dev.unlimited ? "" : "off"}">${dev.unlimited ? "∞ Unlimited" : "Free voice"}</span></div>
+    const deviceHtml = `<div class="us-sec" data-us="device"><div class="us-h"><span>Text to speech</span><span class="us-pill ${dev.unlimited ? "" : "off"}">${dev.unlimited ? "∞ Unlimited" : "Free voice"}</span></div>
         <div class="acct-row"><span>Today</span><b>${n(dev.today.generations)} generation${dev.today.generations === 1 ? "" : "s"} · ${n(dev.today.chars)} characters</b></div>
         <div class="acct-row"><span>This month</span><b>${n(dev.month.generations)} generation${dev.month.generations === 1 ? "" : "s"} · ${n(dev.month.chars)} characters</b></div>
-        <div class="us-inf" role="progressbar" aria-label="On device generations this month (unlimited)" aria-valuenow="${dev.month.generations}"><i style="width:${fill.toFixed(1)}%"></i></div>
+        <div class="us-inf" role="progressbar" aria-label="Text to speech generations this month (unlimited)" aria-valuenow="${dev.month.generations}"><i style="width:${fill.toFixed(1)}%"></i></div>
         <div class="us-sub">${dev.unlimited ? "Unlimited, so the bar never fills" : "Your plan includes one free voice; unlimited comes with the Basic plan"} · up to ${n(dev.maxChars)} characters per generation${dev.month.seconds ? ` · ${mins(dev.month.seconds)} of audio this month` : ""}</div>
         ${dev.total.generations ? `<div class="us-sub" style="margin-top:4px">All time: ${n(dev.total.generations)} generations · ${n(dev.total.chars)} characters</div>` : ""}</div>`;
     // Voice Enhancer
     const enhHtml = `<div class="us-sec" data-us="enhance"><div class="us-h"><span>Voice Enhancer</span><span class="us-pill">${en.remaining} of ${en.limit} left</span></div>
         <div class="acct-row"><span>Used this month</span><b>${en.used} of ${en.limit}</b></div>${meter(en.used, en.limit, "Voice Enhancer runs used this month")}
         <div class="us-sub">${mins(en.secondsThisMonth)} of audio enhanced this month · up to ${Math.round(en.maxSeconds / 60)} min each · resets ${day(en.resetsAt)}</div></div>`;
-    $("#usage").innerHTML = cloudHtml + deviceHtml + enhHtml;
-    const row = $("#cloudRow");
-    if (row) row.textContent = c.comingSoon ? "Coming very soon" : c.configured ? `${c.remainingToday} of ${c.perDay} left today` : "Not available right now";
+    $("#usage").innerHTML = deviceHtml + enhHtml;
   }
   api.get("/api/usage").then(paintUsage).catch(() => { const u = $("#usage"); if (u) u.innerHTML = `<p class="acct-note">We couldn’t load your usage just now. Reload the page to try again.</p>`; });
 
@@ -248,7 +282,7 @@ export function mount(view, { params } = {}) {
   // ---- coming back from Stripe: the plan is switched on by Stripe's message to our server; here we just wait for it to show
   let payTimer = null;
   const banner = (kind, html) => { const b = $("#payBanner"); if (b) b.innerHTML = `<div class="pay-banner ${kind}" role="status">${html}</div>`; };
-  if (params && params.get("canceled")) banner("info", `<div><b>Checkout cancelled.</b> You haven’t been charged. You can buy the plan any time.</div>`);
+  if (params && params.get("canceled")) banner("info", `<div><b>Checkout cancelled.</b> You haven’t been charged. You can subscribe any time.</div>`);
   if (params && params.get("paid")) {
     const sessionId = params.get("session_id") || "";
     let before = 0;
@@ -262,7 +296,7 @@ export function mount(view, { params } = {}) {
       if (ctx.plan && ctx.plan.active && exp > before) {
         clearInterval(payTimer);
         try { sessionStorage.removeItem("kuku_exp_before"); } catch (e) { /* private mode */ }
-        toast(`You’re on the Basic plan until ${fmtDate(exp)}. Thank you!`);
+        toast(`Thank you! Your plan is active${ctx.plan.subscription && ctx.plan.subscription.renewsAt ? ` and renews on ${fmtDate(ctx.plan.subscription.renewsAt)}` : ""}.`);
         location.replace("#/account"); // shows the fresh plan details
         return;
       }

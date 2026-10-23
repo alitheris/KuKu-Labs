@@ -27,6 +27,10 @@ export function mountAdmin(body) {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="lbl" style="font-size:15px">Payments</div><span id="payMode"></span></div>
       <div id="payBody"><div class="empty">Loading…</div></div>
     </div>
+    <div class="card" id="affCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="lbl" style="font-size:15px">Affiliates</div><input class="inp" id="affQ" type="search" placeholder="Search email, code or request ID" style="max-width:280px;padding:8px 12px" aria-label="Search affiliates"></div>
+      <div id="affBody"><div class="empty">Loading…</div></div>
+    </div>
     <div class="card" id="emCard">
       <div class="lbl" style="font-size:15px">Email everyone</div>
       <div id="emBody"><div class="empty">Loading…</div></div>
@@ -75,7 +79,7 @@ export function mountAdmin(body) {
       $("#log").innerHTML = log.length
         ? log
             .slice(0, 12)
-            .map((l) => `<div class="adm-logrow"><span>${l.action === "revoke" ? "Ended" : l.action === "stripe_payment" ? `Paid online (${l.months} month${l.months === 1 ? "" : "s"}) for` : l.action === "stripe_refund" ? `Refunded online, ${Math.abs(l.months)} month${Math.abs(l.months) === 1 ? "" : "s"} taken off, for` : `Activated ${l.months} month${l.months === 1 ? "" : "s"} for`} <b>${esc(l.userEmail || "—")}</b></span><span class="adm-sub">${l.expiresAfter ? `until ${fmtDate(l.expiresAfter)} · ` : ""}${fmtDate(l.createdAt)}</span></div>`)
+            .map((l) => `<div class="adm-logrow"><span>${l.action === "revoke" ? "Ended" : l.action === "stripe_payment" ? `Paid online (${l.months} month${l.months === 1 ? "" : "s"}) for` : l.action === "stripe_renewal" ? `Renewed online (${l.months} month${l.months === 1 ? "" : "s"}) for` : l.action === "stripe_cancel" ? "Subscription ended for" : l.action === "stripe_refund" ? `Refunded online, ${Math.abs(l.months)} month${Math.abs(l.months) === 1 ? "" : "s"} taken off, for` : `Activated ${l.months} month${l.months === 1 ? "" : "s"} for`} <b>${esc(l.userEmail || "—")}</b></span><span class="adm-sub">${l.expiresAfter ? `until ${fmtDate(l.expiresAfter)} · ` : ""}${fmtDate(l.createdAt)}</span></div>`)
             .join("")
         : `<div class="empty">Nothing yet.</div>`;
     } catch (e) {
@@ -129,6 +133,7 @@ export function mountAdmin(body) {
   load();
   loadLog();
   loadPayments();
+  loadAffiliates();
   const email = mountEmail($("#emBody"));
   return { destroy: () => { clearTimeout(timer); email.destroy(); } };
 }
@@ -152,6 +157,81 @@ async function loadPayments() {
       <div class="adm-log">${d.payments.length ? d.payments.map((p) => `<div class="adm-logrow"><span><b>${esc(p.email || "—")}</b> · ${money(p.amount || 0, p.currency)} for ${p.months} month${p.months === 1 ? "" : "s"} ${p.live ? "" : `<span class="us-pill off" style="font-size:11px;padding:1px 7px">TEST</span> `}<span class="us-pill ${p.status === "paid" ? "" : "off"}" style="font-size:11px;padding:1px 7px">${esc(label[p.status] || p.status)}</span></span><span>${esc(fmtDate(p.at))}</span></div>`).join("") : `<div class="empty">No payments yet.</div>`}</div>`;
   } catch (e) { box.innerHTML = `<div class="empty">Couldn’t load payments.</div>`; }
 }
+
+// ---------------------------------------------------------------------------- affiliates
+const cash = (c) => `$${(Number(c || 0) / 100).toFixed(2)}`;
+let affList = [];
+function affRows(q) {
+  const t = String(q || "").trim().toLowerCase();
+  return affList.filter((a) => !t || [a.email, a.name, a.code, a.openRequest && a.openRequest.code].some((x) => String(x || "").toLowerCase().includes(t)));
+}
+async function loadAffiliates() {
+  const box = document.querySelector("#affBody");
+  if (!box) return;
+  try {
+    const d = await api.get("/api/admin/affiliates");
+    affList = d.affiliates;
+    box.innerHTML = `<div class="adm-p" style="margin:10px 0 4px">${d.totals.people} affiliate${d.totals.people === 1 ? "" : "s"} · <b>${cash(d.totals.payableCents)}</b> payable · ${cash(d.totals.pendingCents)} on hold (${d.holdDays} days) · ${cash(d.totals.paidCents)} paid out · <b>${d.totals.openRequests}</b> payout request${d.totals.openRequests === 1 ? "" : "s"}</div>
+      ${d.secretConfigured ? "" : `<div class="pay-banner late" style="margin:8px 0"><div><b>AFFILIATE_SECRET isn’t set.</b> The affiliate money records are being signed with a key that is in the source code, so the signatures prove very little. Set AFFILIATE_SECRET (or SESSION_SECRET) in your site’s settings and redeploy. Never change it afterwards.</div></div>`}
+      ${d.totals.tampered ? `<div class="pay-banner late" style="margin:8px 0"><div><b>${d.totals.tampered} affiliate${d.totals.tampered === 1 ? "" : "s"} with figures that don’t match their signature.</b> Someone changed data outside the app. Payouts for them are frozen until you have looked into it.</div></div>` : ""}
+      <div id="affList"></div>`;
+    paintAff();
+  } catch (e) { box.innerHTML = `<div class="empty">Couldn’t load affiliates.</div>`; }
+}
+function paintAff() {
+  const list = document.querySelector("#affList");
+  if (!list) return;
+  const rows = affRows(document.querySelector("#affQ") && document.querySelector("#affQ").value);
+  list.innerHTML = rows.length ? rows.map((a) => `<div class="adm-aff" data-id="${esc(a.id)}" style="padding:14px 0;border-top:1px solid rgba(0,0,0,.07)">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(a.email)}</b> <span class="us-pill ${a.status === "active" ? "" : "off"}" style="font-size:11px;padding:1px 7px">${esc(a.status)}</span>
+        ${a.openRequest ? `<span class="us-pill" style="font-size:11px;padding:1px 8px;background:#fff4d6;color:#7a4b00">Payout requested ${esc(a.openRequest.code)} · ${cash(a.openRequest.amountCents)}</span>` : ""}
+        ${a.tampered ? `<span class="us-pill off" style="font-size:11px;padding:1px 7px;color:#8a2b1f">⚠ figures changed</span>` : ""}
+        ${a.bonus ? `<span class="us-pill off" style="font-size:11px;padding:1px 7px">bonus</span>` : ""}</div>
+      <div class="adm-sub" style="margin:4px 0">${esc(a.name || "")} · code <b>${esc(a.code || "not chosen yet")}</b> · ${a.clicks} click${a.clicks === 1 ? "" : "s"} · ${a.buyers} buyer${a.buyers === 1 ? "" : "s"} · ${a.sales} sale${a.sales === 1 ? "" : "s"}</div>
+      <div style="font-size:14px">Earned <b>${cash(a.earnedCents)}</b> · on hold ${cash(a.pendingCents)} · payable <b>${cash(a.payableCents)}</b> · paid ${cash(a.paidCents)}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="pillbtn" data-aff="pay" ${a.payableCents > 0 && !a.tampered ? "" : "disabled"}>Mark ${cash(a.payableCents)} as paid</button><button class="pillbtn" data-aff="open">Details</button></div>
+      <div class="adm-aff-detail" hidden></div></div>`).join("") : `<div class="empty">No affiliates${document.querySelector("#affQ") && document.querySelector("#affQ").value ? " match" : " yet"}.</div>`;
+}
+async function affDetail(row) {
+  const box = row.querySelector(".adm-aff-detail"), id = row.dataset.id;
+  if (!box.hidden) { box.hidden = true; return; }
+  box.hidden = false; box.innerHTML = `<div class="empty">Loading…</div>`;
+  try {
+    const d = await api.get(`/api/admin/affiliates/${encodeURIComponent(id)}`), a = d.affiliate;
+    box.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="pillbtn" data-aff="bonus" data-on="${a.bonus ? 1 : 0}">Monthly bonus (6 months): ${a.bonus ? "ON — turn off" : "OFF — turn on"}</button>
+        ${a.status !== "active" ? `<button class="pillbtn" data-aff="status" data-to="active">${a.status === "banned" ? "Lift the ban" : "Reinstate"}</button>` : `<button class="pillbtn" data-aff="status" data-to="suspended">Suspend</button>`}
+        ${a.status !== "banned" ? `<button class="pillbtn" data-aff="status" data-to="banned" style="color:#8a2b1f">Ban permanently</button>` : ""}</div>
+      <div class="adm-sub">Link code ${esc(a.linkCode || "—")} · tampering strikes ${a.strikes} · terms ${esc(a.termsVersion || "—")} · joined ${esc(fmtDate(a.createdAt))}</div>
+      <div class="lbl" style="font-size:13px;margin:12px 0 4px">Sales</div>
+      <div class="adm-log">${d.commissions.length ? d.commissions.map((c) => `<div class="adm-logrow"><span>${esc(c.buyer)} · ${cash(c.amountCents)} · ${esc(c.kind)} ${c.seq}${c.status === "reversed" ? " · <b>reversed</b>" : ""}${c.valid ? "" : " · <b>⚠ signature mismatch</b>"}</span><span>${esc(fmtDate(c.at))}</span></div>`).join("") : `<div class="empty">No sales.</div>`}</div>
+      <div class="lbl" style="font-size:13px;margin:12px 0 4px">Payouts</div>
+      <div class="adm-log">${d.payouts.length ? d.payouts.map((p) => `<div class="adm-logrow"><span>${cash(p.amountCents)} · by ${esc(p.by || "—")}${p.note ? ` · ${esc(p.note)}` : ""}${p.valid ? "" : " · <b>⚠ signature mismatch</b>"}</span><span>${esc(fmtDate(p.at))}</span></div>`).join("") : `<div class="empty">Nothing paid yet.</div>`}</div>
+      <div class="lbl" style="font-size:13px;margin:12px 0 4px">Activity</div>
+      <div class="adm-log">${d.events.map((e) => `<div class="adm-logrow"><span>${esc(e.action)}${e.by ? ` · ${esc(e.by)}` : e.actor === "system" ? " · system" : ""}${e.detail ? ` · ${esc(String(e.detail).slice(0, 120))}` : ""}</span><span>${esc(fmtDate(e.at))}</span></div>`).join("") || `<div class="empty">Nothing yet.</div>`}</div>`;
+  } catch (e) { box.innerHTML = `<div class="empty">Couldn’t load the details.</div>`; }
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest && e.target.closest("[data-aff]");
+  if (!b) return;
+  const row = b.closest(".adm-aff");
+  if (!row) return;
+  const id = row.dataset.id, a = affList.find((x) => x.id === id);
+  try {
+    if (b.dataset.aff === "open") return affDetail(row);
+    if (b.dataset.aff === "pay") {
+      if (!confirm(`Mark ${cash(a.payableCents)} as PAID to ${a.email}?\n\nDo this only after you have actually paid them. It cannot be undone.`)) return;
+      b.disabled = true; await api.post(`/api/admin/affiliates/${encodeURIComponent(id)}/pay`, {}); toast("Marked as paid."); return loadAffiliates();
+    }
+    if (b.dataset.aff === "bonus") { await api.post(`/api/admin/affiliates/${encodeURIComponent(id)}/bonus`, { enabled: b.dataset.on !== "1" }); toast("Saved."); await loadAffiliates(); return; }
+    if (b.dataset.aff === "status") {
+      const to = b.dataset.to, reason = to === "active" ? "" : prompt(`Reason for ${to === "banned" ? "the permanent ban" : "suspending"} ${a.email}? (kept in their record)`, "") ;
+      if (reason === null) return;
+      if (to === "banned" && !confirm(`Ban ${a.email} permanently? They are signed out at once and can’t sign in again.`)) return;
+      await api.post(`/api/admin/affiliates/${encodeURIComponent(id)}/status`, { status: to, reason }); toast("Saved."); return loadAffiliates();
+    }
+  } catch (er) { toast(er.message || "That didn’t work."); }
+});
+document.addEventListener("input", (e) => { if (e.target && e.target.id === "affQ") paintAff(); });
 
 // ---------------------------------------------------------------------------- email everyone
 // Compose an update, send yourself a test, then send it to everyone who has signed in. Sending runs in

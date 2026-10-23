@@ -148,44 +148,127 @@ are fine for short clips.
 
 ---
 
-## Payments (Stripe)
+## Netlify settings: the complete list
 
-**What is on sale:** the **Basic** plan, **$10 for one month** or **$100 for twelve months** (one payment each, no automatic renewal). **Pro** ($20 a month / $200 a year) is
-shown as "Coming soon" and **cannot be bought**: the server only accepts the plan names in `PLANS` (`server/utils/config.js`), so a made-up or Pro plan name is refused.
-Prices live in that one place on the server (and in the wording on the pricing page / Terms); the browser can only name a plan, never a price or a length.
+Add these in Netlify → **Site configuration → Environment variables → Add a variable**. Leave the scopes on their default (all), because `APP_URL` is read when the site is built *and* by the server. Tick **Contains secret values** for every secret (you will not be able to read it again, so keep a copy in a password manager). Variables written in `netlify.toml` (like `NODE_VERSION`) are for the build only: set everything else in the Netlify page. After adding or changing any variable, press **Deploys → Trigger deploy → Clear cache and deploy site**, then open `/api/setup-check`: it should say `"ok": true` with no `problems` and no `warnings`.
 
-**How it works.** *Buy* (`#/buy?plan=monthly|yearly`) → `POST /api/stripe/checkout` creates a Stripe Checkout Session → the customer pays on Stripe's own page (your site never sees a card)
-→ **Stripe sends a signed message to `/api/stripe/webhook`** → the server verifies the signature and, in one all-or-nothing database step, records the payment, adds the months to the plan
-(to the end of the current plan, or from today if it had ended) and writes the audit line. A payment can only ever switch a plan on **once**. The page the customer returns to also asks Stripe
-"did it go through?" if the message is slow (same once-only activation). A **full** refund in Stripe takes those months back off; partial refunds and disputes are left for you.
+| Name | What to put | Where to get it | Needed? |
+|---|---|---|---|
+| `APP_URL` | `https://kukulabs.online` (no slash at the end) | your own address | **yes** |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | the two values | Google Cloud Console → APIs & Services → Credentials → your *OAuth client ID* (Web). Its "Authorized redirect URI" must be the `googleRedirectUri` shown by `/api/setup-check` | **yes** |
+| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | `libsql://…` and a token | turso.tech → your database → copy the URL; create a token for it | **yes** (Netlify has no disk) |
+| `ADMIN_EMAILS` | your Google email(s), comma-separated | you | **yes** (to open the admin page) |
+| `CONTACT_EMAIL` | the address shown on the legal pages | you | **yes** |
+| `STRIPE_SECRET_KEY` | the restricted key `rk_live_…` (or `rk_test_…` while testing) | Stripe → Developers → API keys → *Create restricted key*: Checkout Sessions **Write**, Subscriptions **Write**, Invoices **Read**, Coupons **Write** | to sell |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_…` | Stripe → Developers → Webhooks → add endpoint `https://kukulabs.online/api/stripe/webhook` with the events `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded` → *Signing secret* | to sell (payments switch on only when **both** Stripe values are set) |
+| `AFFILIATE_SECRET` | 64 random characters that **you make up** | see below | **yes, in practice** |
+| `AFFILIATE_HOLD_DAYS` | `7` (days before a commission becomes payable; `0` = at once) | you | no |
+| `AFFILIATE_WHATSAPP` | `923368877992` (digits only, with the country code) | already the default | no |
+| `AFFILIATE_NOTIFY_EMAIL` | where payout-request emails go | defaults to `CONTACT_EMAIL` | no (needs the email settings) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | your email provider's details | Gmail, Brevo or Resend (see "Emailing your users") | no (needed for "Email everyone" and payout emails) |
+| `LEGAL_NAME`, `LEGAL_COUNTRY` | for example `KUKU Labs`, `Pakistan` | you | no |
+| `SUPPORT_CONTACT`, `SUPPORT_LABEL` | for example `https://wa.me/923368877992`, `WhatsApp` | you | no |
+| `STRIPE_PRICE_ID`, `STRIPE_PRICE_ID_YEARLY` | leave empty | the built-in prices work in test and live | no |
+| `STRIPE_REFERRAL_COUPON_ID`, `STRIPE_REFERRAL_COUPON_ID_YEARLY` | leave empty | the server makes the two coupons itself when the key has *Coupons: Write* | no |
 
-**Real-money safety.** The months come from the server's plan list, never from numbers in the message, and the amount actually paid (before tax) must equal the plan's price in the right currency.
-If it doesn't (for example a Price in Stripe pointed at the wrong plan) **nothing is switched on by itself**: the payment is recorded as *Needs review*, the server log says `PAYMENT NEEDS REVIEW`,
-and it is flagged at the top of **Admin → Payments**. Check it in Stripe, then activate the plan by hand in the admin page, or refund it. Nobody can buy more than two years of plan time at once.
+**Do not set:** `SESSION_SECRET` (use `AFFILIATE_SECRET` instead), `PORT`, `DB_FILE`, `GOOGLE_REDIRECT_URI`, `NODE_VERSION` (already in `netlify.toml`), `AWS_LAMBDA_JS_RUNTIME`.
 
-**Admin → Payments** lists the latest 100 payments, with **TEST** money and **LIVE** money counted separately. `/api/setup-check` shows `paymentsEnabled`, `stripeMode` ("test"/"live") and warns about
-a live key with a non-https `APP_URL` (never the keys themselves).
+**`AFFILIATE_SECRET` is not given to you by anyone: you create it.** It is a long random password that the server uses to sign the affiliate money records. To make one: open any web page, press F12, open the *Console* tab, paste the line below and press Enter (if the browser asks, type `allow pasting` first), then copy the 64 letters and numbers it prints, without the quotes. A password manager's "generate 64 random characters" works just as well.
+
+```js
+Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('')
+```
+
+Save a copy in your password manager. **Set it once, before the first affiliate earns anything, and never change or lose it:** a different value makes every existing affiliate record look tampered with and freezes their payouts. If you ever must change it (for example because it leaked), ask for the re-signing tool first.
+
+## Payments (Stripe subscriptions)
+
+**What is on sale:** the **Basic** plan as a **subscription that renews automatically**: **$10 a month** or **$100 a year**, until the person cancels. On Stripe's checkout page it appears only as **"Basic plan"** or **"Basic plan (yearly)"**.
+**Pro** ($20 / $200) is shown as "Coming soon" and **cannot be bought**: the server only accepts the plan names in `PLANS` (`server/utils/config.js`), so a made-up or Pro plan name is refused. The browser can only name a plan, never a price or a length.
+
+**How it works.** *Subscribe* (`#/buy?plan=monthly|yearly`) → `POST /api/stripe/checkout` creates a Checkout Session in **subscription mode** → the customer pays on Stripe's own page (your site never sees a card) → Stripe sends signed messages to `/api/stripe/webhook`:
+
+| Stripe event | What the server does |
+|---|---|
+| `checkout.session.completed` | links the Stripe customer and subscription to the account (it does **not** switch the plan on) |
+| `invoice.paid` | **the moment the plan switches on**: the first payment and every renewal each add one period (a month or a year), once per invoice |
+| `invoice.payment_failed` | marks the subscription "past due" (Stripe retries and emails the customer); the plan isn't cut, it just isn't extended |
+| `customer.subscription.updated` | mirrors "ends at the end of the period" / resumed |
+| `customer.subscription.deleted` | the subscription has ended: access stops right then |
+| `charge.refunded` | a **full** refund takes that period back off (partial refunds and disputes are left for you) |
+
+The page the customer returns to also asks Stripe "did it go through?" (`/api/stripe/sync`) if the webhook is slow, with the same once-only handling. A renewal is charged about an hour after a period ends, so **3 days of slack are added once**, on the first payment (`SUB_GRACE_MS`); when a subscription ends, access stops at that moment.
+
+**Cancel and resume.** Account page → **Cancel subscription** (`POST /api/stripe/cancel`, Stripe's "cancel at period end"): no more renewals, and the plan stays on until the period already paid for ends. **Keep my subscription** (`/api/stripe/resume`) undoes it before then. **Deleting an account first ends its subscription**; if Stripe can't be reached the account is *not* deleted (so nobody is charged for an account that no longer exists). The Terms and Privacy Policy describe renewal and cancellation: have a lawyer read them.
+
+**Real-money safety.** What was bought is decided by the server's plan list, never by numbers in the message, and the amount actually paid (before tax) must equal the plan's price in the right currency. If it doesn't (a Price in Stripe pointed at the wrong plan) **nothing is switched on by itself**: the payment is recorded as *Needs review*, the log says `PAYMENT NEEDS REVIEW`, and it is flagged at the top of **Admin → Payments** (the latest 100 payments, TEST and LIVE kept apart). `/api/setup-check` shows `paymentsEnabled`, `stripeMode` and warns about a live key with a non-https `APP_URL`.
+
+**The checkout page's look.** Each session carries `branding_settings`: your logo (`public/assets/brand/kuku-logo.png`) and icon (`kuku-icon.png`), white background, black pill button, the Inter font, name "KUKU Labs". It is only sent when the site is on https (Stripe fetches the images); if Stripe refuses it the checkout still opens in your account's own look. Stripe's **invoices, receipts and emails** use your Dashboard branding instead: set the same logo and colours in Dashboard → Settings → Branding.
 
 ### Set-up in test mode
-In Netlify → Site configuration → Environment variables (tick *Contains secret values*): `STRIPE_SECRET_KEY` (a restricted key, `rk_test_...`, permission *Checkout Sessions: Write*) and `STRIPE_WEBHOOK_SECRET`
-(`whsec_...`). In the Stripe Dashboard (test mode) → Developers → Webhooks → Add endpoint: URL `https://kukulabs.online/api/stripe/webhook`, events `checkout.session.completed`,
-`checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`. Payments switch on only when **both** values are set. Test card: `4242 4242 4242 4242`.
+In Netlify → Site configuration → Environment variables (tick *Contains secret values*): `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` (`whsec_...`). Payments switch on only when **both** are set.
+1. **A restricted key** (Developers → API keys → Create restricted key) with: *Checkout Sessions: Write*, *Subscriptions: Write* (to cancel and resume), *Invoices: Read* (to confirm a payment on the return page and to match refunds). Without *Subscriptions: Write* the "Cancel subscription" button fails with a friendly message.
+2. **A webhook endpoint** (Developers → Webhooks → Add endpoint): URL `https://kukulabs.online/api/stripe/webhook`, events: `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded`. (An endpoint made for the old one-time payments must be edited: it didn't have the invoice and subscription events.)
+3. In Stripe's Dashboard turn on **customer emails for failed payments and receipts** (Settings → Billing → Revenue recovery / Customer emails): Stripe sends them, this site doesn't.
+Test card: `4242 4242 4242 4242`. Prices you create yourself (optional `STRIPE_PRICE_ID` / `STRIPE_PRICE_ID_YEARLY`) must be **recurring** (every month / every year).
 
 ### Going live with REAL payments: checklist
-Test mode and live mode are completely separate worlds in Stripe, so every step is repeated in **live** mode.
-1. **Activate your Stripe account** (Dashboard → "Activate your account": business details and the bank account for payouts). Live payments can't be taken until Stripe has approved it.
-2. Switch the Dashboard to **Live mode** and create a **live restricted key** (Developers → API keys → Create restricted key, *Checkout Sessions: Write*). Copy it (`rk_live_...`).
-3. In live mode add the **live webhook endpoint** (same URL, same four events) and copy its signing secret (a different `whsec_...`). **Delete or disable the TEST-mode endpoint** (on the live site it would only fail signature checks).
-4. In Netlify **replace** `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` with the live values and redeploy. Leave `STRIPE_PRICE_ID` / `STRIPE_PRICE_ID_YEARLY` empty (the built-in prices work in both modes). If you do
-   use Price IDs, create them again in live mode ($10 one-time, $100 one-time): the server checks the amount, so a wrong one is caught as *Needs review* instead of selling the wrong plan.
-5. Open `/api/setup-check`: it must show `"stripeMode": "live"` and no problems. `APP_URL` must be `https://...`.
-6. **Do one real purchase yourself** with your own card ($10), then check: the plan switched on, Admin → Payments shows it under LIVE, Stripe emailed a receipt. Then **refund it** in the Stripe Dashboard and check the month came back off.
-7. **Tidy the test data:** test purchases switched plans on for your test accounts. In Admin → People, end the plans of any test accounts. Test payments stay in the list, tagged TEST.
-8. Worth setting in Stripe: Settings → Public details (business name, support email) and Branding (logo, colours: shown on the checkout page), Customer emails → *Successful payments* (receipts), and the statement descriptor.
-9. **Tax:** none is collected. If you must charge VAT or sales tax somewhere, switch on Stripe Tax (it needs your tax registrations): the price check is made before tax, so it keeps working.
-10. **Disputes (chargebacks):** Stripe emails you and the server log shows `A PAYMENT WAS DISPUTED`; the plan is not changed automatically. Respond in the Stripe Dashboard.
+Test mode and live mode are separate worlds in Stripe, so every step is repeated in **live** mode.
+1. **Activate your Stripe account** (business details and the bank account for payouts).
+2. In live mode create the **restricted key** above (`rk_live_...`).
+3. In live mode add the **webhook endpoint** (same URL, same six events) and copy its signing secret. **Delete or disable the TEST endpoint.**
+4. In Netlify **replace** `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` with the live values and redeploy. Leave the `STRIPE_PRICE_ID*` settings empty (the built-in prices work in both modes); if you use Prices, create them again in live mode as **recurring**: the server checks the amount, so a wrong one is flagged for review instead of selling the wrong plan.
+5. Open `/api/setup-check`: `"stripeMode": "live"`, no problems, `APP_URL` is `https://...`.
+6. **Subscribe yourself** with your own card ($10), check the plan switched on and Admin → Payments shows it under LIVE, then press **Cancel subscription** on your Account page and check it says the plan stays until the end of the period. Then refund the payment in the Stripe Dashboard and check the month came back off.
+7. **Tidy the test data:** end the plans of your test accounts in Admin → People. Test payments stay in the list, tagged TEST.
+8. Set Stripe's Public details (business name, support email, terms and privacy links) and Branding (same logo and colours).
+9. **Tax:** none is collected. If you must charge VAT or sales tax, switch on Stripe Tax: the price check is made before tax.
+10. **Disputes:** Stripe emails you and the log shows `A PAYMENT WAS DISPUTED`; the plan isn't changed automatically.
+**Plans bought before subscriptions** (one-time) are untouched: they end by themselves, and those people can subscribe to continue.
 
-Tests: `tests/stripe.test.js` (signatures, once-only activation, yearly, review, refunds, the Netlify raw-body path).
+Tests: `tests/stripe.test.js` (signatures, renewals, wrong amounts, failures, cancel/resume, refunds, branding, account deletion).
+
+## Affiliate program
+
+**What it is.** Anyone with an account can become an affiliate: pick a **coupon code** and get a personal **link**. A new subscriber who uses either pays **less on their first payment**: **$8 instead of $10** for the first month, or **$90 instead of $100** for the first year. The affiliate earns **$2 for each such sale** (monthly or yearly; ten sales = $20). A payout can be requested once **$20** is payable. It is built for creators: tech YouTubers, newsletters, communities.
+
+**Where it appears**
+- *Account page*: an **Affiliate program** card next to the account settings (join, or open the dashboard).
+- `#/affiliate`: join (a screen with the rules and "by pressing the button below you agree to our Affiliate Terms and Conditions"), choose the code (once, permanent), then the dashboard: earnings, payable, pending, paid, link clicks, people who bought, sales, the code and link with Copy buttons, recent sales, and the payout button (greyed out until $20 is payable).
+- *The top bar* shows **Affiliate** for anyone whose affiliate account is active.
+- `/affiliate-program` (public, in the footer of every page) and `/affiliate-terms` (the full terms).
+- *Admin page → Affiliates*: everyone, with clicks, buyers, sales, earned, on hold, payable and paid; a badge for each open payout request (with its reference); search by email, code or reference; **Details** (every sale with the buyer, payouts, and an activity trail); **Mark paid**; suspend / ban; and the owner-only bonus switch.
+
+**The payout.** The affiliate presses **Request payout**. That records a request with a reference (like `KP-7QX2MA`), and shows a ready-written WhatsApp message to **+92 336 8877992** (change it with `AFFILIATE_WHATSAPP`) containing their name, email, code, the reference and the amount, so you can find them at once. If email is set up (the SMTP settings) you also get an email with the same text (reply-to is the affiliate). You pay them yourself, then in Admin → Affiliates press **Mark $X as paid**: the money moves from *payable* to *paid*, payable becomes $0.00, and the request closes. Nothing is ever paid automatically.
+
+**How a sale is credited.** The checkout carries the affiliate (set by the server, never by the browser) and Stripe's one-time $2 coupon. Stripe's signed `invoice.paid` message then credits the affiliate **inside the same all-or-nothing step that records the payment**: one invoice can only ever earn one commission. Nothing else creates earnings: clicks never earn money. A full refund takes the commission back.
+Not credited: the affiliate's own purchases (same account, or the same address with dots or a `+tag`), someone who has paid before, someone already referred by another affiliate, a paused or banned affiliate, a made-up id. A referral can only start on a person's **first** invoice.
+
+**The owner-only bonus (not mentioned anywhere on the site).** In Admin → Affiliates → *Details* → **Monthly bonus (6 months)**: for that affiliate, every paid invoice of a person they referred earns another $2, for up to 6 months from the first sale. If the person cancels, no more invoices arrive and nothing more is earned (earnings already made stay). It never appears on the affiliate's own pages, in their data, or in the terms.
+
+**Stripe set-up.** The discounts are Stripe coupons (`duration: once`): $2 off for the monthly plan and $10 off for the yearly plan. The server creates each the first time it is needed and remembers it (separately for test and live): that needs the restricted key to have **Coupons: Write**. If you would rather not give the key that permission, create the coupons yourself in the Dashboard (Products → Coupons: $2.00 off and $10.00 off, duration *once*) and put their ids in `STRIPE_REFERRAL_COUPON_ID` (monthly) and `STRIPE_REFERRAL_COUPON_ID_YEARLY`. No new webhook events are needed.
+
+### How secure it is, and where it is not
+What stops tampering:
+1. **The browser never sends money.** Who someone is comes from their session; every figure is computed on the server. Codes and links are accepted only as real strings in a strict format.
+2. **Only Stripe's signed messages create earnings** (the webhook checks Stripe's signature; the amount paid must match the plan's price, as for every payment).
+3. **One commission per invoice** (a database rule), created in the same transaction as the payment, and reversed on a full refund.
+4. **Signed ledger.** Every commission and payout row carries an HMAC made with a server-side secret (`AFFILIATE_SECRET`, or derived from `SESSION_SECRET`). If a row is edited, forged, or a reversed sale is flipped back to active, the signature no longer matches: the row counts for nothing, that person's payouts freeze, and the admin page shows a warning. Someone who can edit the database but does not have the secret cannot fix the signatures.
+5. **Payouts are append-only entries** made only by an admin; "payable" is always *computed*, never stored; two simultaneous clicks on *Mark paid* pay once.
+6. **Tamper guard.** An affiliate whose request contains fields no honest page sends (money, status, ids, "bonus"...) gets a strike; three strikes **pause** the account automatically (earnings frozen), and the owner sees it. A human decides on a ban. A ban signs the person out everywhere at once, blocks the email (in any spelling: capitals, `+tag`, Gmail dots) from signing in again, and cancels their open payout request.
+7. **Codes and links are unique** (database rule, also under simultaneous requests), permanent, and never the same as each other.
+8. **Money is held** for 7 days (refund window), and an account with unpaid earnings can't be deleted.
+9. Every important action is written to an audit trail (who, what, when).
+
+**Limits you should know about (nothing is 100%)**
+- *Fake second accounts.* Someone can make another Google account and buy through their own code (they pay $8, earn $2). We block the same account and the same address in other spellings, only count a first payment, require the money to really arrive, take back refunds, and hold payouts for 7 days, but a determined person with a genuinely different identity and a real card can still do it. Their cost is real money; check unusual patterns before paying (Admin → Details shows each buyer's email).
+- *Whoever has the keys.* Someone with your `AFFILIATE_SECRET`/`SESSION_SECRET` **and** database access, or control of your admin Google account (admins can mark payouts as paid), can forge anything. Protect those, turn on 2-step verification for the admin Google account, and never share the settings.
+- *Chargebacks after a payout.* A sale can be disputed after the hold ends. The commission is reversed in your ledger only if Stripe sends a refund event; disputes are logged but handled by you.
+- *Click counts can be inflated* by scripts (bots are filtered by simple rules; one click per visitor per day). They earn nothing, but don't treat them as proof of reach.
+- *Rate limits* are per server instance (best effort on Netlify's serverless functions).
+- Automatic detection only catches **obvious** tampering signals; it is a guard, not a guarantee.
+
+Tests: `tests/affiliate.test.js` (23 checks: codes, guard, discounts, crediting rules, bonus, refunds, clicks, payouts, signed-row tampering, bans, deletion).
 
 ## Voices: the Voice Library (102 Phonon voices) + the classic engine (Pocket TTS)
 
@@ -238,28 +321,9 @@ The security policy and Netlify headers needed **no change** (WebAssembly, same-
 7. Turn the network off after step 3: the fast voices still work (the model and the used voice files are cached). Turn it off before ever loading it: you get a clear message with *Try again* / *Use classic voices instead*.
 8. Generate six times: only the last five remain (saved in the browser); reload: they are still there.
 
-## Text to Speech: On device and Cloud
+## Text to Speech: limits and usage
 
-**On device** runs the voice model in the visitor's own browser: private, unlimited, up to **10,000 characters** per generation with the Basic plan (5,000 for the free voice). **Cloud** is made by OpenRouter → Fish Audio: faster, with voice cloning and style control, but **not private** (the text and any
-voice sample go to those companies, which may train on them; the Privacy Policy and Terms say so). Cloud comes with the Basic plan:
-**2 generations a day, up to 5,000 characters each, 300,000 characters a month** (`CLOUD_LIMITS` in `server/utils/config.js`; the day and month are UTC).
-A failed or cancelled generation is given back.
-
-**Setting it up (Netlify → Site configuration → Environment variables):** `OPENROUTER_API_KEY` is the only required one (create it at
-openrouter.ai/settings/keys). The key stays on the server: the browser only talks to `/api/cloud/*`. Optional: `CLOUD_TTS_MODEL` (default
-`fish-audio/s2.1-pro-free`), `CLOUD_VOICES` (`Name=voiceid; Name=voiceid`, ids from fish.audio), `CLOUD_CLONING` (`on`/`off`), `CLOUD_RECOMMENDED_CHARS`
-(long-text warning, default 3000), `CLOUD_CHUNK_CHARS` (text is sent in pieces of this size, default 1000; lower it if generations time out),
-`CLOUD_DAILY_REQUESTS` / `CLOUD_REQUESTS_PER_MINUTE` (keeps the whole site under OpenRouter's limits). See `.env.example`.
-
-**Know before you launch:** the "-free" model is meant for testing / low volume. OpenRouter limits free models to 20 requests a minute and 50 a day
-(1,000 a day once you have bought $10 of credits), shared by your whole site. One 5,000-character generation is about 5-7 requests, so set
-`CLOUD_DAILY_REQUESTS=45` until you have bought credits (the default 900 assumes you have), or switch `CLOUD_TTS_MODEL` to the paid model.
-Cloud voice cloning uses OpenRouter's `input_references`; if the provider does not support it for your model, set `CLOUD_CLONING=off`.
-**First test after deploying:** open `/api/setup-check` (it shows `cloudConfigured: true`), then make one short Cloud generation as a paid account.
-
-**Usage on the Account page:** Cloud (generations today, characters this month), On device (how many generations and characters, and a bar that grows with use
-but never fills, because it is unlimited) and the Voice Enhancer (runs and minutes). The browser reports each finished on-device generation to
-`/api/usage/device` (a count and a length, never the text or audio); `GET /api/usage` feeds the page.
+A generation can be up to **10,000 characters** with a plan (`MAX_CHARS` in `public/assets/js/state.js`, `DEVICE_MAX_CHARS` in `server/utils/config.js`) and **5,000** for the free voice (`TRIAL_CHARS`). Generations are unlimited. The browser reports each finished generation to `/api/usage/device` (a count and a length, never the text) so the Account page can show usage. The Account page's **Usage** card shows Text to Speech (today, this month, all time) and the Voice Enhancer. There is no Cloud generation: it was removed from the whole site.
 
 ## On-device generation speed (and what NOT to change)
 
@@ -270,7 +334,7 @@ whether the runtime is loaded from a CDN or from this site. `tests/engine-safety
 the served engine matches its source).
 
 What keeps generation quick today: each on-device generation is limited to **10,000 characters** with a plan (about ten minutes of speech; 5,000 for the free voice), so it finishes in a
-reasonable time on most devices, and Cloud mode is there for people who want it faster. Real multi-threading would need a different runtime build or a newer
+reasonable time on most devices. Real multi-threading would need a different runtime build or a newer
 ONNX Runtime and must be tested against the real engine on a staging deploy first.
 
 ## Updating a site that is already live (nothing is lost)
@@ -507,7 +571,7 @@ them, they press *Check again* (or just reopen the tab) — no re-login needed.
 - Cloned voices are stored **in the person's own browser**, per account — only the
   voice "fingerprint" is kept, not their recording. Clearing browser data removes them.
 - Languages: English, German, Italian, Portuguese, Spanish (what the engine ships).
-- The per-generation limits are **10,000 characters On device with a plan** (`MAX_CHARS` in `public/assets/js/state.js` and `DEVICE_MAX_CHARS` in `server/utils/config.js`), **5,000 for the free voice** (`TRIAL_CHARS`) and **5,000 in the Cloud** (`CLOUD_LIMITS`). On device is unlimited in how many you make.
+- The per-generation limits are **10,000 characters with a plan** (`MAX_CHARS` in `public/assets/js/state.js` and `DEVICE_MAX_CHARS` in `server/utils/config.js`) and **5,000 for the free voice** (`TRIAL_CHARS`). Generations are unlimited in number.
 - If you edit `server/engine/inference-worker.js`, run `npm run build:engine`.
 - **Content-Security-Policy.** The pages people type into never allow string evaluation. The voice-engine worker is the one exception: its tokenizer library (`sentencepiece.js`) builds helper functions with `new Function(...)` at start-up, so the worker is served with its own policy that adds `'unsafe-eval'`. A worker runs under the policy in *its own* response, so this doesn't loosen the pages, and the worker has no access to the page, your cookies or the account. The policy lives in one place, `server/utils/csp.js`; `netlify.toml` must match it (a test checks that). If the browser console ever shows "violates Content Security Policy", the blocked address belongs there.
   address belongs in `server/utils/csp.js` **and** `netlify.toml` (keep the two the same).

@@ -271,7 +271,7 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     const { directives, toHeader } = require("../server/utils/csp");
     const toml = fs.readFileSync(path.join(__dirname, "..", "netlify.toml"), "utf8");
     const found = [...toml.matchAll(/Content-Security-Policy\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
-    assert.strictEqual(found.length, 3 + 5, "one policy each for /, /index.html, /404.html and the five public pages");
+    assert.strictEqual(found.length, 3 + 6, "one policy each for /, /index.html, /404.html and the six public pages");
     for (const f of found) {
       assert.strictEqual(f, toHeader(directives()), "netlify.toml and server/utils/csp.js disagree");
       assert.ok(!/'unsafe-eval'/.test(f), "pages never allow string eval");
@@ -328,8 +328,9 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     }
     // the policy lists exactly what the users table keeps (no picture, no password, nothing hidden)
     const cols = (await db.all(`PRAGMA table_info(users)`)).map((r) => r.name).sort();
-    assert.deepStrictEqual(cols, ["created_at", "email", "email_opt_out", "google_id", "id", "last_login", "name", "plan_expires_at", "trial_claimed_at", "trial_used_at", "unsub_token"], "users columns changed — update the Privacy Policy");
+    assert.deepStrictEqual(cols, ["banned_at", "created_at", "email", "email_opt_out", "google_id", "id", "last_login", "name", "plan_expires_at", "referred_at", "referred_by", "referred_via", "stripe_customer_id", "stripe_subscription_id", "sub_cancel_at_period_end", "sub_plan", "sub_renews_at", "sub_status", "trial_claimed_at", "trial_used_at", "unsub_token"], "users columns changed — update the Privacy Policy");
     assert.ok(priv.includes("free voice"), "the policy says we record free-voice use");
+    assert.ok(priv.includes("subscription references") && priv.includes("next renews"), "the policy discloses the subscription details we keep");
     const usageCols = (await db.all(`PRAGMA table_info(enhance_usage)`)).map((r) => r.name).sort();
     assert.deepStrictEqual(usageCols, ["created_at", "id", "seconds", "user_id"], "enhance_usage columns changed — update the Privacy Policy");
     assert.ok(priv.includes("how long the audio was") && priv.includes("Voice Enhancer"), "the policy discloses the enhancer usage records");

@@ -30,3 +30,21 @@
     });
   });
 })();
+
+// "?ref=CODE" on any page: remember who sent this visitor (30 days) and count the visit once a day. Only a code is kept; the server decides what it is worth.
+(function () {
+  try {
+    var p = new URLSearchParams(location.search), ref = p.get("ref");
+    if (!ref) return;
+    p.delete("ref");
+    var q = p.toString();
+    history.replaceState(null, "", location.pathname + (q ? "?" + q : "") + location.hash);
+    if (!/^[A-Za-z0-9]{6,16}$/.test(ref)) return;
+    var code = ref.toUpperCase();
+    localStorage.setItem("kuku_ref", JSON.stringify({ code: code, at: Date.now() }));
+    var day = new Date().toISOString().slice(0, 10), k = "kuku_ref_click:" + code;
+    if (localStorage.getItem(k) === day) return;
+    localStorage.setItem(k, day);
+    fetch("/api/affiliate/click", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref: code }), credentials: "same-origin", keepalive: true }).catch(function () {});
+  } catch (e) { /* no storage: nothing to remember */ }
+})();

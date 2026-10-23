@@ -100,4 +100,11 @@ async function sendUpdate({ to, subject, body, req }) {
   return transport().sendMail({ from: cfg.from, to: to.name ? { name: to.name.replace(/["\r\n]/g, ""), address: to.email } : to.email, subject: m.subject, text: m.text, html: m.html, headers });
 }
 
-module.exports = { renderEmail, cleanSubject, explainMailError, sendUpdate };
+/** A plain one-off message to the owner (a payout request, an alert). No unsubscribe footer: it is not marketing. */
+async function sendNotice({ to, subject, text, replyTo }) {
+  const cfg = emailConfig();
+  if (!cfg.configured) throw Object.assign(new Error("Email isn't set up yet."), { code: "NOT_CONFIGURED" });
+  return transport().sendMail({ from: cfg.from, to, subject: cleanSubject(subject), text, replyTo: replyTo || undefined });
+}
+
+module.exports = { renderEmail, cleanSubject, explainMailError, sendUpdate, sendNotice };

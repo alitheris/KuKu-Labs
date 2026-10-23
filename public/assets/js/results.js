@@ -47,7 +47,7 @@ export function mountResult(container, r, { prepend = false } = {}) {
 
   function paintActions() {
     if (r.status === "done") {
-      acts.innerHTML = `<button class="pillbtn" data-a="dl">Download</button><button class="pillbtn" data-a="share">Share</button>`;
+      acts.innerHTML = `<button class="pillbtn" data-a="dl">Download</button><button class="pillbtn" data-a="share">Share</button><button class="pillbtn pill-del" data-a="del" aria-label="Delete this audio">Delete</button>`;
     } else {
       acts.innerHTML = `<button class="pillbtn" data-a="cancel">Cancel</button>`;
     }
@@ -148,6 +148,7 @@ export function mountResult(container, r, { prepend = false } = {}) {
     const b = e.target.closest("[data-a]");
     if (!b) return;
     if (b.dataset.a === "cancel") return r.onCancel && r.onCancel();
+    if (b.dataset.a === "del") return r.onDelete && r.onDelete();
     if (b.dataset.a === "dl") {
       const a = document.createElement("a");
       a.href = r.url;

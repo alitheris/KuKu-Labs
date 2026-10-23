@@ -51,6 +51,7 @@ router.get("/google/callback", async (req, res) => {
     const email = String(profile.email || "").toLowerCase();
     if (!email) return res.redirect(login("failed"));
     if (profile.email_verified === false) return res.redirect(login("unverified"));
+    if (await db.get(`SELECT 1 AS x FROM banned_emails WHERE email_norm = ?`, [require("../utils/affiliate").normalizeEmail(email)])) return res.redirect(login("failed")); // permanently banned
 
     const now = Date.now();
     let user = await db.get(`SELECT * FROM users WHERE google_id = ?`, [profile.sub]);
@@ -99,6 +100,7 @@ async function me(req, res) {
   const config = publicConfig();
   if (!req.user) return res.json({ user: null, config });
   const enhance = enhanceInfo(req.user, await usedThisMonth(req.user.id));
+  const aff = await db.get(`SELECT status FROM affiliates WHERE user_id = ?`, [req.user.id]); // for the top bar: an affiliate sees "Affiliate"
   res.json({
     user: {
       id: req.user.id,
@@ -108,6 +110,7 @@ async function me(req, res) {
       createdAt: req.user.created_at || null,
       lastLogin: req.user.last_login || null,
       emailOptOut: !!req.user.email_opt_out, // has switched off the owner's update emails
+      affiliate: aff ? aff.status : null, // null | active | suspended
     },
     plan: planInfo(req.user),
     trial: trialInfo(req.user),

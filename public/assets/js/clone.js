@@ -11,6 +11,7 @@ const MAX_BYTES = 50 * 1024 * 1024;
 
 export function mountClone(body, host) {
   body.innerHTML = `
+  <div class="clone-note" role="note">Cloning usually takes more time. If you want a quick result, use the built-in voices. <button type="button" class="linkbtn" id="toTts">Open Text to Speech</button></div>
   <div class="sgrid">
     <div class="sg-main">
       <label class="card upl" id="upl">
@@ -33,6 +34,7 @@ export function mountClone(body, host) {
       </div>
     </div>
   </div>`;
+  body.querySelector("#toTts").addEventListener("click", () => host.openTool("tts"));
 
   const $ = (id) => body.querySelector(id);
   const go = $("#go");

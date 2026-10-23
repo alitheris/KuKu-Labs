@@ -5,12 +5,11 @@ import { ctx, contactHref, payEnabled } from "./ctx.js";
 import { engine } from "./engine.js";
 import { overlay } from "./overlay.js";
 import { api, esc, toast } from "./api.js";
-import { S, TOOLS, resetForUser, saveMode } from "./state.js";
+import { S, TOOLS, resetForUser } from "./state.js";
 import { listVoices } from "./voice-store.js";
-import { phonon } from "./phonon.js";
+import { phonon, friendlyError } from "./phonon.js";
 import { mountTts, mountTrialUsed } from "./tts.js";
 import { mountClone } from "./clone.js";
-import { mountCloud, compareHtml } from "./cloud.js";
 import { mount as mountEnhance } from "./enhance.js";
 import { soonBody } from "./soon.js";
 import { mountAdmin } from "./admin.js";
@@ -83,13 +82,12 @@ export function mount(view) {
   function lockedCard() {
     const href = contactHref();
     const ended = ctx.plan && ctx.plan.everActive;
-    const lead = ended ? "Your month has ended." : trialState() === "used" ? "You’ve used your free voice." : "Your account is ready.";
+    const lead = ended ? "Your subscription has ended." : trialState() === "used" ? "You’ve used your free voice." : "Your account is ready.";
     return `<div class="card locked">
       <div style="font-size:24px;font-weight:600;letter-spacing:-.03em">Your plan isn’t active</div>
-      <p>${lead} ${payEnabled() ? (ended ? "Add a month to continue" : "Get the Basic plan") : `Contact us to ${ended ? "continue" : "activate"} your plan`} — $10 a month, or $100 a year, for unlimited on-device text to speech and voice cloning, 30 voice enhancements a month and Cloud voices (coming very soon).</p>
-      ${compareHtml()}
+      <p>${lead} ${payEnabled() ? (ended ? "Subscribe again to continue" : "Subscribe to the Basic plan") : `Contact us to ${ended ? "continue" : "activate"} your plan`} — $10 a month, or $100 a year, for unlimited text to speech and voice cloning and 30 voice enhancements a month.</p>
       <div style="margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-        ${payEnabled() ? `<a class="btn-dark" href="#/buy">${ended ? "Add a month — $10" : "Buy the Basic plan — $10"}</a>` : ""}
+        ${payEnabled() ? `<a class="btn-dark" href="#/buy">${ended ? "Subscribe again" : "Subscribe to the Basic plan"}</a>` : ""}
         ${href ? `<a class="${payEnabled() ? "btn-ghost" : "btn-dark"}" href="${esc(href)}" target="_blank" rel="noopener">${payEnabled() ? "Questions? Contact us" : "Contact us"}</a>` : ""}
         <button class="btn-ghost" id="recheck">Check again</button>
       </div>
@@ -103,8 +101,7 @@ export function mount(view) {
     return `<div class="card locked">
       <span class="trial-pill">Free</span>
       <div style="font-size:24px;font-weight:600;letter-spacing:-.03em">Make your free voice</div>
-      <p>Your account includes <b>one free voice</b>: a single Text to Speech generation of up to ${max} characters. It runs on your own device. It isn’t saved, so you’ll download it as soon as it’s ready.</p>
-      ${compareHtml()}
+      <p>Your account includes <b>one free voice</b>: a single Text to Speech generation of up to ${max} characters. It isn’t saved, so you’ll download it as soon as it’s ready.</p>
       <div style="margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn-dark" id="startTrial">Start my free voice</button></div>
       <div class="trial-more">Want unlimited voices and voice cloning?${payEnabled() ? ` <a href="#/buy">Get the Basic plan</a> —` : href ? ` <a href="${esc(href)}" target="_blank" rel="noopener">Contact us</a> —` : ""} $10 a month, or $100 a year.</div>
     </div>`;
@@ -131,6 +128,7 @@ export function mount(view) {
   // languages), is loaded only when something actually needs it: the Clone tool, a cloned voice being generated, or another language.
   const phononFirst = () => phonon.supported() && !S.phononOff; // library voices carry their own language: the fast engine serves them all
   const needsPocket = () => S.tool === "clone" || (S.tool === "tts" && !phononFirst());
+  const needsFast = () => S.tool === "tts" && phononFirst();
   async function loadCloned() {
     S.cloned = await listVoices(ctx.user.id).catch(() => []);
     if (tool && tool.refreshVoices) tool.refreshVoices();
@@ -143,20 +141,13 @@ export function mount(view) {
     finishTrial,
     switchLanguage,
     ensurePocket,
+    retryFast: async () => { S.fastError = ""; return (await bootFast()); },
     openTool(id) {
       S.tool = id;
       paintSide();
       paintHead();
       paintBody();
-      if (active() && !engine.ready && needsPocket() && !(id === "tts" && S.ttsMode === "cloud")) boot(); // the classic engine loads only if this tool needs it
-    },
-    // Text to Speech has two ways of working: "device" (private, unlimited) and "cloud" (faster, plan only)
-    setTtsMode(mode) {
-      if (mode !== "cloud" && mode !== "device") return;
-      S.ttsMode = mode;
-      saveMode(mode);
-      paintBody();
-      if (mode === "device" && active() && !engine.ready && needsPocket()) boot(); // loads the classic engine only if it is needed
+      if (active() && ((needsPocket() && !engine.ready) || (needsFast() && !phonon.isLoaded() && !S.fastError))) boot(); // each tool loads only what it needs
     },
   };
 
@@ -190,7 +181,7 @@ export function mount(view) {
           return;
         }
         if (ts === "started") {
-          if (!engine.ready && needsPocket()) return; // the loading screen is up; we'll be called again
+          if ((!engine.ready && needsPocket()) || (needsFast() && !phonon.isLoaded() && !S.fastError)) return; // the loading screen is up; we'll be called again
           tool = mountTts(body, host, { trial: ctx.trial });
           return;
         }
@@ -209,11 +200,7 @@ export function mount(view) {
       });
       return;
     }
-    if (t.id === "tts" && S.ttsMode === "cloud") {
-      tool = mountCloud(body, host); // Cloud doesn't need the on-device model, so it never waits for it
-      return;
-    }
-    if (!engine.ready && needsPocket()) return; // the loading screen is up; we'll be called again when it finishes
+    if ((!engine.ready && needsPocket()) || (needsFast() && !phonon.isLoaded() && !S.fastError)) return; // the loading screen is up; we'll be called again when it finishes
     tool = t.id === "tts" ? mountTts(body, host) : mountClone(body, host);
   }
 
@@ -233,16 +220,34 @@ export function mount(view) {
     }
   }
 
+  /** Loads the Text to Speech voice model behind the loading screen (a real progress bar). False if the person gave up. */
+  async function bootFast() {
+    if (phonon.isLoaded("en")) { S.fastError = ""; return true; }
+    overlay.loading(0);
+    let best = 0;
+    try {
+      await phonon.load({ lang: "en", onProgress: (p) => { if (p.total) { best = Math.max(best, Math.min(0.98, p.loaded / p.total)); overlay.progress(best); } } });
+      await overlay.loaded();
+      S.fastError = "";
+      return true;
+    } catch (e) {
+      if ((await overlay.error(friendlyError(e))) === "retry") return bootFast();
+      S.fastError = friendlyError(e);
+      return false;
+    }
+  }
+
   async function boot() {
     if (booting || !canUse()) return;
-    if (active() && S.tool === "tts" && S.ttsMode === "cloud") return; // Cloud is selected: load the on-device model only if they switch
     booting = true;
     try {
       await loadCloned();
-      if (!needsPocket()) { // the fast voices need no model up front: just draw the screen if it isn't up yet
-        if (alive && !tool) paintBody();
+      if (needsFast() && !S.fastError) { // Text to Speech: its voice model, then the screen (after a failure it is tried again on a fresh load, or with "Try again": not on every visit)
+        await bootFast();
+        if (alive) paintBody();
         return;
       }
+      if (!needsPocket() || needsFast()) { if (alive && !tool) paintBody(); return; } // (needsFast() here means it failed earlier: show the screen with its "Try again")
       const ok = await bootEngine();
       if (alive) paintBody();
       if (!ok && alive) toast("The voice engine didn’t start. Reload the page to try again.");
@@ -376,7 +381,7 @@ export function mount(view) {
       document.removeEventListener("visibilitychange", onVisible);
       if (tool && tool.destroy) tool.destroy();
       // loading carries on in the background; just don't leave the screen up
-      if (overlay.kind === "loading" || overlay.kind === "loaded") overlay.hide();
+      if (overlay.kind === "loading" || overlay.kind === "loaded" || overlay.kind === "error") overlay.hide(); // (an error screen must not stay up over the next page)
     },
   };
 }

@@ -1,6 +1,6 @@
 // server/routes/usage.js — everything a person has used, for the Account page.
 //
-//   GET  /api/usage          → Cloud (today's generations, this month's characters), On device (counts), Voice Enhancer
+//   GET  /api/usage          → Text to Speech (counts), Voice Enhancer
 //   POST /api/usage/device   → the browser reports one finished on-device generation (a count: never the text or audio)
 //
 // On device runs in the browser and is unlimited, so these numbers are informational. We keep when it happened,
@@ -8,8 +8,7 @@
 const express = require("express");
 const db = require("../db");
 const { requireAuth } = require("../utils/guards");
-const { enhanceInfo, cloudInfo, planInfo, hasEngineAccess, monthBounds, dayBounds, DEVICE_MAX_CHARS, TRIAL_CHARS } = require("../utils/config");
-const cloud = require("./cloud");
+const { enhanceInfo, planInfo, hasEngineAccess, monthBounds, dayBounds, DEVICE_MAX_CHARS, TRIAL_CHARS } = require("../utils/config");
 const enhance = require("./enhance");
 
 const router = express.Router();
@@ -25,16 +24,14 @@ async function deviceTotals(userId, from, to) {
 router.get("/", async (req, res) => {
   const user = req.user, now = Date.now();
   const day = dayBounds(now), month = monthBounds(now);
-  const [today, thisMonth, total, enhUsed, enhSecs, cloudUsage] = await Promise.all([
+  const [today, thisMonth, total, enhUsed, enhSecs] = await Promise.all([
     deviceTotals(user.id, day.start, day.end),
     deviceTotals(user.id, month.start, month.end),
     deviceTotals(user.id, 0, 8.64e15),
     enhance.usedThisMonth(user.id, now),
     db.get(`SELECT COALESCE(SUM(seconds), 0) AS s FROM enhance_usage WHERE user_id = ? AND created_at >= ? AND created_at < ?`, [user.id, month.start, month.end]),
-    cloud.usageFor(user.id, now),
   ]);
   res.set("Cache-Control", "no-store").json({
-    cloud: cloudInfo(user, cloudUsage, now),
     device: { unlimited: planInfo(user).active, maxChars: planInfo(user).active ? DEVICE_MAX_CHARS : TRIAL_CHARS, today, month: thisMonth, total, monthResetsAt: month.end, dayResetsAt: day.end },
     enhance: { ...enhanceInfo(user, enhUsed, now), secondsThisMonth: Number(enhSecs?.s) || 0 },
   });

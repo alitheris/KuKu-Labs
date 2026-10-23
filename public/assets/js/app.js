@@ -5,6 +5,8 @@ import { ctx } from "./ctx.js";
 import { engine } from "./engine.js";
 import { overlay } from "./overlay.js";
 import { navHtml, footHtml, FOOT_STYLE } from "./shell.js";
+import { captureReferral } from "./referral.js";
+captureReferral(); // "?ref=CODE" on a link: remember it for 30 days and count the visit
 
 // Pages are loaded when they're needed, so the home page doesn't pay for the whole Studio.
 // (#/pricing, #/terms and #/privacy are real pages now: /pricing, /terms, /privacy.)
@@ -14,10 +16,11 @@ const LOADERS = {
   studio: () => import("./studio.js"),
   account: () => import("./account.js"),
   buy: () => import("./buy.js"),
+  affiliate: () => import("./affiliate.js"), // the affiliate dashboard (signed-in people)
   voices: () => import("./library.js"), // the Voice Library (open to everyone) …
   voice: () => import("./library.js"), // … and a page for each voice: #/voices/<id>
 };
-const NEEDS_USER = new Set(["studio", "account", "buy"]);
+const NEEDS_USER = new Set(["studio", "account", "buy", "affiliate"]);
 let current = null;
 let io = null;
 let routeToken = 0;
@@ -36,7 +39,7 @@ function renderFooter() {
   foot.innerHTML = footHtml({ signedIn: ctx.isIn(), spa: true });
 }
 function renderNav() {
-  navEl.innerHTML = navHtml({ signedIn: ctx.isIn(), spa: true, mark: logoSvg });
+  navEl.innerHTML = navHtml({ signedIn: ctx.isIn(), spa: true, mark: logoSvg, affiliate: !!(ctx.user && (ctx.user.affiliate === "active" || ctx.user.affiliate === "suspended")) });
 }
 ctx.nav = () => { renderNav(); renderFooter(); };
 

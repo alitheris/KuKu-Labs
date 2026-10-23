@@ -1,38 +1,35 @@
-// buy.js — "Basic plan": choose monthly or yearly, then Stripe's secure checkout page.
-// The price and length are decided by the server; this page only names the plan ("monthly" or "yearly") and asks it to start a checkout.
-import { api, esc, fmtDate } from "./api.js";
+// buy.js — subscribe to the Basic plan: choose monthly or yearly, then Stripe's secure checkout page.
+// The plan renews by itself every month (or year) until the person cancels it from their Account page. The price and length are decided by the
+// server; this page only names the plan ("monthly" or "yearly") and asks it to start a checkout.
+import { api, esc } from "./api.js";
 import { ctx, contactHref, payEnabled } from "./ctx.js";
+import { storedReferral } from "./referral.js";
 
 const PLANS = {
-  monthly: { months: 1, price: "$10", per: "one payment · one month", button: "Pay $10 with Stripe", save: "" },
-  yearly: { months: 12, price: "$100", per: "one payment · twelve months", button: "Pay $100 with Stripe", save: "Save $20 · about $8.33 a month" },
+  monthly: { price: "$10", per: "every month", pay: "Subscribe · $10 a month", renew: "$10 every month", save: "", first: "$8", off: "$2", firstFor: "your first month", then: "$10 every month" },
+  yearly: { price: "$100", per: "every year", pay: "Subscribe · $100 a year", renew: "$100 every year", save: "Save $20 · about $8.33 a month", first: "$90", off: "$10", firstFor: "your first year", then: "$100 every year" },
 };
-
-/** Same calendar-month rule the server uses (Oct 4 + 1 month = Nov 4). */
-function addMonths(ts, n) {
-  const d = new Date(ts), day = d.getUTCDate();
-  d.setUTCDate(1);
-  d.setUTCMonth(d.getUTCMonth() + n);
-  d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
-  return d.getTime();
-}
 
 export function mount(view, { params } = {}) {
   const href = contactHref();
-  const active = !!(ctx.plan && ctx.plan.active);
-  const ends = active ? ctx.plan.expiresAt : 0;
   const on = payEnabled();
+  const sub = ctx.plan && ctx.plan.subscription;
+  const subscribed = !!(sub && sub.live);
   let plan = params && params.get("plan") === "yearly" ? "yearly" : "monthly";
+  let referral = null; // { via: "coupon", code } | { via: "link", ref }: only what the SERVER has just confirmed gives a discount
 
   view.innerHTML = `
   <section class="sec-pad acct">
     <div style="animation:kin 1.1s cubic-bezier(.16,1,.3,1) both">
       <div class="crumb">Plan</div>
       <h1 class="acct-h">Basic plan</h1>
-      <p class="acct-sub">Pay for the time you want. Nothing renews by itself.</p>
+      <p class="acct-sub">Renews automatically. Cancel any time from your Account page.</p>
     </div>
     <div class="card buy-card" data-r="1">
-      ${on ? `
+      ${subscribed ? `
+      <p class="acct-note" style="margin-top:0">You already have a subscription. You can cancel it, or keep it going, from your account.</p>
+      <div class="acct-btns"><a class="btn-dark" href="#/account" style="padding:14px 28px;font-size:16px">Go to my account</a></div>`
+      : on ? `
       <div class="cl-seg" id="period" role="tablist" aria-label="Billing period">
         <button type="button" role="tab" data-plan="monthly">Monthly</button>
         <button type="button" role="tab" data-plan="yearly">Yearly <span class="mk-save">Save $20</span></button>
@@ -40,19 +37,23 @@ export function mount(view, { params } = {}) {
       <div class="buy-price" style="margin-top:20px"><b id="price"></b><span id="per"></span></div>
       <div class="buy-save" id="save"></div>
       <ul class="buy-list">
-        <li>Unlimited on-device text to speech, up to 10,000 characters each</li>
-        <li>Voice cloning on your device</li>
+        <li>Unlimited text to speech, up to 10,000 characters each</li>
+        <li>Voice cloning</li>
         <li>Voice Enhancer: 30 a month, up to 30 minutes each</li>
         <li>Your last 5 generations kept in your browser</li>
-        <li>Cloud voices, coming very soon: 2 generations a day, 5,000 characters each</li>
       </ul>
+      <div class="buy-code">
+        <label class="lbl" for="codeIn" style="font-size:14px">Have a coupon code?</label>
+        <div class="buy-code-row"><input id="codeIn" class="inp" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Coupon code"><button class="btn-ghost" id="codeApply" type="button">Apply</button></div>
+        <div class="buy-code-msg" id="codeMsg" role="status" hidden></div>
+      </div>
       <p class="acct-note" id="note"></p>
       <div class="acct-btns">
         <button class="btn-dark" id="pay" style="padding:14px 28px;font-size:16px"></button>
         <a class="btn-ghost" href="#/account" style="padding:14px 24px;font-size:16px">Not now</a>
       </div>
       <div class="buy-err" id="payErr" role="alert" hidden></div>
-      <p class="buy-fine">You’ll pay on Stripe’s secure page, which shows the payment methods available where you are. We never see or store your card details. By paying you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>. Looking for more? <a href="/pricing#plans">Pro is coming soon</a>.</p>`
+      <p class="buy-fine" id="fine"></p>`
       : `
       <div class="buy-price"><b>$10</b><span>a month · $100 a year</span></div>
       <p class="acct-note">Online payment isn’t available just yet. Please contact us and we’ll activate your plan.</p>
@@ -61,47 +62,60 @@ export function mount(view, { params } = {}) {
   </section>`;
 
   const $ = (s) => view.querySelector(s);
+  if (!on || subscribed) return { destroy() {} };
   const btn = $("#pay"), err = $("#payErr");
   function paint() {
-    if (!on) return;
     const p = PLANS[plan];
     $("#price").textContent = p.price;
     $("#per").textContent = p.per;
     $("#save").textContent = p.save;
     $("#save").hidden = !p.save;
-    $("#note").innerHTML = active
-      ? `You’re on the plan until <b>${esc(fmtDate(ends))}</b>. This adds ${p.months === 1 ? "one month" : "twelve months"}, so it would run until <b>${esc(fmtDate(addMonths(ends, p.months)))}</b>.`
-      : `Your plan switches on automatically as soon as the payment is confirmed: no waiting, nothing to send us.`;
-    if (!btn.disabled) btn.textContent = p.button;
+    if (referral && typeof say === "function") say(`${referral.via === "link" ? "Referral" : "Code"} applied: ${p.off} off ${p.firstFor}.`, true); // follows the plan you are looking at
+    $("#note").innerHTML = referral ? `You’ll pay <b>${p.first}</b> for ${p.firstFor}, then <b>${p.then}</b> until you cancel.` : `You’ll be charged <b>${p.renew}</b> until you cancel. You can cancel at any time from your Account page, and you keep your plan until the end of the period you’ve paid for.`;
+    $("#fine").innerHTML = `You’ll pay on Stripe’s secure page. We never see or store your card details. By subscribing you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>. Looking for more? <a href="/pricing#plans">Pro is coming soon</a>.`;
+    if (!btn.disabled) btn.textContent = referral ? `Subscribe · ${p.first} today` : p.pay;
     view.querySelectorAll("#period [data-plan]").forEach((b) => { const sel = b.dataset.plan === plan; b.classList.toggle("on", sel); b.setAttribute("aria-selected", String(sel)); });
   }
-  const reset = () => { if (btn) { btn.disabled = false; btn.textContent = PLANS[plan].button; } };
-  if (on) {
-    $("#period").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-plan]");
-      if (!b || b.dataset.plan === plan) return;
-      plan = b.dataset.plan;
-      try { history.replaceState(null, "", `#/buy?plan=${plan}`); } catch (er) { /* not important */ }
-      paint();
-    });
-    btn.addEventListener("click", async () => {
-      btn.disabled = true;
-      btn.textContent = "Taking you to Stripe…";
-      err.hidden = true;
-      try {
-        try { sessionStorage.setItem("kuku_exp_before", String((ctx.plan && ctx.plan.expiresAt) || 0)); } catch (e) { /* private mode */ }
-        const { url } = await api.post("/api/stripe/checkout", { plan });
-        const u = new URL(url);
-        if (u.protocol !== "https:" || !/(^|\.)stripe\.com$/.test(u.hostname)) throw new Error("Unexpected checkout address.");
-        location.href = url;
-      } catch (e) {
-        err.textContent = e.message || "We couldn’t start the checkout. Please try again.";
-        err.hidden = false;
-        reset();
-      }
-    });
+  const reset = () => { btn.disabled = false; btn.textContent = referral ? `Subscribe · ${PLANS[plan].first} today` : PLANS[plan].pay; };
+  $("#period").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-plan]");
+    if (!b || b.dataset.plan === plan) return;
+    plan = b.dataset.plan;
+    try { history.replaceState(null, "", `#/buy?plan=${plan}`); } catch (er) { /* not important */ }
     paint();
-  }
+  });
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    btn.textContent = "Taking you to Stripe…";
+    err.hidden = true;
+    try {
+      try { sessionStorage.setItem("kuku_exp_before", String((ctx.plan && ctx.plan.expiresAt) || 0)); } catch (e) { /* private mode */ }
+      const { url } = await api.post("/api/stripe/checkout", { plan, ...(referral ? (referral.via === "coupon" ? { code: referral.code } : { ref: referral.ref }) : {}) });
+      const u = new URL(url);
+      if (u.protocol !== "https:" || !/(^|\.)stripe\.com$/.test(u.hostname)) throw new Error("Unexpected checkout address.");
+      location.href = url;
+    } catch (e) {
+      err.textContent = e.message || "We couldn’t start the checkout. Please try again.";
+      err.hidden = false;
+      reset();
+    }
+  });
+  // coupon codes: the server says whether a code (or a remembered link) is real, still counts for this person, and what it is worth
+  const msg = $("#codeMsg"), codeIn = $("#codeIn");
+  const say = (text, good) => { msg.hidden = !text; msg.textContent = text || ""; msg.className = `buy-code-msg ${good ? "ok" : "no"}`; };
+  const check = (body) => api.post("/api/affiliate/validate", body).catch((e) => ({ valid: false, message: e.message }));
+  codeIn.addEventListener("input", () => { codeIn.value = codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); });
+  $("#codeApply").addEventListener("click", async () => {
+    const raw = codeIn.value.trim();
+    if (!raw) { referral = null; say("", false); return paint(); }
+    const r = await check({ code: raw });
+    if (r.valid) { referral = { via: "coupon", code: raw }; }
+    else { referral = null; say(r.message || "That code isn’t valid.", false); }
+    paint();
+  });
+  const link = storedReferral();
+  if (link) check({ ref: link }).then((r) => { if (r.valid && !referral) { referral = { via: "link", ref: link }; paint(); } });
+  paint();
   // pressing Back on Stripe's page restores this page as it was: put the button back
   const onShow = (e) => { if (e.persisted) reset(); };
   window.addEventListener("pageshow", onShow);

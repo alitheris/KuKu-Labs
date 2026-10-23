@@ -6,7 +6,6 @@ import { SR, splitText, calmSettings, calmLabel, stretch, toInt16, wavBlob, peak
 import { api, esc, toast } from "./api.js";
 import { deleteVoice } from "./voice-store.js";
 import { ctx, contactHref, payEnabled } from "./ctx.js";
-import { mountModeBar } from "./cloud.js";
 import { phonon, friendlyError } from "./phonon.js";
 import { ENGINE_PHONON, ENGINE_POCKET, engineOf, buildSections, stillOffered, defaultSelection, phononTemperature, describeVoice, phononLang, matchesVoice } from "./voices.js";
 import { allVoices, loadVoices, voiceById, voiceFileUrl } from "./voice-catalog.js";
@@ -40,22 +39,21 @@ function guardUnload() {
 }
 
 const upgradeLine = () => {
-  if (payEnabled()) return `To keep creating, <a href="#/buy">get the Basic plan</a>: $10 a month, or $100 a year, for unlimited on-device text to speech and voice cloning, 30 voice enhancements a month and Cloud voices (coming very soon).`;
+  if (payEnabled()) return `To keep creating, <a href="#/buy">subscribe to the Basic plan</a>: $10 a month, or $100 a year, for unlimited text to speech and voice cloning and 30 voice enhancements a month.`;
   const href = contactHref();
-  return `To keep creating, ${href ? `<a href="${href.replace(/"/g, "&quot;")}" target="_blank" rel="noopener">contact us</a> to` : "contact us to"} activate the Basic plan: $10 a month, or $100 a year, for unlimited on-device text to speech and voice cloning, 30 voice enhancements a month and Cloud voices (coming very soon).`;
+  return `To keep creating, ${href ? `<a href="${href.replace(/"/g, "&quot;")}" target="_blank" rel="noopener">contact us</a> to` : "contact us to"} activate the Basic plan: $10 a month, or $100 a year, for unlimited text to speech and voice cloning and 30 voice enhancements a month.`;
 };
 
 export function mountTts(body, host, opts = {}) {
   const trial = opts.trial || null; // set while the person is making their one free voice
   const MAX = trial ? trial.maxChars : MAX_CHARS;
   body.innerHTML = `
-  <div id="modebar"></div>
   <div class="sgrid">
     <div class="sg-main">
       <div class="card tt-text">
         ${trial ? `<div class="trial-banner"><b>Your free voice</b> — one generation, up to ${MAX.toLocaleString()} characters. It isn’t saved, so download it as soon as it’s ready.</div>` : ""}
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span class="lbl">Text</span><span id="cc" style="font-size:13px;color:#86868b">0 / ${MAX}</span></div>
-        <textarea id="txt" class="inp" maxlength="${MAX}" style="min-height:170px" spellcheck="true"></textarea>
+        <textarea id="txt" class="inp" maxlength="${MAX}" spellcheck="true" aria-label="Your text"></textarea>
       </div>
       <div class="tt-dock">
         <button type="button" class="tt-voice" id="selVoice" aria-label="Chosen voice. Press to see the voices."></button>
@@ -82,16 +80,18 @@ export function mountTts(body, host, opts = {}) {
         <div><div class="rowb"><span>Calmness</span><span id="cav" class="rv"></span></div><input type="range" id="ca" min="0" max="100" step="5"></div>
         <div id="langBox" hidden><div class="lbl" style="margin-bottom:10px">Language <span class="vnote">(classic voices)</span></div><select id="lang" class="inp">${LANGUAGES.map((l) => `<option value="${l.id}">${l.label}</option>`).join("")}</select></div>
         <p class="cl-note" id="engNote" style="margin:0" aria-live="polite"></p>
-        ${trial ? "" : `<p class="cl-note" id="savedNote" style="margin:0">Your last 5 generations are kept in this browser, so a reload won’t lose them. They never leave your device, and the oldest is removed when you make a sixth.</p>`}
+        ${trial ? "" : `<p class="cl-note" id="savedNote" style="margin:0">Your last 5 generations are kept in this browser, so a reload won’t lose them. The oldest is removed when you make a sixth.</p>`}
       </div>
     </div>
   </div>`;
 
   const $ = (id) => body.querySelector(id);
-  // the On device | Cloud switch (the free voice is on device only: Cloud comes with the plan)
-  const modeBar = mountModeBar($("#modebar"), "device", host, { locked: !!trial });
   const txt = $("#txt"), cc = $("#cc"), go = $("#go"), results = $("#results");
   txt.value = S.text;
+  // The text box starts big (about 12 lines) and grows as you write, up to three quarters of the window, so editing never means scrolling inside a small strip.
+  // It only ever grows by itself: if you drag its corner to make it larger, it stays as you left it.
+  const fit = () => { if (txt.scrollHeight > txt.clientHeight + 2) txt.style.height = Math.min(txt.scrollHeight + 4, Math.round(innerHeight * 0.75)) + "px"; };
+  fit();
   $("#sp").value = S.speed;
   $("#ca").value = S.calm;
   $("#lang").value = S.language;
@@ -101,7 +101,7 @@ export function mountTts(body, host, opts = {}) {
   // The picker: "My cloned voices" first, then "My voices" — the library voices (all 102 Phonon voices) added to this studio, spoken by the fast
   // engine. Only when the fast engine can't run here, or the person asks for it (Italian, the older voices), the classic engine's own list is shown.
   const uid = () => (ctx.user && ctx.user.id) || "guest";
-  let fastError = ""; // why the fast engine couldn't start (a message for the person), else ""
+  let fastError = S.fastError || ""; // why the voice model couldn't be loaded (a message for the person), else ""
   let catalogState = allVoices().length ? "ready" : "loading"; // the library's voice list: loading | ready | error
   let catalogError = "";
   let mineQuery = "";
@@ -122,14 +122,13 @@ export function mountTts(body, host, opts = {}) {
   }
 
   const mb = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0);
-  const progressText = (p) => (!p ? "Starting the fast voice engine…" : p.cached ? "Loading the voice model from this device…" : `Downloading the voice model, once… ${mb(p.loaded)}${p.total ? ` of ${mb(p.total)}` : ""} MB`);
+  const progressText = (p) => (!p ? "Getting ready…" : p.cached ? "Getting ready…" : `Loading… ${mb(p.loaded)}${p.total ? ` of ${mb(p.total)}` : ""} MB`);
   function paintEngNote(state, info) {
     const el = $("#engNote");
     if (!el) return;
     const eng = engineOf(S.voice);
     if (state === "loading") el.textContent = progressText(info);
-    else if (eng === ENGINE_PHONON) el.textContent = phonon.isLoaded() ? "Fast voice · ready on your device." : "Fast voice · runs on your device. The first time, the voice model downloads once and is then kept.";
-    else if (eng === ENGINE_POCKET) el.textContent = S.voice.kind === "cloned" ? "Cloned voices use the classic engine, which takes longer." : "Classic voice · takes longer.";
+    else if (eng === ENGINE_POCKET) el.textContent = S.voice.kind === "cloned" ? "Cloned voices take longer to generate." : "Classic voice · takes longer.";
     else el.textContent = "";
   }
 
@@ -139,11 +138,11 @@ export function mountTts(body, host, opts = {}) {
     if (!el) return;
     const v = S.voice;
     let name = "", meta = "", dot = GRADS[0];
-    if (!v) { el.innerHTML = `<span class="tv-none">Choose a voice</span><span class="tv-change">Voices</span>`; return; }
+    if (!v) { el.innerHTML = `<span class="tv-none">Choose a voice</span>`; return; }
     if (v.kind === "cloned") { const c = S.cloned.find((x) => x.id === v.id); name = c ? c.name : "Cloned voice"; meta = `Cloned${c ? ` · ${cloneLang(c)}` : ""}`; dot = CLONE_GRAD; }
     else if (v.engine === ENGINE_PHONON) { const lv = voiceById(v.name); name = lv ? lv.name : "Voice"; meta = lv ? describeVoice(lv) : ""; dot = dotFor(v.name); }
     else { name = cap(v.name); meta = `Classic · ${langLabel()}`; }
-    el.innerHTML = `<span class="dot" style="background:${dot}"></span><span class="tv-t"><span class="tv-name">${esc(name)}</span><span class="tv-meta">${esc(meta)}</span></span><span class="tv-change">Change</span>`;
+    el.innerHTML = `<span class="dot" style="background:${dot}"></span><span class="tv-t"><span class="tv-name">${esc(name)}</span><span class="tv-meta">${esc(meta)}</span></span>`;
   }
 
   function paintSamples(st = sampleState()) {
@@ -165,7 +164,7 @@ export function mountTts(body, host, opts = {}) {
     $("#biTitle").textContent = bs.title;
     $("#langBox").hidden = m !== "classic";
     if (m === "fast") {
-      $("#biNote").textContent = "· Fast, runs on your device";
+      $("#biNote").textContent = "";
       const all = mineVoices();
       $("#mineTools").innerHTML = all.length > 12 ? `<input class="inp mv-q" id="mineQ" type="search" placeholder="Search my voices" value="${esc(mineQuery)}" aria-label="Search my voices">` : "";
       if (catalogState === "loading") grid.innerHTML = `<div class="empty">Loading voices…</div>`;
@@ -214,7 +213,7 @@ export function mountTts(body, host, opts = {}) {
     if (act) {
       const a = act.dataset.act;
       if (a === "clone") return host.openTool("clone");
-      if (a === "retry-fast") { fastError = ""; return renderVoices(); }
+      if (a === "retry-fast") { fastError = ""; S.fastError = ""; return host.retryFast ? host.retryFast().then(() => { renderVoices(); paintControls(); }) : renderVoices(); }
       if (a === "retry-list") { catalogState = "loading"; renderVoices(); return startList(); }
       if (a === "fast-again") { S.phononOff = false; S.voice = null; fastError = ""; renderVoices(); return paintControls(); }
       if (a === "classic") {
@@ -281,6 +280,7 @@ export function mountTts(body, host, opts = {}) {
   });
   txt.addEventListener("input", () => {
     S.text = txt.value;
+    fit();
     paintControls();
   });
   $("#sp").addEventListener("input", (e) => {
@@ -327,7 +327,7 @@ export function mountTts(body, host, opts = {}) {
   /** Loads the fast engine for this voice's language the first time it is needed (never twice), reporting real downloaded bytes, then the voice. */
   async function preparePhonon(r, lv) {
     const lang = phononLang(lv);
-    r.prep = "Starting the fast voice engine…";
+    r.prep = "Getting ready…";
     refresh(r);
     paintEngNote("loading", null);
     try {
@@ -336,7 +336,7 @@ export function mountTts(body, host, opts = {}) {
       refresh(r);
       await phonon.ensureVoice({ id: lv.id, url: voiceFileUrl(lv) });
     } catch (e) {
-      fastError = friendlyError(e);
+      fastError = friendlyError(e); S.fastError = fastError;
       if (body.isConnected) renderVoices();
       throw new Error(fastError);
     }
@@ -375,6 +375,7 @@ export function mountTts(body, host, opts = {}) {
       cancelled: false,
       view: null,
     };
+    r.onDelete = () => { if (confirm("Delete this audio? You can’t get it back.")) drop(r); };
     r.onCancel = () => {
       r.cancelled = true;
       if (eng === ENGINE_PHONON) phonon.stop();

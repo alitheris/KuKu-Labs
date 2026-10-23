@@ -12,18 +12,19 @@ const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
 
 const { attachUser } = require("./utils/guards");
-const { baseUrl, configuredUrl, contactEmail, emailConfig, cloudSettings, stripeSettings } = require("./utils/config");
+const { baseUrl, configuredUrl, contactEmail, emailConfig, stripeSettings, nodePatched } = require("./utils/config");
 const googleUtil = require("./utils/google");
 const { directives: cspDirectives } = require("./utils/csp");
 const auth = require("./routes/auth");
 const admin = require("./routes/admin");
 const engine = require("./routes/engine");
 const legal = require("./routes/legal");
+const affiliate = require("./routes/affiliate");
+const affiliateAdmin = require("./routes/affiliate-admin");
 const unsubscribe = require("./routes/unsubscribe");
 const account = require("./routes/account");
 const trial = require("./routes/trial");
 const enhance = require("./routes/enhance");
-const cloud = require("./routes/cloud");
 const usage = require("./routes/usage");
 const stripeRoutes = require("./routes/stripe");
 
@@ -36,6 +37,18 @@ app.disable("x-powered-by");
 const FUNCTION_PREFIX = "/.netlify/functions/api";
 app.use((req, res, next) => {
   if (req.url.startsWith(FUNCTION_PREFIX)) req.url = "/api" + req.url.slice(FUNCTION_PREFIX.length);
+  next();
+});
+
+if (!nodePatched()) console.error("[security] This Node.js release is older than the October 2026 security releases (22.23.4 / 24.22.1 / 26.12.1). Redeploy to pick up the patched version.");
+if (!require("./utils/affiliate").secretConfigured()) console.error("[security] AFFILIATE_SECRET / SESSION_SECRET isn't set: affiliate records are signed with a built-in key. Set one.");
+
+// -------------------------------------------------------------- no compressed request bodies
+// Neither a browser nor Stripe compresses what it sends us, so any "Content-Encoding" on a REQUEST is refused outright, before anything reads the body.
+// (Node's Brotli decoder had a remote-code-execution flaw, CVE-2026-111497: refusing encoded input removes that way in, on whatever Node version runs.)
+app.use((req, res, next) => {
+  const enc = String(req.headers["content-encoding"] || "").trim().toLowerCase();
+  if (enc && enc !== "identity") return res.status(415).json({ error: "Compressed request bodies aren’t accepted." });
   next();
 });
 
@@ -56,10 +69,8 @@ app.use(
 // before the JSON parser. It is not a browser request: the signature is its only way in, and it is checked first.
 app.post("/api/stripe/webhook", express.raw({ type: "application/json", limit: "1mb" }), stripeRoutes.webhook);
 
-// Requests are small (100 KB) except the one that carries a voice sample for Cloud voice cloning.
-const jsonSmall = express.json({ limit: "100kb" });
-const jsonSample = express.json({ limit: "2.5mb" });
-app.use((req, res, next) => (/\/cloud\/start$/.test(req.path) ? jsonSample : jsonSmall)(req, res, next));
+// Requests are small (100 KB).
+app.use(express.json({ limit: "100kb" }));
 app.use(cookieParser());
 
 // ----------------------------------------------------------- CSRF: same-origin only
@@ -110,10 +121,11 @@ app.get("/api/me", auth.me);
 app.use("/api/account", account);
 app.use("/api/trial", trial);
 app.use("/api/enhance", enhance);
-app.use("/api/cloud", cloud);
 app.use("/api/usage", usage);
 app.use("/api/stripe", limiter(40, 60 * 60 * 1000), stripeRoutes.router);
 app.use("/api/auth", auth.router);
+app.use("/api/affiliate", limiter(240, 10 * 60 * 1000), affiliate);
+app.use("/api/admin/affiliates", affiliateAdmin);
 app.use("/api/admin", admin);
 app.use("/api/engine", engine);
 app.get("/api/health", (req, res) => res.json({ ok: true }));
@@ -134,15 +146,21 @@ app.get("/api/setup-check", (req, res) => {
   if (pay.hasKey !== pay.hasWebhookSecret) problems.push("Payments: only one of STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET is set. Both are needed, so the Buy button stays hidden until you add the other.");
   if (pay.hasKey && pay.mode === "unknown") problems.push("STRIPE_SECRET_KEY doesn't look like a Stripe key (it should start with sk_ or rk_).");
   if (pay.mode === "live" && configured && !/^https:\/\//.test(configured)) problems.push("You're using a LIVE Stripe key, but APP_URL isn't an https:// address. Live payments need https.");
+  // things worth fixing that don't stop the site from working (so they don't turn "ok" off)
+  const warnings = [];
+  if (!nodePatched()) warnings.push("This server runs a Node.js release older than the October 2026 security releases (22.23.4, 24.22.1 or 26.12.1). Redeploy the site so it picks up the patched Node.js, and check the version in the deploy log.");
+  if (!require("./utils/affiliate").secretConfigured()) warnings.push("AFFILIATE_SECRET (or SESSION_SECRET) isn't set, so the affiliate money records are signed with a key that is in the source code. Set one in your site's settings (and never change it afterwards).");
   res.set("Cache-Control", "no-store").json({
     ok: problems.length === 0,
     problems,
+    warnings,
+    nodePatched: nodePatched(), // yes/no only (never the version)
+    affiliateSecretSet: require("./utils/affiliate").secretConfigured(),
     youOpened: visiting,
     appUrl: configured || null,
     // This exact text must be listed under "Authorized redirect URIs" in Google Cloud.
     googleRedirectUri: googleUtil.redirectUri(req),
     googleConfigured: googleUtil.configured(),
-    cloudConfigured: cloudSettings().configured, // yes/no only: the key itself is never shown
     stripeKeySet: stripeSettings().hasKey, // yes/no only (never the key)
     stripeWebhookSecretSet: stripeSettings().hasWebhookSecret,
     paymentsEnabled: stripeSettings().enabled, // both of the above

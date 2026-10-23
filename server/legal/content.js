@@ -28,9 +28,9 @@ function privacy(c) {
             "ul",
             [
               "You sign in with Google. We keep your name, email address and Google account ID, and the date your plan ends.",
-              "<strong>On device</strong>, what you type, the audio you upload and the voices you create are processed on your own device and are not sent to our servers. <strong>Cloud voices (coming very soon) are different</strong> and not private: your text (and any voice sample) goes to a cloud voice provider that may use it to train its models. See “Cloud voices” below.",
+              "What you type, the audio you upload and the voices you create are processed in your browser and are not sent to our servers.",
               "Voices you clone are saved only in your own browser, and the Voice Enhancer cleans up your recordings on your device too: we only count how many times you use it.",
-              "We do not sell your information, show advertising, or use your information to train AI models. (The cloud voice provider is a separate company: see “Cloud voices”.)",
+              "We do not sell your information, show advertising, or use your information to train AI models.",
               "You can see your information, download it and delete your account yourself on the Account page.",
             ],
           ],
@@ -50,20 +50,18 @@ function privacy(c) {
           ["h3", "From your Google account"],
           ["p", "When you choose <em>Continue with Google</em>, Google asks for your permission and then tells us three things: your name, your email address (and whether Google has verified it), and your Google account ID, a unique number that identifies your Google account. We ask only for the basic sign-in permissions (<code>openid</code>, <code>email</code> and <code>profile</code>). We never receive your Google password, and we do not access your Gmail, Google Drive, Contacts, Calendar or any other Google service. We do not store your profile picture."],
           ["h3", "Account and plan information"],
-          ["p", "When you first sign in we create an account record containing a random internal ID, your email address, your name, your Google account ID, the date you joined, the time you last signed in, the date your plan ends (if you have one), and whether and when you claimed or used your free voice (see the Terms), and whether you have switched off update emails. When the owner of the service activates, continues or ends a plan we also keep a record of that action: which account, what was done, who did it and when."],
+          ["p", "When you first sign in we create an account record containing a random internal ID, your email address, your name, your Google account ID, the date you joined, the time you last signed in, the date your plan ends (if you have one), if you subscribe your Stripe customer and subscription references, which plan you chose (monthly or yearly), whether the subscription is active, set to end or ended, and the date it next renews, whether you came through an affiliate\u2019s link or coupon code (and which affiliate, by their account ID, and when), the date a ban was applied if the owner has banned the account, and whether and when you claimed or used your free voice (see the Terms), and whether you have switched off update emails. When the owner of the service activates, continues or ends a plan we also keep a record of that action: which account, what was done, who did it and when."],
           ["h3", "Sign-in sessions"],
           ["p", "To keep you signed in, your browser holds a session cookie. On our server we store only a one-way hash of the session token, the account it belongs to and when it expires (30 days after you sign in). A separate short-lived cookie is used during the sign-in itself, to protect it from forgery."],
           ["h3", "Update emails"],
           ["p", "After you sign in, the owner of the service may send occasional update emails about the service itself, such as new features and changes. Every one has an unsubscribe link, and you can switch them off at any time in your Account. To do this we keep a personal unsubscribe code for you, whether you have opted out, and a record of which update emails were sent to you and whether they were delivered."],
-          ["h3", "On device usage"],
-          ["p", "To show you your usage on the Account page, your browser tells us each time you finish an on-device generation: the time, how many characters it had and how long the audio is. We do not receive the text or the audio. On device remains unlimited."],
-          ["h3", "Cloud voice usage"],
-          ["p", "Cloud voices have a daily and a monthly allowance. To apply them we record each cloud generation: the time and how many characters it had. We do not keep the text or the audio."],
+          ["h3", "Usage on your Account page"],
+          ["p", "To show you your usage on the Account page, your browser tells us each time you finish a generation: the time, how many characters it had and how long the audio is. We do not receive the text or the audio."],
           ["h3", "Voice Enhancer usage"],
           ["p", "The Voice Enhancer has a monthly allowance. To apply it we record each time you start the enhancer: the time, and how long the audio was. We never receive the audio itself."],
           ["h3", "Technical information"],
           ["p", "Like any website, the providers that host our site and database process technical information needed to deliver the service, such as your IP address, browser type and the time of each request. We also use your IP address briefly, in memory, to limit how many requests a single visitor can make, which protects the service from abuse. We do not use this information to build advertising or behavioural profiles."],
-          ["h3", "What we do not collect when you use On device"],
+          ["h3", "What we do not collect"],
           [
             "ul",
             [
@@ -73,7 +71,7 @@ function privacy(c) {
               "The “voice fingerprint” of a voice you clone.",
             ],
           ],
-          ["p", `${c.name} runs the voice model inside your own browser, using your device’s processor and memory, so none of the above is sent to us when you use On device. Cloud voices work differently — see “Cloud voices (not private)” below.`],
+          ["p", `${c.name} runs the voice model inside your own browser, using your device’s processor and memory, so none of the above is sent to us.`],
           ["p", "<strong>Your last five generations.</strong> So that a reload does not lose your work, your browser keeps the last five voices you make on a plan (the audio files) in its own storage. They stay on your device and are never sent to us. They are removed when you sign out, delete your account or clear your browser’s site data, and the oldest is deleted when you make a sixth. The free voice is never saved."],
           ["h3", "Information stored on your own device"],
           [
@@ -86,25 +84,7 @@ function privacy(c) {
           ],
           ["p", "You can remove saved voices on the Account page. Clearing your browser’s site data removes everything listed above."],
           ["h3", "When you pay"],
-          ["p", "Payments are handled by Stripe, Inc. and its affiliates (“Stripe”). When you buy a plan you pay on Stripe’s secure checkout page: Stripe collects your card or other payment details, billing details and email address, and <strong>we never see or store them</strong>. Stripe then tells our server that the payment was made, so your plan can switch on automatically. We keep a record of each payment: its date, amount, currency, Stripe’s payment reference, the email address you paid with and the account it belongs to. Stripe is an independent controller of the information it collects to process your payment and handles it under its own privacy policy. If you email or message us, we also receive what you send us, such as your name and contact details."],
-        ],
-      },
-      {
-        id: "cloud",
-        title: "Cloud voices (not private)",
-        blocks: [
-          ["p", "Cloud voices are <strong>coming very soon</strong>. Until they launch nothing is sent to any cloud provider. They will be an optional way to make speech that comes with the Basic plan. <strong>Unlike On device, Cloud will not be private.</strong> When you press Generate in Cloud mode:"],
-          [
-            "ul",
-            [
-              "<strong>What is sent.</strong> The text you want spoken, any style instruction you write and — only if you choose to clone a voice in Cloud — the voice sample you upload (a clean 12-second clip made from your file). It goes to our server, which passes it to OpenRouter, Inc. and on to Fish Audio, the company that runs the voice model.",
-              "<strong>What those companies may do.</strong> They process it to make the audio, and may store it and use it to train their models, under their own terms and privacy policies. We cannot control that or ask them to delete it. Do not use Cloud for anything confidential or sensitive.",
-              "<strong>What we keep.</strong> A record of each cloud generation: when it happened and how many characters it had. We do not keep your text or the audio. A voice sample is kept on our server only while its generation is running, and is erased the moment it finishes (if the page is closed first, it is erased automatically about 2 hours after it was started).",
-              "<strong>An anonymous code.</strong> We give the provider a random code for your account (never your name or email) so that abuse can be spotted and blocked.",
-              "<strong>Voice samples.</strong> Only use a voice you own or have permission to use. See “Voice cloning and consent” in our Terms.",
-            ],
-          ],
-          ["p", "Choose <strong>On device</strong> if you want your text, recordings and voices to stay on your own device."],
+          ["p", "Payments are handled by Stripe, Inc. and its affiliates (“Stripe”). When you subscribe you pay on Stripe’s secure checkout page: Stripe collects your card or other payment details, billing details and email address, and <strong>we never see or store them</strong>. Stripe then tells our server about each payment (the first one and every renewal) and about changes to your subscription, such as cancelling it, so your plan can switch on, renew or end automatically. We keep a record of each payment: its date, amount, currency, Stripe’s payment or invoice reference, the email address you paid with and the account it belongs to. Stripe is an independent controller of the information it collects to process your payment and handles it under its own privacy policy. If you email or message us, we also receive what you send us, such as your name and contact details."],
         ],
       },
       {
@@ -115,7 +95,7 @@ function privacy(c) {
             "ul",
             [
               "<strong>To provide the service</strong> — to sign you in, recognise your account, show your plan and unlock the Studio while your plan is active.",
-              "<strong>To manage plans</strong> — to switch on a plan when your payment is confirmed (or activate it by hand), to continue or end a plan, to count Cloud generations and Voice Enhancer runs against the monthly allowances, and to give each account its one free voice and make sure it is used only once.",
+              "<strong>To manage plans</strong> — to switch on a plan when your payment is confirmed (or activate it by hand), to renew, continue or end a plan and let you cancel a subscription, to count Voice Enhancer runs against the monthly allowances, and to give each account its one free voice and make sure it is used only once.",
               "<strong>To protect the service</strong> — to detect and prevent abuse, enforce limits and keep the service secure.",
               "<strong>To communicate</strong> — to reply to your questions and requests, and tell you about important changes to your account or these policies.",
               "<strong>To meet legal obligations</strong> — and to respond to lawful requests.",
@@ -134,6 +114,15 @@ function privacy(c) {
         ],
       },
       {
+        id: "affiliate",
+        title: "The affiliate program",
+        blocks: [
+          ["p", "If you activate an affiliate account we keep: the date and version of the Affiliate Terms you agreed to, the coupon code you chose and the link code we generated for you, a log of activity on the account (for example activation, your code, payout requests, and any request that looks like an attempt to change data), and the sales we have credited to you with the amounts, dates and the account that bought (shown to you only as a count and a total, never as a name). We keep your payout requests and the payouts we have made, which are protected by a signature so that changes made outside the Service can be detected."],
+          ["p", "When someone visits through your link we count the visit once per visitor per day. To do this we set a cookie named kuku_v with a random value and keep only a keyed, one-way hash of it, never the cookie itself and never an IP address. The code from a link is remembered in the visitor\u2019s browser for 30 days (kuku_ref) so that the discount can be applied; only the code is kept."],
+          ["p", "If you request a payout, the Service opens a ready-written WhatsApp message to us containing your name, email address, affiliate code, request reference and amount; we also record the request, and, if email is set up, send it to the owner. WhatsApp is a service of Meta Platforms and handles messages under its own privacy policy. If we ban an email address for breaking the Affiliate Terms, we keep that address on a block list so that it cannot return. You cannot delete an account that still has unpaid affiliate earnings until they have been paid out."],
+        ],
+      },
+      {
         id: "sharing",
         title: "Who else handles your information",
         blocks: [
@@ -145,9 +134,7 @@ function privacy(c) {
                 ["Google", "Sign-in with Google", "The Google account details you approve while signing in. See Google’s Privacy Policy."],
                 ["Netlify", "Hosts the website and runs our server code", "Technical information (IP address, browser, request details) and the data our server processes."],
                 ["Turso", "Hosts our account database", "The account and plan records described above."],
-          ["Stripe", "Takes card and other payments for plans", "The payment details, billing details and email address you enter on Stripe’s checkout page. We receive only a confirmation: the date, amount, currency, a payment reference and your email. See Stripe’s Privacy Policy."],
-                ["OpenRouter, Inc.", "Routes Cloud voice requests to the voice provider (only when you use Cloud)", "The text, style instruction and any voice sample you send in Cloud, plus an anonymous account code. See OpenRouter’s Privacy Policy."],
-          ["Fish Audio", "Makes the speech for Cloud voices (only when you use Cloud)", "The same information. It may store it and use it to train its models. See Fish Audio’s privacy policy."],
+          ["Stripe", "Takes card and other payments for plans", "The payment details, billing details and email address you enter on Stripe’s checkout page. We receive only confirmations: the date, amount, currency, a payment or invoice reference, your email and the state of your subscription. See Stripe’s Privacy Policy."],
           ["Email delivery provider (for example Gmail or Brevo)", "Delivers the update emails", "Your name, your email address and the message we send you."],
                 ["jsDelivr (cdn.jsdelivr.net)", "Delivers the ONNX Runtime library used by the voice engine", "Your IP address and browser details when the Studio loads."],
                 ["Hugging Face (huggingface.co)", "Hosts the voice model, the voice files and the voice samples downloaded into your browser", "Your IP address and browser details when the voice model, a voice file or a voice sample downloads."],
@@ -168,8 +155,10 @@ function privacy(c) {
               rows: [
                 ["kuku_session", "Cookie (HTTP-only, secure)", "Keeps you signed in", "Up to 30 days, or until you sign out"],
                 ["kuku_oauth_state", "Cookie (HTTP-only, secure)", "Protects the Google sign-in from forgery", "10 minutes"],
+                ["kuku_v", "Cookie (HTTP-only)", "Counts a visit through an affiliate link once per visitor per day (only a keyed hash of it is stored)", "Up to 6 months"],
+                ["kuku_ref (localStorage)", "Browser storage", "Remembers the affiliate link you came through, so your discount can be applied", "30 days, or until you subscribe or clear site data"],
                 ["kuku-voices", "Browser storage (IndexedDB)", "Your cloned voices", "Until you delete them or clear site data"],
-                ["kuku-results (IndexedDB)", "Your last five on-device generations (the audio), so a reload does not lose them", "Until you sign out, delete your account, clear site data, or make a sixth generation (the oldest goes first)."],
+                ["kuku-results (IndexedDB)", "Your last five generations (the audio), so a reload does not lose them", "Until you sign out, delete your account, clear site data, or make a sixth generation (the oldest goes first)."],
                 ["Cache Storage (voice model)", "The voice model for the fast built-in voices, downloaded once from Hugging Face so it does not have to be downloaded again", "Until you clear site data in your browser."],
                 ["kuku_my_voices_v1:<your account> (localStorage)", "The short list of voices you added to your studio from the Voice Library (just their ids)", "Until you remove them, delete your account or clear site data."],
                 ["Cache Storage: kuku-phonon-voices-v1, kuku-voice-samples-v1", "The files of voices you used and the samples you listened to, downloaded once from Hugging Face so they do not have to be downloaded again", "Until you clear site data in your browser."],
@@ -191,9 +180,8 @@ function privacy(c) {
               "<strong>Sign-in sessions</strong> — each expires 30 days after you sign in, and all are removed when your account is deleted.",
               "<strong>Plan activity records</strong> — kept with your account and removed with it.",
               "<strong>Voice Enhancer usage records</strong> (time and length only) — kept to apply the monthly allowance, and removed with your account.",
-              "<strong>Cloud generation records</strong> (time and number of characters only) — kept to apply the daily and monthly allowances, and removed with your account.",
-              "<strong>On-device usage records</strong> (time, number of characters and length of audio only) — kept to show your usage, and removed with your account.",
-              "<strong>Payment records</strong> (date, amount, currency, Stripe’s payment reference and the email you paid with) — kept for our accounting records for as long as the law requires. If you delete your account, the link to you (your account ID and email) is removed from the record; the amount and date stay.",
+              "<strong>Usage records</strong> (time, number of characters and length of audio only) — kept to show your usage, and removed with your account.",
+              "<strong>Payment records</strong> (date, amount, currency, Stripe’s payment or invoice reference and the email you paid with) — kept for our accounting records for as long as the law requires. If you delete your account, the link to you (your account ID and email) is removed from the record; the amount and date stay.",
               "<strong>Update email records</strong> (which update emails were sent to you, and delivery status) — removed with your account. Your unsubscribe choice is kept for as long as your account exists.",
               "<strong>Messages you send us</strong> — for as long as needed to handle your request and keep a record of it.",
               "<strong>Technical logs held by our providers</strong> — according to their own retention periods.",
@@ -268,9 +256,9 @@ function terms(c) {
         id: "service",
         title: "The Service",
         blocks: [
-          ["p", `${c.name} is a web studio. Today it offers <strong>Text to Speech</strong> (turning text you write into spoken audio, either On device or in the Cloud), <strong>Voice Cloning</strong> (creating a reusable digital voice from a sample you provide) and the <strong>Voice Enhancer</strong> (cleaning up a recording: removing noise and echo, evening out the volume and setting its loudness). Other tools shown on the site (Thumbnail Generator, Voice Cropping and Script Writer) are marked “Coming soon”, are not yet available, and may change or may never launch.`],
-          ["p", "The voice engine and the Voice Enhancer run in your browser. The first time you use them, your browser downloads the model and keeps it for later visits. Generating speech or enhancing audio uses your device’s processor, memory, storage and internet data. You are responsible for any data charges, and speed and quality depend on your device. Cloud voices are different: they are made by a cloud voice provider, not on your device (see “Cloud voices” below)."],
-          ["p", "For your convenience your browser keeps your last five on-device generations in its own storage, so a reload does not lose them. We never receive them and cannot recover them: if you sign out, clear your browser’s data, or make a sixth generation, the oldest is gone, so download anything you want to keep."],
+          ["p", `${c.name} is a web studio. Today it offers <strong>Text to Speech</strong> (turning text you write into spoken audio), <strong>Voice Cloning</strong> (creating a reusable digital voice from a sample you provide) and the <strong>Voice Enhancer</strong> (cleaning up a recording: removing noise and echo, evening out the volume and setting its loudness). Other tools shown on the site (Thumbnail Generator, Voice Cropping and Script Writer) are marked “Coming soon”, are not yet available, and may change or may never launch.`],
+          ["p", "The voice engine and the Voice Enhancer run in your browser. The first time you use them, your browser downloads the model and keeps it for later visits. Generating speech or enhancing audio uses your device’s processor, memory, storage and internet data. You are responsible for any data charges, and speed and quality depend on your device."],
+          ["p", "For your convenience your browser keeps your last five generations in its own storage, so a reload does not lose them. We never receive them and cannot recover them: if you sign out, clear your browser’s data, or make a sixth generation, the oldest is gone, so download anything you want to keep."],
         ],
       },
       {
@@ -293,18 +281,17 @@ function terms(c) {
         id: "plans",
         title: "Plans, payment and access",
         blocks: [
-          ["p", `Using the Studio requires an active plan. The Basic plan is currently <strong>${esc(c.price)}</strong> for one month, or <strong>${esc(c.priceYearly)}</strong> for twelve months paid in one payment, and includes On-device text to speech and voice cloning with no limit on the number of generations, subject to the fair-use rule and the per-generation limit below, plus 30 Voice Enhancer runs a month and, once Cloud voices launch, 2 Cloud generations a day. The price shown when you buy applies to the period you buy. A Pro plan (US$20 a month or US$200 a year) is coming soon: it cannot be bought yet, and its price and contents may change before it launches.`],
+          ["p", `Using the Studio requires an active plan. The Basic plan is a subscription costing <strong>${esc(c.price)}</strong> a month, or <strong>${esc(c.priceYearly)}</strong> a year (shown on the checkout page as “Basic plan” and “Basic plan (yearly)”), and includes text to speech and voice cloning with no limit on the number of generations, subject to the fair-use rule and the per-generation limit below, plus 30 Voice Enhancer runs a month. The price shown when you subscribe applies to the period you choose. A Pro plan (US$20 a month or US$200 a year) is coming soon: it cannot be bought yet, and its price and contents may change before it launches.`],
           [
             "ul",
             [
-              "<strong>How you pay.</strong> You pay for a plan by card, or another method Stripe offers where you live, on Stripe’s secure checkout page. Stripe processes the payment; this website never sees or stores your payment details. The price is shown before you pay, is charged once, in US dollars, and buys one month. If you would rather pay another way, contact us.",
+              "<strong>How you pay.</strong> You pay for a plan by card, or another method Stripe offers where you live, on Stripe’s secure checkout page. Stripe processes the payment; this website never sees or stores your payment details. The price is shown before you pay, and is charged in US dollars. If you would rather pay another way, contact us.",
               "<strong>Free voice.</strong> An account that has never had a plan can make one free voice: a single Text to Speech generation of up to 5,000 characters, once per account. It does not include voice cloning and is not saved, so download it as soon as it is ready. Once you have used it, or if your account has already had a plan, it is not available again. It is offered at our discretion, is not a plan or a trial of one, and we may change or withdraw it at any time.",
-              "<strong>Activation.</strong> Your plan switches on automatically as soon as Stripe confirms your payment, which is usually within seconds. If it does not, contact us with the email you paid with and we will activate it by hand. Your plan period starts when it is activated and lasts one calendar month.",
-              "<strong>Renewal.</strong> Plans do not renew automatically, and we never charge you again unless you choose to buy. To continue, buy another month (or year): it is added after your remaining time, or from the day you pay if your plan has already ended.",
-              "<strong>When a plan ends.</strong> Access to the Studio stops automatically at the end of the period and returns when you buy another month (or we continue it). Voices saved in your browser stay there but cannot be used until your plan is active again.",
+              "<strong>Activation.</strong> Your plan switches on automatically as soon as Stripe confirms your first payment, which is usually within seconds. If it does not, contact us with the email you paid with and we will activate it by hand. Your plan period starts when it is activated and lasts one month (or one year, if you chose yearly).",
+              "<strong>Automatic renewal and cancellation.</strong> The Basic plan renews automatically at the end of each month (or year) and we charge your payment method the price shown at checkout, until you cancel. You can cancel at any time from the Account page. Cancelling stops future renewals, and you keep your plan until the end of the period you have already paid for. We do not refund a period that has already started, unless the law says otherwise. If a renewal payment fails, Stripe will try again for a while and may email you; if it cannot be collected, the subscription ends. If we change the price, we will tell you before it applies to you, and you can cancel before then.",
+              "<strong>When a plan ends.</strong> Access to the Studio stops automatically at the end of the period you have paid for if you have cancelled (or if a renewal cannot be collected), and returns when you subscribe again (or we continue it). Voices saved in your browser stay there but cannot be used until your plan is active again.",
               "<strong>Voice Enhancer allowance.</strong> Every signed-in account can enhance 5 recordings a month, each up to 10 minutes long. While a plan is active this becomes 30 a month, each up to 30 minutes long. The allowance is counted per calendar month (UTC), restarts on the 1st and does not carry over. A run that fails or that you stop before it finishes is not counted. Enhancing happens on your device and the result is not stored by us, so download it when it is ready.",
-              "<strong>Cloud generations.</strong> Cloud voices are coming very soon and are not available yet. Once they launch, while a plan is active you can make 2 Cloud generations a day, each up to 5,000 characters, and up to 300,000 characters a month in total. Both are counted in UTC: the daily count restarts at midnight UTC, and the monthly total on the 1st; neither carries over. A generation that fails or that you cancel before it finishes is given back. Texts of more than about 3,000 characters can produce an unstable or faulty voice; pressing Generate still uses one of your generations, and generating again uses another. The free plan has no Cloud generations. On device is unlimited.",
-              "<strong>Limits.</strong> A single On-device generation can contain up to 10,000 characters with a plan (5,000 for the free voice), and a single Cloud generation up to 5,000 characters. We may adjust limits to keep the Service reliable.",
+              "<strong>Limits.</strong> A single generation can contain up to 10,000 characters with a plan (5,000 for the free voice). We may adjust limits to keep the Service reliable.",
               "<strong>Fair use.</strong> “No limit” means no cap on the number of generations for ordinary personal and business use. We may limit or end use that is automated, abusive, or places an unreasonable load on the Service.",
               "<strong>Taxes.</strong> Prices may not include taxes or payment-provider fees where these apply. You are responsible for them.",
             ],
@@ -342,22 +329,6 @@ function terms(c) {
         ],
       },
       {
-        id: "cloud",
-        title: "Cloud voices",
-        blocks: [
-          [
-            "ul",
-            [
-              "<strong>Coming very soon.</strong> Cloud voices are not available yet. Everything below describes how they will work when they launch.",
-              "<strong>Not private.</strong> In Cloud mode your text, any style instruction and any voice sample are sent through our server to a cloud voice provider (OpenRouter, Inc. and Fish Audio), which may store them and use them to train its models. Do not use Cloud for confidential or sensitive material; use On device for that. Our Privacy Policy explains this in full.",
-              "<strong>Availability.</strong> Cloud voices depend on third-party services. They can be slow, busy, limited, change, or be unavailable, and we may adjust or pause them at any time. We do not promise a particular speed, quality or voice, and the same text can sound different each time.",
-              "<strong>Your content.</strong> You must have the right to use the text you send, and you must not send anything unlawful. The rules in “Voice cloning and consent” apply equally to voices you clone in the Cloud.",
-              "<strong>Review before you rely on it.</strong> Generated audio can contain mistakes, mispronunciations or unexpected sounds. Listen to it before you publish it or rely on it.",
-            ],
-          ],
-        ],
-      },
-      {
         id: "cloning",
         title: "Voice cloning and consent",
         blocks: [
@@ -368,7 +339,7 @@ function terms(c) {
               "Never use a cloned voice to mislead people into believing a real person said something they did not, to commit fraud or harassment, or to get past voice-based security.",
               "Where the law or a platform’s rules require it, tell your audience that audio is AI-generated.",
               "You are responsible for complying with laws on privacy, personality and publicity rights, consent and AI-generated media.",
-              "We do not listen to your samples and cannot verify consent, so responsibility for it is yours. We may suspend accounts that misuse voice cloning. These rules also apply to voice samples you use in the Cloud, which are sent to our cloud voice provider.",
+              "We do not listen to your samples and cannot verify consent, so responsibility for it is yours. We may suspend accounts that misuse voice cloning.",
             ],
           ],
         ],
@@ -377,7 +348,7 @@ function terms(c) {
         id: "content",
         title: "Your content and generated audio",
         blocks: [
-          ["p", "On device, your text, recordings and generated audio are processed on your device and are not sent to us; in the Cloud they pass through our server to a cloud voice provider. Either way, we claim no rights in them. As between you and us, you own what you create, to the extent the law allows, and you are responsible for it and for how you use it."],
+          ["p", "Your text, recordings and generated audio are processed in your browser and are not sent to us. We claim no rights in them. As between you and us, you own what you create, to the extent the law allows, and you are responsible for it and for how you use it."],
           ["p", "The voice model and speech engine are made by third parties and are provided under their own licences. You must use the Service and its output consistently with those licences, which may place limits on how generated audio can be used."],
         ],
       },
@@ -450,4 +421,75 @@ function terms(c) {
   };
 }
 
-module.exports = { privacy, terms, esc };
+
+function affiliateTerms(c) {
+  const mail = c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : "the contact address shown on our website";
+  const law = c.country ? `the laws of ${esc(c.country)}` : `the laws of the country in which ${esc(c.legalName)} is established`;
+  return {
+    title: "Affiliate Terms",
+    description: `The rules of the ${c.name} affiliate program: how commissions are earned, how payouts work, and what is not allowed.`,
+    intro: `These Affiliate Terms (“Affiliate Terms”) apply to you if you activate an affiliate account on ${c.name} (the “Service”), operated by ${esc(c.legalName)}. They are in addition to our <a href="/terms">Terms &amp; Conditions</a> and <a href="/privacy">Privacy Policy</a>. By pressing the button that activates your affiliate account you agree to them. If you do not agree, do not activate it.`,
+    sections: [
+      { id: "program", title: "The program", blocks: [
+        ["p", "As an affiliate you get a personal <strong>coupon code</strong> and a personal <strong>link</strong>. When a new subscriber pays for a plan using your code or your link, you earn a <strong>commission of US$2.00</strong> for that sale. The new subscriber gets a discount on their <strong>first payment only</strong>: <strong>US$2.00 off</strong> a first monthly payment (US$8.00 instead of US$10.00) or <strong>US$10.00 off</strong> a first yearly payment (US$90.00 instead of US$100.00). Renewals are at the normal price."],
+        ["p", "Amounts, rules and discounts may change for future sales (see “Changes”). The program is free to join and you have no obligation to promote us."],
+      ] },
+      { id: "joining", title: "Joining", blocks: [["ul", [
+        "You must be at least 18 years old, or the age of majority where you live, and able to enter into a binding contract.",
+        "You need an account on the Service. You may have <strong>one</strong> affiliate account. It is personal: do not share, sell or transfer it.",
+        "You must follow the law wherever you promote us, including advertising and consumer rules. <strong>You must clearly disclose</strong> that you earn a commission when you share your code or link (for example “affiliate link” or “I earn a commission”).",
+      ]]] },
+      { id: "codes", title: "Your code and link", blocks: [["ul", [
+        "You choose your coupon code once. It is unique to you, it cannot be changed by you, and nobody else can have the same one.",
+        "Your link is generated by us and is also unique to you. Do not alter it, disguise it or build your own variations of it.",
+        "Your code must not impersonate or be confusable with us or another brand, and must not be offensive or misleading. We may remove or replace a code that is.",
+      ]]] },
+      { id: "earning", title: "What earns a commission", blocks: [
+        ["p", "A commission is earned only when a <strong>new subscriber’s first payment</strong> through your code or link has been successfully collected and confirmed by our payment provider. Visits, clicks and sign-ups earn nothing by themselves."],
+        ["p", "<strong>No commission is earned</strong> on: your own purchases, or purchases made by accounts you control or that were created or encouraged to claim a commission (including other email addresses of the same person); someone who has paid before; the free voice; payments that are refunded, reversed, disputed or found to be fraudulent; or orders we cancel. If a payment you were credited for is later refunded or reversed, the commission is taken back, including from future payouts."],
+        ["p", "We decide in good faith whether a sale qualifies. A commission only becomes payable after a short holding period (currently 7 days) so that refunds can be dealt with."],
+      ] },
+      { id: "records", title: "Your dashboard and our records", blocks: [
+        ["p", "Your dashboard shows clicks, buyers, sales and earnings. Click counts are for information only: they never earn money. The figures come from our records, which are protected against alteration. We may correct a figure that is wrong. If you think a figure is wrong, contact us and we will look into it. Our records are final unless there is a clear mistake."],
+      ] },
+      { id: "payouts", title: "Payouts", blocks: [["ul", [
+        "The minimum payout is <strong>US$20.00</strong> of payable earnings. You cannot ask for a payout before reaching it. Payable earnings are commissions that have passed the holding period and have not yet been paid.",
+        "When you are eligible, the dashboard lets you request a payout. This records a request with a reference and opens a ready-written message to us on WhatsApp, which includes your email address, code and reference so that we can find you. You may need to confirm your details with us.",
+        "We pay in US dollars, by a method we agree with you. You must give accurate details. Fees charged by a payment method may be deducted. You are responsible for any taxes on what you earn.",
+        "We may delay a payout while we check a sale, a refund or suspected misuse, or to confirm your identity.",
+        "When we have paid you, the amount moves from “payable” to “paid” on your dashboard.",
+      ]]] },
+      { id: "prohibited", title: "What is not allowed", blocks: [
+        ["p", "<strong>Tampering with the affiliate program or its data will result in the permanent ban of your email address and the loss of all unpaid commissions.</strong> That includes trying to change, forge, inflate or bypass your figures, codes, links, requests or payments; sending altered or invented requests to the Service; trying to see or change another person’s data; or helping anyone else do so."],
+        ["ul", [
+          "Buying through your own code or link, or through accounts you control, to earn a commission or a discount.",
+          "Fake accounts, bots, scripts, click farms, paid or automated visits, or any other way of creating false clicks or sales.",
+          "Spam, misleading or exaggerated claims about the Service or about what people can earn, or promotion that is unlawful or abusive.",
+          "Bidding on our name or brand in advertising, or making your promotion look like it comes from us.",
+          "Offering money or rewards for purchases in a way that breaks the rules of the platform you use or the law.",
+        ]],
+      ] },
+      { id: "safeguards", title: "Monitoring and automatic safeguards", blocks: [
+        ["p", "We keep a record of activity on affiliate accounts (for example activation, the code you chose, payout requests and any request that looks like an attempt to change data). Automatic safeguards may <strong>pause</strong> your affiliate account if they detect signs of tampering: while it is paused you earn nothing new and cannot request a payout until we have looked at it. A pause is not a ban; we decide that. We may contact you to ask questions."],
+      ] },
+      { id: "ending", title: "Suspension and ending", blocks: [
+        ["p", "You can stop being an affiliate at any time. We can suspend or end your affiliate account, or the program, at any time. If it ends for any reason other than a breach of these Affiliate Terms, we will pay the earnings that are payable and have reached the minimum. If you breach them, unpaid commissions are forfeited and we may ban your email address."],
+      ] },
+      { id: "changes", title: "Changes", blocks: [
+        ["p", "We may change the commission, the discount, the holding period, the minimum payout or these Affiliate Terms, or end the program. Changes apply to future sales and are shown on the affiliate page; the date above shows the latest version. If you keep using the program after a change, you accept it."],
+      ] },
+      { id: "relationship", title: "Your relationship with us", blocks: [
+        ["p", `You are an independent promoter, not an employee, partner or agent of ${esc(c.legalName)}. You have no authority to make promises on our behalf, and you must not say or suggest that we endorse you. We do not guarantee that you will earn anything.`],
+      ] },
+      { id: "data", title: "Your information", blocks: [
+        ["p", "What we record about the program, and who it is shared with, is described in the <a href=\"/privacy\">Privacy Policy</a>."],
+      ] },
+      { id: "liability", title: "Liability and law", blocks: [
+        ["p", `To the extent the law allows, we are not liable for lost earnings or indirect losses connected with the program, and our total liability to you is limited to the earnings that are payable to you. Nothing here limits liability that cannot be limited by law. These Affiliate Terms are governed by ${law}, as set out in the Terms &amp; Conditions.`],
+      ] },
+      { id: "contact", title: "Contact", blocks: [["p", `Questions about the program: ${mail}.`]] },
+    ],
+  };
+}
+
+module.exports = { privacy, terms, affiliateTerms, esc };

@@ -11,7 +11,6 @@ import { getMine, addVoice, removeVoice } from "./my-voices.js";
 import { toggleSample, onSampleState, sampleState, stopSample } from "./voice-sample.js";
 
 const dotFor = (id) => GRADS[[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % GRADS.length];
-const OTHER_LANGUAGES = "These voices speak their own language. On your device they run on Phonon 31M, an English-first model, so listen to the sample first: how well every language comes out when you generate your own text isn’t something we have verified.";
 const mmss = (t) => `${Math.floor((t || 0) / 60)}:${String(Math.floor((t || 0) % 60)).padStart(2, "0")}`;
 
 function needLogin(back) {
@@ -92,7 +91,7 @@ function mountList(view) {
     <div style="animation:kin 1.1s cubic-bezier(.16,1,.3,1) both">
       <div class="crumb">Voices</div>
       <h1 class="acct-h">Voice library</h1>
-      <p class="acct-sub">${total} voices that run on your device. Hear a sample, then add the ones you like to your studio.</p>
+      <p class="acct-sub">${total} voices. Hear a sample, then add the ones you like to your studio.</p>
     </div>
     <div class="lib-bar" data-r="1">
       <input id="q" class="inp lib-q" type="search" placeholder="Search by name or style: calm, British, young, deep…" aria-label="Search voices" autocomplete="off">
@@ -102,10 +101,9 @@ function mountList(view) {
         ${ctx.user ? `<button type="button" class="chip" id="onlyMine" aria-pressed="false">My studio</button>` : ""}
       </div>
       <div class="lib-meta"><span id="count"></span>${ctx.user ? `<a class="linkbtn" href="#/studio" id="toStudio"></a>` : `<a class="linkbtn" href="#/login" id="signin">Sign in to build your studio</a>`}</div>
-      <div class="lib-note" id="note" hidden>${OTHER_LANGUAGES}</div>
-    </div>
+          </div>
     <div class="lib-grid" id="grid" data-r="2"></div>
-    <p class="lib-fine">Voices and samples by <a href="https://huggingface.co/gradium/phonon-voices" target="_blank" rel="noopener">Gradium</a> (Phonon voice catalog, Apache-2.0). A sample is a short recording made with Phonon 31M. Samples load from Hugging Face the first time you play one.</p>
+    <p class="lib-fine">Voices and samples by <a href="https://huggingface.co/gradium/phonon-voices" target="_blank" rel="noopener">Gradium</a> (Apache-2.0). </p>
   </section>`;
   const $ = (s) => view.querySelector(s);
   const grid = $("#grid");
@@ -114,7 +112,6 @@ function mountList(view) {
     const mine = ctx.user ? new Set(getMine(ctx.user.id)) : null;
     const list = allVoices().filter((v) => matchesVoice(v, { q: state.q, group: state.group, gender: state.gender, ids: state.onlyMine ? mine : null }));
     $("#count").textContent = `${list.length} of ${total} voices`;
-    $("#note").hidden = !["fr", "de", "es", "pt"].includes(state.group);
     grid.innerHTML = list.length ? list.map(card).join("") : `<div class="empty lib-empty">No voice matches. Try fewer words, or <button class="linkbtn" id="clear">clear the filters</button>.</div>`;
     const n = $("#toStudio"); if (n && mine) n.textContent = `My studio: ${mine.size} voice${mine.size === 1 ? "" : "s"}`;
     shared.paintAdd(); shared.paintSamples();
@@ -144,7 +141,6 @@ function mountDetail(view, id) {
   const all = allVoices(), i = all.findIndex((x) => x.id === v.id);
   const prev = all[(i - 1 + all.length) % all.length], next = all[(i + 1) % all.length];
   const like = all.filter((x) => x.id !== v.id && x.locale === v.locale && x.gender === v.gender).slice(0, 4);
-  const other = ["fr", "de", "es", "pt"].includes(groupOf(v));
   view.innerHTML = `
   <section class="sec-pad lib vd">
     <div style="animation:kin 1.1s cubic-bezier(.16,1,.3,1) both">
@@ -154,13 +150,12 @@ function mountDetail(view, id) {
     <div class="card vd-card" data-r="1">
       <p class="vd-about">${esc(v.about)}</p>
       <div class="vd-player"><button class="vd-play" type="button" data-smp="${esc(v.id)}">▶</button><div class="vd-bar" aria-hidden="true"><i></i></div><span class="vd-time"></span></div>
-      <p class="vd-fine">The official sample, made by Gradium with Phonon 31M. It loads from Hugging Face the first time you press play.</p>
-      ${other ? `<div class="lib-note">${OTHER_LANGUAGES}</div>` : ""}
+      <p class="vd-fine">A short sample of this voice.</p>
       <div class="vd-actions"><button class="btn-dark lv-add vd-add" type="button" data-add="${esc(v.id)}"></button><button class="btn-ghost" type="button" id="use">Use in Text to Speech</button></div>
     </div>
     ${like.length ? `<h2 class="vd-h2" data-r="2">More like ${esc(v.name)}</h2><div class="lib-grid" data-r="2">${like.map(card).join("")}</div>` : ""}
     <div class="vd-nav" data-r="2"><a class="linkbtn" href="${voicePage(prev)}">← ${esc(prev.name)}</a><a class="linkbtn" href="${voicePage(next)}">${esc(next.name)} →</a></div>
-    <p class="lib-fine">Voice and sample by <a href="https://huggingface.co/gradium/phonon-voices" target="_blank" rel="noopener">Gradium</a> (Phonon voice catalog, Apache-2.0).</p>
+    <p class="lib-fine">Voice and sample by <a href="https://huggingface.co/gradium/phonon-voices" target="_blank" rel="noopener">Gradium</a> (Apache-2.0).</p>
   </section>`;
   const shared = bindShared(view, {});
   view.querySelector("#use").addEventListener("click", () => {

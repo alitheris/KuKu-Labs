@@ -1,4 +1,4 @@
-// tests/usage.test.js — the usage numbers on the Account page (Cloud, On device, Voice Enhancer).
+// tests/usage.test.js — the usage numbers on the Account page (Text to Speech and the Voice Enhancer).
 const os = require("os");
 const path = require("path");
 const assert = require("assert");
@@ -31,13 +31,12 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
     assert.strictEqual((await fetch(B + "/api/usage")).status, 401);
     assert.strictEqual((await fetch(B + "/api/usage/device", { method: "POST", headers: { "content-type": "application/json", origin: B }, body: "{}" })).status, 401);
   });
-  await test("a new account starts at zero, and the answer has Cloud, On device and the Voice Enhancer", async () => {
+  await test("a new account starts at zero, and the answer has Text to Speech and the Voice Enhancer", async () => {
     const j = await (await get("/api/usage", paid)).json();
-    assert.deepStrictEqual([j.cloud.perDay, j.cloud.usedToday, j.cloud.monthCharLimit, j.cloud.maxChars], [2, 0, 300000, 5000]);
     assert.deepStrictEqual([j.device.unlimited, j.device.maxChars, j.device.today.generations, j.device.month.chars, j.device.total.generations], [true, 10000, 0, 0, 0]);
     assert.deepStrictEqual([j.enhance.limit, j.enhance.used, j.enhance.remaining, j.enhance.secondsThisMonth], [30, 0, 30, 0]);
     const f = await (await get("/api/usage", free)).json();
-    assert.deepStrictEqual([f.cloud.tier, f.cloud.perDay, f.device.unlimited, f.device.maxChars, f.enhance.limit], ["free", 0, false, 5000, 5]);
+    assert.deepStrictEqual([f.device.unlimited, f.device.maxChars, f.enhance.limit], [false, 5000, 5]);
   });
   await test("an on-device generation is recorded as a count — and only once, however many times it is reported", async () => {
     const a = await post("/api/usage/device", paid, { id: "gen-0001-abcd", chars: 1200, seconds: 80 });
