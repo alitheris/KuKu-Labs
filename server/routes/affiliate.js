@@ -38,6 +38,8 @@ async function dashboard(aff, req) {
     request: open ? { code: open.code, amountCents: Number(open.amount_cents), createdAt: Number(open.created_at) } : null,
     canRequest: aff.status === "active" && !!aff.code && !frozen && !open && L.payable >= A.MIN_PAYOUT_CENTS,
     underReview: frozen, // a figure was changed outside the app: payouts wait until the owner has looked
+    sixMonth: Number(aff.recurring_months) > 0, // on the 6-month program (stated in the Affiliate Terms)
+    promotion: await A.promotionProgress(aff),
   };
 }
 

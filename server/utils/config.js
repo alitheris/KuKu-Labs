@@ -53,7 +53,7 @@ function legalConfig(req) {
     siteUrl: baseUrl(req),
     price: "US$10",
     priceYearly: "US$100",
-    updated: "October 6, 2026",
+    updated: "October 24, 2026",
   };
 }
 
@@ -197,6 +197,7 @@ function publicConfig() {
   return {
     paymentsEnabled: stripeSettings().enabled, // true when people can pay for a plan online
     googleEnabled: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+    pocket18: process.env.POCKET18 !== "off", // the Pocket TTS 18M model (donated voices, English cloning): set POCKET18=off in the site settings to switch it off
     supportContact: process.env.SUPPORT_CONTACT || "",
     supportLabel: process.env.SUPPORT_LABEL || "",
   };

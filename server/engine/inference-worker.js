@@ -23,14 +23,76 @@ self.postMessage({ type: "status", status: "Worker Thread Started", state: "idle
 // ort is declared by the ONNX Runtime library when loaded via importScripts in loadOrt()
 
 const DEFAULT_LANGUAGE = "english_2026-04";
-const LANGUAGE_BUNDLES = ["english_2026-04", "german", "italian", "portuguese", "spanish"];
-const MODEL_STEMS = {
+// ---------------------------------------------------------------------------
+// KUKU Labs: Kyutai's Pocket TTS 18.2M "english_18m_refl_2026-10" (reward fine-tuned, English only, CC BY 4.0),
+// as converted to ONNX by maxime/pocket-tts-18m-onnx. Pinned to ONE commit, and every file is checked against its SHA-256
+// below, so the model can't change under you. Its bundle description is built in (no extra request): it is the bundle.json
+// of that commit, trimmed to what the engine uses.
+const POCKET18_ID = "english_18m_refl_2026-10";
+const POCKET18_REV = "9b874ef8e0be4a95a352a0fe0455e064e75404e0";
+const POCKET18_BASE = `https://huggingface.co/maxime/pocket-tts-18m-onnx/resolve/${POCKET18_REV}/${POCKET18_ID}`;
+const POCKET18_SHA256 = {
+  "bos_before_voice.npy": "d97e3da56daa983e0413ba4ef0658f5a62882b3096ad55e8c84508924c5fc2d4",
+  "flow_lm_flow.onnx": "328ad17e38feafd0f4bd23022d4c62d3066e826d1028305a7710a561aa2ff61d",
+  "flow_lm_main_int8.onnx": "64a79e04a020b0719eb8e2f21474d1b0ca9d8e94c14f7091bf57b8f787e3040a",
+  "mimi_decoder.onnx": "93a0020ea8e55a51921bf3f2c49234b6aace265b13a8123e4af10dd6d1b352da",
+  "mimi_encoder.onnx": "d112b95bf28e6c9971fb1bfde5982b4fc11e89594367891ed6d5b736bb298c32",
+  "text_conditioner.onnx": "48f1d6edfaebced28b110992625a29209eb96dd303ae70fed0538a50f59e62ec",
+  "tokenizer.model": "d461765ae179566678c93091c5fa6f2984c31bbe990bf1aa62d92c64d91bc3f6"
+};
+const POCKET18_BUNDLE = {"format":"pocket-tts-onnx","version":2,"model":"english_18m_refl_2026-10","sample_rate":24000,"frame_rate":12.5,"frame_size":1920,"dims":{"latent":32,"conditioning":64,"text_embedding":512,"kv_heads":8,"head_dim":64,"layers":8},"flow":{"type":"drifting","decode_steps":1},"temperature":0.3,"noise_clamp":null,"eos":{"threshold":-1.0,"min_frames":6,"frames_after_eos":{"max_short_words":4,"short":5,"long":3}},"max_gen":{"tokens_per_second":3.0,"padding_seconds":2.0},"decoder_steps_per_latent":16,"insert_bos_before_voice":true,"graphs":{"flow_lm_main":{"states":[{"name":"state_offset","output":"out_state_offset","shape":[1],"dtype":"int64"},{"name":"state_cache_0","output":"out_state_cache_0","shape":[2,1,-1,8,64],"dtype":"float32"},{"name":"state_cache_1","output":"out_state_cache_1","shape":[2,1,-1,8,64],"dtype":"float32"},{"name":"state_cache_2","output":"out_state_cache_2","shape":[2,1,-1,8,64],"dtype":"float32"},{"name":"state_cache_3","output":"out_state_cache_3","shape":[2,1,-1,8,64],"dtype":"float32"},{"name":"state_cache_4","output":"out_state_cache_4","shape":[2,1,-1,8,64],"dtype":"float32"},{"name":"state_cache_5","output":"out_state_cache_5","shape":[2,1,-1,8,64],"dtype":"float32"},{"name":"state_cache_6","output":"out_state_cache_6","shape":[2,1,-1,8,64],"dtype":"float32"},{"name":"state_cache_7","output":"out_state_cache_7","shape":[2,1,-1,8,64],"dtype":"float32"}]},"mimi_decoder":{"states":[{"name":"state_step","output":"out_state_step","shape":[1],"dtype":"int64"},{"name":"state_upsample_1","output":"out_state_upsample_1","shape":[1,128,16],"dtype":"float32"},{"name":"state_window_0","output":"out_state_window_0","shape":[2,1,50,4,32],"dtype":"float32"},{"name":"state_window_1","output":"out_state_window_1","shape":[2,1,50,4,32],"dtype":"float32"},{"name":"state_window_2","output":"out_state_window_2","shape":[2,1,50,4,32],"dtype":"float32"},{"name":"state_window_3","output":"out_state_window_3","shape":[2,1,50,4,32],"dtype":"float32"},{"name":"state_window_4","output":"out_state_window_4","shape":[2,1,50,4,32],"dtype":"float32"},{"name":"state_window_5","output":"out_state_window_5","shape":[2,1,50,4,32],"dtype":"float32"},{"name":"state_window_6","output":"out_state_window_6","shape":[2,1,50,4,32],"dtype":"float32"},{"name":"state_window_7","output":"out_state_window_7","shape":[2,1,50,4,32],"dtype":"float32"},{"name":"state_window_8","output":"out_state_window_8","shape":[2,1,50,4,32],"dtype":"float32"},{"name":"state_window_9","output":"out_state_window_9","shape":[2,1,50,4,32],"dtype":"float32"},{"name":"state_window_10","output":"out_state_window_10","shape":[2,1,50,4,32],"dtype":"float32"},{"name":"state_window_11","output":"out_state_window_11","shape":[2,1,50,4,32],"dtype":"float32"},{"name":"state_conv_14","output":"out_state_conv_14","shape":[1,128,2],"dtype":"float32"},{"name":"state_convtr_15","output":"out_state_convtr_15","shape":[1,128,6],"dtype":"float32"},{"name":"state_conv_16","output":"out_state_conv_16","shape":[1,128,2],"dtype":"float32"},{"name":"state_convtr_17","output":"out_state_convtr_17","shape":[1,64,5],"dtype":"float32"},{"name":"state_conv_18","output":"out_state_conv_18","shape":[1,64,2],"dtype":"float32"},{"name":"state_convtr_19","output":"out_state_convtr_19","shape":[1,32,4],"dtype":"float32"},{"name":"state_conv_20","output":"out_state_conv_20","shape":[1,32,2],"dtype":"float32"},{"name":"state_conv_21","output":"out_state_conv_21","shape":[1,32,2],"dtype":"float32"}]}}};
+const LANGUAGE_BUNDLES = ["english_2026-04", POCKET18_ID, "german", "italian", "portuguese", "spanish"];
+const LEGACY_STEMS = {
     mimi_encoder: "mimi_encoder_int8.onnx",
     text_conditioner: "text_conditioner_int8.onnx",
     flow_lm_main: "flow_lm_main_int8.onnx",
     flow_lm_flow: "flow_lm_flow_int8.onnx",
     mimi_decoder: "mimi_decoder_int8.onnx",
 };
+// the new model: only the transformer is 8-bit; the rest stay full precision (the decoder especially: 8-bit there can add roughness)
+const POCKET18_STEMS = {
+    mimi_encoder: "mimi_encoder.onnx",
+    text_conditioner: "text_conditioner.onnx",
+    flow_lm_main: "flow_lm_main_int8.onnx",
+    flow_lm_flow: "flow_lm_flow.onnx",
+    mimi_decoder: "mimi_decoder.onnx",
+};
+const isPocket18 = (language) => language === POCKET18_ID;
+const stemsFor = (language) => (isPocket18(language) ? POCKET18_STEMS : LEGACY_STEMS);
+
+/** The new bundle's description, in the shape the rest of this worker already understands. */
+function adaptV2Bundle(b) {
+    const manifest = (states) => states.map((s) => ({
+        input_name: s.name,
+        output_name: s.output,
+        dtype: s.dtype,
+        shape: s.shape.map((d) => (d < 0 ? 0 : d)), // a growing dimension starts empty
+        fill: "zeros",
+    }));
+    return {
+        v2: true,
+        sample_rate: b.sample_rate,
+        samples_per_frame: b.frame_size,
+        frame_rate: b.frame_rate,
+        latent_dim: b.dims.latent,
+        conditioning_dim: b.dims.conditioning,
+        text_embedding_dim: b.dims.text_embedding,
+        max_token_per_chunk: 50,
+        tokenizer_file: "tokenizer.model",
+        bos_before_voice_file: "bos_before_voice.npy",
+        insert_bos_before_voice: !!b.insert_bos_before_voice,
+        predefined_voices: [],
+        pad_with_spaces_for_short_inputs: true,
+        flow_drifting: !!(b.flow && b.flow.type === "drifting"),
+        eos_threshold: b.eos.threshold,
+        eos_min_frames: b.eos.min_frames,
+        eos_rules: b.eos.frames_after_eos,
+        max_gen: b.max_gen,
+        temperature_scale: b.temperature / 0.7, // the Calmness setting is centred on 0.7; this model likes 0.3
+        flow_lm_state_manifest: manifest(b.graphs.flow_lm_main.states),
+        mimi_state_manifest: manifest(b.graphs.mimi_decoder.states),
+    };
+}
 const DEBUG_LOGS = false;
 let CHUNK_GAP_SEC = 0.25;
 let genTemperature = 0.7;
@@ -65,6 +127,8 @@ let currentSampleRate = 24000;
 let currentSamplesPerFrame = 1920;
 let currentLatentDim = 32;
 let currentConditioningDim = 1024;
+let currentTextEmbDim = 1024;
+let nanFillRetried = false;
 let currentMaxTokenPerChunk = 50;
 
 let predefinedVoiceRecords = {};
@@ -89,7 +153,12 @@ let isReady = false;
 const HF_CDN_BASE = "https://huggingface.co/spaces/KevinAHM/pocket-tts-web/resolve/main";
 
 function bundleDir(language) {
-    return `${HF_CDN_BASE}/onnx/${language}`;
+    return isPocket18(language) ? POCKET18_BASE : `${HF_CDN_BASE}/onnx/${language}`;
+}
+
+async function sha256Hex(bytes) {
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function bundlePath(language, filename) {
@@ -188,6 +257,11 @@ async function downloadAll(language, files) {
             }
             out[e.name] = buf;
             if (putting) await putting;
+            const want = isPocket18(language) ? POCKET18_SHA256[e.name] : null;
+            if (want && (await sha256Hex(buf)) !== want) { // not the file we pinned: never use it, never keep it
+                if (cache) { try { await cache.delete(e.url); } catch (x) {} }
+                throw new Error(`The model file ${e.name} didn't match its checksum, so it was not used.`);
+            }
         })
     );
     postPct(0.85, true);
@@ -539,6 +613,7 @@ async function ensureEncoderSessionLoaded() {
     if (mimiEncoderSession) {
         return;
     }
+    const MODEL_STEMS = stemsFor(currentLanguage);
     postMessage({ type: "status", status: "Loading voice encoder...", state: "loading" });
     const sessionOptions = {
         executionProviders: ["wasm"],
@@ -588,6 +663,7 @@ function prepareTextPrompt(text) {
 
     const wordCount = prompt.split(/\s+/).filter(Boolean).length;
     let framesAfterEos = wordCount <= 4 ? 3 : 1;
+    if (bundleMetadata.eos_rules) framesAfterEos = wordCount <= bundleMetadata.eos_rules.max_short_words ? bundleMetadata.eos_rules.short : bundleMetadata.eos_rules.long;
     if (bundleMetadata.model_recommended_frames_after_eos != null) {
         framesAfterEos = Number(bundleMetadata.model_recommended_frames_after_eos);
     }
@@ -764,16 +840,23 @@ async function loadBundle(language, { initialLoad = false } = {}) {
     currentLanguage = language;
     currentBundleDir = bundleDir(language);
 
-    const metadataResponse = await fetch(bundlePath(language, "bundle.json"));
-    if (!metadataResponse.ok) {
-        throw new Error(`Failed to load bundle metadata for ${language}`);
+    const MODEL_STEMS = stemsFor(language);
+    if (isPocket18(language)) {
+        bundleMetadata = adaptV2Bundle(POCKET18_BUNDLE);
+    } else {
+        const metadataResponse = await fetch(bundlePath(language, "bundle.json"));
+        if (!metadataResponse.ok) {
+            throw new Error(`Failed to load bundle metadata for ${language}`);
+        }
+        bundleMetadata = await metadataResponse.json();
     }
-    bundleMetadata = await metadataResponse.json();
+    nanFillRetried = false;
 
     currentSampleRate = Number(bundleMetadata.sample_rate);
     currentSamplesPerFrame = Number(bundleMetadata.samples_per_frame);
     currentLatentDim = Number(bundleMetadata.latent_dim);
     currentConditioningDim = Number(bundleMetadata.conditioning_dim);
+    currentTextEmbDim = Number(bundleMetadata.text_embedding_dim || bundleMetadata.conditioning_dim); // the size of a word's embedding (the same number as the line above for the older models)
     currentMaxTokenPerChunk = Number(bundleMetadata.max_token_per_chunk || 50);
     isReady = false;
 
@@ -811,7 +894,8 @@ async function loadBundle(language, { initialLoad = false } = {}) {
         { name: MODEL_STEMS.mimi_decoder },
         { name: bundleMetadata.tokenizer_file },
         ...(bundleMetadata.bos_before_voice_file ? [{ name: bundleMetadata.bos_before_voice_file, optional: true }] : []),
-        { name: "voices.bin", optional: true },
+        // the new model downloads its voice encoder with the rest (so everything is in the browser at once); the older ones fetch it only when cloning
+        ...(isPocket18(language) ? [{ name: MODEL_STEMS.mimi_encoder }] : [{ name: "voices.bin", optional: true }]),
     ]);
     let stagePct = 0.85;
     const stage = (session) => {
@@ -884,6 +968,7 @@ async function loadBundle(language, { initialLoad = false } = {}) {
         const bosBytes = dl[bundleMetadata.bos_before_voice_file];
         if (bosBytes) {
             bosBeforeVoice = parseNpyFloat32(bosBytes.buffer);
+            if (bundleMetadata.v2 && bosBeforeVoice.shape.length !== 3) bosBeforeVoice = { data: bosBeforeVoice.data, shape: [1, bosBeforeVoice.data.length / currentTextEmbDim, currentTextEmbDim] };
         }
     }
 
@@ -937,7 +1022,7 @@ self.onmessage = async (e) => {
 
     try {
         if (type === "load") {
-            await loadBundle(DEFAULT_LANGUAGE, { initialLoad: true });
+            await loadBundle((data && data.language) || DEFAULT_LANGUAGE, { initialLoad: true });
             return;
         }
 
@@ -1055,7 +1140,14 @@ async function startGeneration(text, voiceName) {
         }
         currentVoiceName = voiceName;
 
-        await runGenerationPipeline(voiceName, chunks, framesAfterEos, alive);
+        try {
+            await runGenerationPipeline(voiceName, chunks, framesAfterEos, alive);
+        } catch (err) {
+            if (!(err && err.message === "NAN_AUDIO") || nanFillRetried) throw err;
+            nanFillRetried = true;
+            for (const entry of bundleMetadata.mimi_state_manifest) if (/^state_window/.test(entry.input_name)) entry.fill = "nan";
+            await runGenerationPipeline(voiceName, chunks, framesAfterEos, alive);
+        }
     } catch (err) {
         console.error("Generation error:", err);
         postMessage({ type: "error", error: err.toString() });
@@ -1074,7 +1166,9 @@ async function startGeneration(text, voiceName) {
 async function runGenerationPipeline(voiceName, chunks, framesAfterEos, alive) {
     let mimiState = initStateFromManifest(bundleMetadata.mimi_state_manifest);
     const emptySeq = createTensor("float32", new Float32Array(0), [1, 0, currentLatentDim]);
-    const emptyTextEmb = createTensor("float32", new Float32Array(0), [1, 0, currentConditioningDim]);
+    const emptyTextEmb = createTensor("float32", new Float32Array(0), [1, 0, currentTextEmbDim]);
+    const eosThreshold = bundleMetadata.eos_threshold != null ? bundleMetadata.eos_threshold : -4.0;
+    const eosMinFrames = bundleMetadata.eos_min_frames || 0;
     const baseFlowState = voiceConditioningCache.get(voiceName);
     if (!baseFlowState) {
         throw new Error(`Voice conditioning cache missing for '${voiceName}'.`);
@@ -1127,7 +1221,9 @@ async function runGenerationPipeline(voiceName, chunks, framesAfterEos, alive) {
         let chunkEnded = false;
         let chunkGenTimeMs = 0;
 
-        for (let step = 0; step < MAX_FRAMES; step++) {
+        // the new model says how long a chunk may be: tokens / 3 per second, plus 2 seconds, at 12.5 frames a second
+        const maxSteps = bundleMetadata.max_gen ? Math.min(MAX_FRAMES, Math.ceil((tokenIds.length / bundleMetadata.max_gen.tokens_per_second + bundleMetadata.max_gen.padding_seconds) * bundleMetadata.frame_rate)) : MAX_FRAMES;
+        for (let step = 0; step < maxSteps; step++) {
             if (!alive()) break;
             if (step > 0 && step % 4 === 0) {
                 await new Promise((resolve) => setTimeout(resolve, 0));
@@ -1145,13 +1241,13 @@ async function runGenerationPipeline(voiceName, chunks, framesAfterEos, alive) {
 
             const conditioning = arResult.conditioning;
             const eosLogit = arResult.eos_logit.data[0];
-            const isEos = eosLogit > -4.0;
+            const isEos = step >= eosMinFrames && eosLogit > eosThreshold;
             if (isEos && eosStep == null) {
                 eosStep = step;
             }
             const shouldStop = eosStep != null && step >= eosStep + framesAfterEos;
 
-            const temperature = genTemperature;
+            const temperature = genTemperature * (bundleMetadata.temperature_scale || 1);
             const std = Math.sqrt(temperature);
             const latentData = new Float32Array(currentLatentDim);
             for (let i = 0; i < currentLatentDim; i++) {
@@ -1163,7 +1259,15 @@ async function runGenerationPipeline(voiceName, chunks, framesAfterEos, alive) {
             }
 
             const dt = 1.0 / LSD_STEPS;
-            for (let lsdIndex = 0; lsdIndex < LSD_STEPS; lsdIndex++) {
+            if (bundleMetadata.flow_drifting) {
+                // the new model's sampling head: ONE step that returns the latent itself (the older ones return a direction to move in)
+                const flowResult = await flowLmFlowSession.run({
+                    c: conditioning,
+                    x: createTensor("float32", latentData, [1, currentLatentDim]),
+                });
+                latentData.set(flowResult[flowLmFlowSession.outputNames[0]].data);
+            }
+            for (let lsdIndex = 0; !bundleMetadata.flow_drifting && lsdIndex < LSD_STEPS; lsdIndex++) {
                 const flowResult = await flowLmFlowSession.run({
                     c: conditioning,
                     s: stTensors[lsdIndex].s,
@@ -1212,6 +1316,7 @@ async function runGenerationPipeline(voiceName, chunks, framesAfterEos, alive) {
 
                 chunkDecodedFrames += decodeSize;
                 const audioFloat32 = new Float32Array(decodeResult[mimiDecoderSession.outputNames[0]].data);
+                if (isFirstAudioChunk && bundleMetadata.v2 && audioFloat32.some((x) => x !== x)) throw new Error("NAN_AUDIO"); // nothing has been sent yet: safe to start again
                 const isLastChunk = shouldStop && chunkIdx === chunks.length - 1;
 
                 postMessage({
@@ -1237,6 +1342,43 @@ async function runGenerationPipeline(voiceName, chunks, framesAfterEos, alive) {
                 chunkEnded = true;
                 break;
             }
+        }
+
+        // the chunk reached its length limit without the model saying it was done: still play the frames that were made (they used to be dropped)
+        if (!chunkEnded && alive()) {
+            const pending = chunkLatents.length - chunkDecodedFrames;
+            if (pending > 0) {
+                const decodeLatents = new Float32Array(pending * currentLatentDim);
+                for (let frame = 0; frame < pending; frame++) {
+                    decodeLatents.set(chunkLatents[chunkDecodedFrames + frame], frame * currentLatentDim);
+                }
+                const decodeResult = await mimiDecoderSession.run({
+                    latent: createTensor("float32", decodeLatents, [1, pending, currentLatentDim]),
+                    ...mimiState,
+                });
+                for (const entry of bundleMetadata.mimi_state_manifest) {
+                    mimiState[entry.input_name] = decodeResult[entry.output_name];
+                }
+                chunkDecodedFrames += pending;
+                const audioFloat32 = new Float32Array(decodeResult[mimiDecoderSession.outputNames[0]].data);
+                if (isFirstAudioChunk && bundleMetadata.v2 && audioFloat32.some((x) => x !== x)) throw new Error("NAN_AUDIO");
+                postMessage({
+                    type: "audio_chunk",
+                    data: audioFloat32,
+                    metrics: {
+                        bbTime: 0,
+                        decTime: 0,
+                        chunkDuration: audioFloat32.length / currentSampleRate,
+                        genTimeSec: 0,
+                        isFirst: isFirstAudioChunk,
+                        isLast: chunkIdx === chunks.length - 1,
+                        chunkStart: isFirstAudioChunkOfTextChunk,
+                    },
+                }, [audioFloat32.buffer]);
+                isFirstAudioChunk = false;
+                isFirstAudioChunkOfTextChunk = false;
+            }
+            chunkEnded = true;
         }
 
         if (chunkEnded && alive() && chunkIdx < chunks.length - 1) {

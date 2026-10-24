@@ -164,6 +164,7 @@ Add these in Netlify → **Site configuration → Environment variables → Add 
 | `AFFILIATE_SECRET` | 64 random characters that **you make up** | see below | **yes, in practice** |
 | `AFFILIATE_HOLD_DAYS` | `7` (days before a commission becomes payable; `0` = at once) | you | no |
 | `AFFILIATE_WHATSAPP` | `923368877992` (digits only, with the country code) | already the default | no |
+| `POCKET18` | leave unset (the new model is on); `off` switches it off | you | no |
 | `AFFILIATE_NOTIFY_EMAIL` | where payout-request emails go | defaults to `CONTACT_EMAIL` | no (needs the email settings) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | your email provider's details | Gmail, Brevo or Resend (see "Emailing your users") | no (needed for "Email everyone" and payout emails) |
 | `LEGAL_NAME`, `LEGAL_COUNTRY` | for example `KUKU Labs`, `Pakistan` | you | no |
@@ -269,6 +270,40 @@ What stops tampering:
 - Automatic detection only catches **obvious** tampering signals; it is a guard, not a guarantee.
 
 Tests: `tests/affiliate.test.js` (23 checks: codes, guard, discounts, crediting rules, bonus, refunds, clicks, payouts, signed-row tampering, bans, deletion).
+
+## Search engine optimisation (SEO)
+
+**What is generated** (`npm run build:seo`, run automatically on every Netlify deploy): the home page head; 16 public pages from `scripts/seo-content.js` (Text to Speech, Voice Cloning, Voice Enhancer, **Unlimited Text to Speech**, Pricing, Affiliate program, two guides, the **voice library**, five language pages and the character voices); **a page for every voice** (`/voice/<name>`, from the voice list: 102 today); `sitemap.xml` (every address, with the right dates), `robots.txt` and `llms.txt` (a plain summary for AI assistants). Every page has its own title and description, a canonical address, social-sharing tags, and structured data (organisation, website, page, breadcrumbs, FAQ, software, and for the guides an Article). Nothing invented is ever put in structured data: no star ratings and no reviews.
+
+**Writing and changing pages.** Edit `scripts/seo-content.js`. `{{VOICES}}` is replaced by the number of voices and `{{N}}` by the number on that page, so the text can't fall behind the list. `[text](/page)` makes a link. `tests/seo.test.js` fails if a title is missing or too long, two pages share a title or description, a page is thin, a link is broken, a voice has no page, or the committed files are out of date (run `npm run build:seo`). `tests/claims.test.js` fails if a price, limit, cookie, stored item or outside host in the legal text stops matching the code.
+
+**What only you can do** (nobody can promise a ranking; the competition for words like "unlimited text to speech" is strong, and it takes weeks to months):
+1. **Google Search Console** (search.google.com/search-console): add `https://kukulabs.online`, verify it (the DNS method covers every address), then *Sitemaps → add `sitemap.xml`*. Do the same in **Bing Webmaster Tools** (it also feeds other search engines).
+2. After a deploy, in Search Console use *URL inspection* on `/unlimited-text-to-speech` and press *Request indexing*.
+3. **Links from other sites** matter most: the affiliate program is your best tool (creators link to you), plus honest listings (Product Hunt, AI-tool directories), a demo video on YouTube with the link in the description, and a short post that explains how the site works.
+4. Add the real name and address of the business to a short **About** page if you can: it builds trust with readers and search engines alike.
+5. Check the **French, German, Spanish and Portuguese** pages by listening: how well your own text comes out in those languages hasn't been verified, and the pages say "hear it first". If a language isn't good enough, remove its page from `seo-content.js`.
+6. Keep the site fast and mobile-friendly (it is built that way), publish a new guide now and then, and update the dates in `seo-content.js` when a page really changes (a wrong date is ignored by Google).
+
+## Credits and licences
+
+The public **Credits** page (`/credits`, linked from every footer) credits Kyutai (Pocket TTS, CC BY 4.0, with the changes made), the export tool, Gradium (Phonon, the voice list and samples, Apache 2.0) and the software we load. CC BY 4.0 **requires** this credit, so keep it when you add models or voices, and add each new one (`credits()` in `server/legal/content.js`; `tests/claims.test.js` checks it).
+
+## The voice models: Phonon and Pocket TTS 18M, in one library
+
+**Two engines, one library.** The Voice Library lists **328 voices** in one list: Gradium's **102 Phonon voices** and **226 donated voices**. Clicking a voice decides the model: a Phonon voice is spoken by Phonon, a donated voice by **Kyutai's Pocket TTS 18.2M** (`english_18m_refl_2026-10`, reward fine-tuned, English only, CC BY 4.0). **Voice cloning in English uses the 18M model too**; cloning in German, Italian, Portuguese and Spanish (and any clone made before this change) keeps using the larger multilingual models, which load only when needed.
+
+**When the Studio opens** (for an account with an active plan) both models download one after the other behind ONE loading screen with ONE progress bar: Phonon first (30% of the bar), then the 18M model (about 75 MB: transformer 13 MB, decoder 11 MB, encoder 39 MB, text 8 MB, flow 3 MB). They never start at the same moment (that is what runs phones out of memory). Files are kept in the browser's cache, so later visits download nothing. An account without a plan loads the 18M model the first time a donated voice is used (after its free voice is started).
+
+**The 18M engine is pinned and checked.** It loads from `maxime/pocket-tts-18m-onnx` at commit `9b874ef8…`, and every file is checked against its SHA-256 (in `server/engine/inference-worker.js`) before it is used or kept. The model's description is built into the worker. Its sampling head is the one-step "drifting" kind (the older models take several steps); the end-of-speech score must pass −1.0 and the step must be at least 6, then 5 more frames for a short text and 3 for a long one; a chunk stops at tokens ÷ 3 per second + 2 seconds. `tests/pocket18.test.js` runs the real worker against stand-in models that enforce the model's real input and output names, types and shapes. **That proves the plumbing, not how it sounds: listen to it** (see below).
+
+**A donated voice** is a CC0 recording from the Unmute voice donation project (`kyutai/tts-voices`, folder `voice-donations`, pinned to commit `323332d3…`). When it is first used, its recording is turned into the model's own voice (the same steps as cloning: decode, the clearest 10 seconds, let the model learn it; quiet recordings are levelled first) and **remembered in the browser** (`kuku-donated-voices-v1-…`), so the next time is instant.
+
+**Privacy: no donor name is ever shown.** 189 of the 228 recordings are named after their donors (real names and user names). Every voice here has a generated name and an anonymous id (`don-` + 8 characters); the file names exist only in `server/data/donated-files.json`, and `/api/voices/donated/<id>/sample` redirects to the recording. `tests/donated-catalog.test.js` fails if a donor name, a file name or a recording address appears in anything public. Two recordings were left out for a technical problem (one clipped, one almost silent). Names and descriptions were made from measurements (pitch, brightness, pace, clarity) and not by listening, and **no voice is labelled male, female, old or young**: skim `scripts/data/donated-voices.survey.json` and change names in `scripts/data/name-pools.json`, then run `node scripts/build-donated-catalog.js`. To survey voices again (a new recording, a new revision) use `tools/kuku_colab_setup.py` in Google Colab.
+
+**The switch.** `POCKET18=off` in the site settings brings the older English model back for everything and hides the donated voices (no code change needed). Use it if the new model doesn't sound right to you.
+
+**Before you rely on it, listen:** (1) a donated voice reading a normal paragraph, short and long; (2) numbers, dates and acronyms: the export was made on 20 October, and Kyutai replaced the weights in place on 21 October to fix digits, acronyms and swear words, so check that the export has that fix; (3) cloning your own voice in English. If the decoder's start state turns out to need a different fill, the engine retries once with NaN-filled windows by itself; if anything sounds robotic or clipped at the start, tell me.
 
 ## Voices: the Voice Library (102 Phonon voices) + the classic engine (Pocket TTS)
 

@@ -15,7 +15,9 @@ const { addMonths } = require("./config");
 const COMMISSION_CENTS = 200; // earned per qualifying sale
 const DISCOUNT_CENTS = { monthly: 200, yearly: 1000 }; // off the buyer's FIRST payment: $10 → $8 a month, $100 → $90 a year
 const MIN_PAYOUT_CENTS = 2000; // the smallest amount that can be requested
-const BONUS_MONTHS = 6; // what the owner's hidden "monthly bonus" switch gives
+const BONUS_MONTHS = 6; // the 6-month program: $2 for each month a referred customer keeps paying, up to 6 months from their first payment
+const PROMO_SALES = 50; // 50 qualifying sales within the first 30 days after choosing a code move an affiliate to the 6-month program, by themselves
+const PROMO_DAYS = 30;
 const MAX_STRIKES = 3; // tampering signals before an account is paused
 const TERMS_VERSION = "2026-10-22";
 const DAY = 86400000;
@@ -149,7 +151,34 @@ async function creditInTx(tx, { invoice, user, meta, first, now = Date.now() }) 
   const c = { id: crypto.randomUUID(), affiliate_id: aff.id, buyer_user_id: user.id, invoice_id: invoice.id, amount_cents: COMMISSION_CENTS, kind, seq, status: "active", created_at: now, releases_at: now + holdDays() * DAY };
   await tx.run(`INSERT INTO affiliate_commissions (id, affiliate_id, buyer_user_id, invoice_id, amount_cents, kind, seq, status, created_at, releases_at, sig) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [c.id, c.affiliate_id, c.buyer_user_id, c.invoice_id, c.amount_cents, c.kind, c.seq, c.status, c.created_at, c.releases_at, commissionSig(c)]);
   await event(tx, aff.id, "system", null, "commission", { invoice: invoice.id, kind, seq, cents: COMMISSION_CENTS });
-  return { status: "credited", affiliateId: aff.id, kind, seq };
+  // 50 qualifying sales in the first 30 days: the 6-month program starts (it is stated in the Affiliate Terms; the owner can also grant it)
+  let promoted = false;
+  if (kind === "first" && !(Number(aff.recurring_months) > 0)) {
+    const start = promotionStart(aff);
+    if (now <= start + PROMO_DAYS * DAY) {
+      const rows = await tx.all(`SELECT * FROM affiliate_commissions WHERE affiliate_id = ? AND kind = 'first' AND created_at >= ? AND created_at <= ?`, [aff.id, start, start + PROMO_DAYS * DAY]);
+      const sales = rows.filter((r) => r.status === "active" && commissionOk(r)).length;
+      if (sales >= PROMO_SALES) {
+        await tx.run(`UPDATE affiliates SET recurring_months = ? WHERE id = ?`, [BONUS_MONTHS, aff.id]);
+        await event(tx, aff.id, "system", null, "promoted_six_month", { sales });
+        promoted = true;
+      }
+    }
+  }
+  return { status: "credited", affiliateId: aff.id, kind, seq, promoted };
+}
+
+/** The first 30 days count from the day the affiliate chose their code (the day their link went live). */
+const promotionStart = (aff) => Number(aff.coupon_set_at) || Number(aff.created_at) || 0;
+
+/** Progress towards the 6-month program, for the affiliate's dashboard: only signed, still-valid sales count. */
+async function promotionProgress(aff, now = Date.now()) {
+  const start = promotionStart(aff), end = start + PROMO_DAYS * DAY;
+  const earned = Number(aff.recurring_months) > 0;
+  if (!aff.code) return { target: PROMO_SALES, windowDays: PROMO_DAYS, sales: 0, endsAt: null, daysLeft: PROMO_DAYS, state: earned ? "earned" : "open" };
+  const rows = await db.all(`SELECT * FROM affiliate_commissions WHERE affiliate_id = ? AND kind = 'first' AND created_at >= ? AND created_at <= ?`, [aff.id, start, end]);
+  const sales = rows.filter((r) => r.status === "active" && commissionOk(r)).length;
+  return { target: PROMO_SALES, windowDays: PROMO_DAYS, sales, endsAt: end, daysLeft: Math.max(0, Math.ceil((end - now) / DAY)), state: earned ? "earned" : now <= end ? "open" : "closed" };
 }
 
 /** A full refund took a payment back: take its commission back too (re-signed, so a hand edit of the status still shows). */
@@ -220,7 +249,7 @@ const visitorHash = (token) => sign(["visitor", token]);
 const today = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
 
 module.exports = {
-  COMMISSION_CENTS, DISCOUNT_CENTS, MIN_PAYOUT_CENTS, BONUS_MONTHS, MAX_STRIKES, TERMS_VERSION, holdDays, whatsappNumber,
+  COMMISSION_CENTS, DISCOUNT_CENTS, MIN_PAYOUT_CENTS, BONUS_MONTHS, PROMO_SALES, PROMO_DAYS, promotionProgress, MAX_STRIKES, TERMS_VERSION, holdDays, whatsappNumber,
   secretConfigured, validateCode, newLinkCode, newRequestCode, normalizeEmail, sign, commissionSig, payoutSig, commissionOk, payoutOk,
   event, strike, tamperedKeys, ledgers, creditInTx, reverseForInvoiceTx, resolveReferral, ReferralError, referralCouponId,
   money, payoutMessage, whatsappUrl, visitorHash, today,

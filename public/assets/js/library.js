@@ -1,12 +1,12 @@
 // library.js — the Voice Library. Two pages:
-//   #/voices          all 102 voices, with search and filters; hear a sample, add a voice to your studio
+//   #/voices          every voice (Phonon and donated), with search and filters; hear a sample, add a voice to your studio
 //   #/voices/<id>     a page for one voice: its description, a sample to hear, "Add to my studio", and similar voices
 // Anyone can browse and listen. Adding a voice needs an account (and takes you back to the voice after you sign in).
 import { esc, toast } from "./api.js";
 import { ctx } from "./ctx.js";
 import { S, GRADS } from "./state.js";
 import { loadVoices, allVoices, voiceById, voicePage } from "./voice-catalog.js";
-import { GROUPS, describeVoice, groupOf, matchesVoice } from "./voices.js";
+import { GROUPS, describeVoice, groupOf, matchesVoice, libEngine } from "./voices.js";
 import { getMine, addVoice, removeVoice } from "./my-voices.js";
 import { toggleSample, onSampleState, sampleState, stopSample } from "./voice-sample.js";
 
@@ -155,13 +155,13 @@ function mountDetail(view, id) {
     </div>
     ${like.length ? `<h2 class="vd-h2" data-r="2">More like ${esc(v.name)}</h2><div class="lib-grid" data-r="2">${like.map(card).join("")}</div>` : ""}
     <div class="vd-nav" data-r="2"><a class="linkbtn" href="${voicePage(prev)}">← ${esc(prev.name)}</a><a class="linkbtn" href="${voicePage(next)}">${esc(next.name)} →</a></div>
-    <p class="lib-fine">Voice and sample by <a href="https://huggingface.co/gradium/phonon-voices" target="_blank" rel="noopener">Gradium</a> (Apache-2.0).</p>
+    <p class="lib-fine">${v.engine === "donated" ? `A voice donated to the <a href="https://huggingface.co/kyutai/tts-voices" target="_blank" rel="noopener">Unmute voice donation project</a> (CC0).` : `Voice and sample by <a href="https://huggingface.co/gradium/phonon-voices" target="_blank" rel="noopener">Gradium</a> (Apache-2.0).`}</p>
   </section>`;
   const shared = bindShared(view, {});
   view.querySelector("#use").addEventListener("click", () => {
     if (!ctx.user) return needLogin(location.hash);
     addVoice(ctx.user.id, v.id);
-    S.voice = { kind: "builtin", engine: "phonon", name: v.id };
+    S.voice = { kind: "builtin", engine: libEngine(v), name: v.id };
     S.tool = "tts";
     location.hash = "#/studio";
   });
