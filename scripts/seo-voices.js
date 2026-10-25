@@ -20,6 +20,7 @@ function load() {
 /** The donated voices (the Unmute voice donation project, CC0): known only by anonymous ids and generated names (see scripts/build-donated-catalog.js). */
 function loadDonated() {
   const file = path.join(__dirname, "..", "public", "assets", "lists", "donated-voices.json");
+  if (process.env.POCKET18 === "off") return { voices: [] }; // the new model is switched off: the public pages don't list its voices either
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : { voices: [] };
 }
 

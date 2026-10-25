@@ -66,7 +66,8 @@ function adaptV2Bundle(b) {
         input_name: s.name,
         output_name: s.output,
         dtype: s.dtype,
-        shape: s.shape.map((d) => (d < 0 ? 0 : d)), // a growing dimension starts empty
+        shape: s.shape.map((d) => (d < 0 ? 0 : d)),
+        dynamic_dims: s.shape.map((d, i) => (d < 0 ? i : -1)).filter((i) => i >= 0), // the cache length: the caller allocates it (see buildVoiceConditionedState)
         fill: "zeros",
     }));
     return {
@@ -304,16 +305,29 @@ function createTensor(dtype, data, dims) {
     return new ort.Tensor(dtype, data, dims);
 }
 
-function initStateFromManifest(manifest) {
+function initStateFromManifest(manifest, capacity = 0) {
     const state = {};
     for (const entry of manifest) {
-        state[entry.input_name] = createTensor(
-            entry.dtype,
-            makeFilledArray(entry.shape, entry.dtype, entry.fill),
-            entry.shape
-        );
+        // the new model's cache is a FIXED buffer that the model writes into at state_offset: its length is chosen here, zero-filled
+        const shape = capacity && entry.dynamic_dims ? entry.shape.map((d, i) => (entry.dynamic_dims.includes(i) ? capacity : d)) : entry.shape;
+        state[entry.input_name] = createTensor(entry.dtype, makeFilledArray(shape, entry.dtype, entry.fill), shape);
     }
     return state;
+}
+
+// Room in the new model's cache, for ONE piece of text: its words, and the speech frames made from it (on top of the voice prompt).
+const CACHE_TEXT_ROOM = 96;
+const CACHE_FRAME_ROOM = 432;
+/** Will `add` more positions fit in the cache? (Past the end the model would write garbage, so stop with a clear message instead.) */
+function assertRoom(state, add) {
+    if (!bundleMetadata.v2 || !state.state_offset || !state.state_cache_0) return;
+    const length = state.state_cache_0.dims[2], offset = Number(state.state_offset.data[0]);
+    if (offset + add > length) throw new Error("This piece of text is too long for the voice model. Try shorter sentences.");
+}
+/** An error as words: the model's runtime sometimes throws only a number (a pointer to its own error). */
+function describeError(e) {
+    if (typeof e === "number") return `The voice model stopped with an internal error (code ${e}). Try again; if it keeps happening, reload the page or use a different recording.`;
+    return e && e.message ? e.message : String(e);
 }
 
 function cloneState(state) {
@@ -467,9 +481,11 @@ function prepareVoiceEmbeddingData(voiceEmb) {
 }
 
 async function buildVoiceConditionedState(voiceEmb) {
-    const flowLmState = initStateFromManifest(bundleMetadata.flow_lm_state_manifest);
-    const emptySeq = createTensor("float32", new Float32Array(0), [1, 0, currentLatentDim]);
     const voiceTensor = prepareVoiceEmbeddingData(voiceEmb);
+    // room for: the voice prompt (BOS + the voice), the words of one piece of text, and the speech frames made from them
+    const capacity = bundleMetadata.v2 ? voiceTensor.dims[1] + CACHE_TEXT_ROOM + CACHE_FRAME_ROOM + 8 : 0;
+    const flowLmState = initStateFromManifest(bundleMetadata.flow_lm_state_manifest, capacity);
+    const emptySeq = createTensor("float32", new Float32Array(0), [1, 0, currentLatentDim]);
 
     const result = await flowLmMainSession.run({
         sequence: emptySeq,
@@ -633,6 +649,11 @@ async function ensureEncoderSessionLoaded() {
 
 async function encodeVoiceAudio(audioData) {
     await ensureEncoderSessionLoaded();
+    if (bundleMetadata.v2) {
+        // the new encoder wants a whole number of blocks of 1920 samples (80 ms): trim the end, or pad a very short clip up to one block
+        const block = bundleMetadata.samples_per_frame, n = Math.max(block, Math.floor(audioData.length / block) * block);
+        if (n !== audioData.length) { const whole = new Float32Array(n); whole.set(audioData.subarray(0, Math.min(audioData.length, n))); audioData = whole; }
+    }
     const input = createTensor("float32", audioData, [1, 1, audioData.length]);
     const outputs = await mimiEncoderSession.run({ audio: input });
     const embeddings = outputs[mimiEncoderSession.outputNames[0]];
@@ -1112,7 +1133,7 @@ self.onmessage = async (e) => {
         }
     } catch (err) {
         console.error("Worker error:", err);
-        postMessage({ type: "error", error: err.toString() });
+        postMessage({ type: "error", error: describeError(err) });
     }
 };
 
@@ -1150,7 +1171,7 @@ async function startGeneration(text, voiceName) {
         }
     } catch (err) {
         console.error("Generation error:", err);
-        postMessage({ type: "error", error: err.toString() });
+        postMessage({ type: "error", error: describeError(err) });
     } finally {
         if (myToken === genToken) {
             if (isGenerating) {
@@ -1207,6 +1228,7 @@ async function runGenerationPipeline(voiceName, chunks, framesAfterEos, alive) {
             textEmb = createTensor("float32", new Float32Array(textEmb.data), [1, textEmb.dims[0], textEmb.dims[1]]);
         }
 
+        assertRoom(flowLmState, textEmb.dims[1]);
         const condResult = await flowLmMainSession.run({
             sequence: emptySeq,
             text_embeddings: textEmb,
@@ -1222,7 +1244,7 @@ async function runGenerationPipeline(voiceName, chunks, framesAfterEos, alive) {
         let chunkGenTimeMs = 0;
 
         // the new model says how long a chunk may be: tokens / 3 per second, plus 2 seconds, at 12.5 frames a second
-        const maxSteps = bundleMetadata.max_gen ? Math.min(MAX_FRAMES, Math.ceil((tokenIds.length / bundleMetadata.max_gen.tokens_per_second + bundleMetadata.max_gen.padding_seconds) * bundleMetadata.frame_rate)) : MAX_FRAMES;
+        const maxSteps = bundleMetadata.max_gen ? Math.min(MAX_FRAMES, CACHE_FRAME_ROOM, Math.ceil((tokenIds.length / bundleMetadata.max_gen.tokens_per_second + bundleMetadata.max_gen.padding_seconds) * bundleMetadata.frame_rate)) : MAX_FRAMES;
         for (let step = 0; step < maxSteps; step++) {
             if (!alive()) break;
             if (step > 0 && step % 4 === 0) {
@@ -1230,6 +1252,7 @@ async function runGenerationPipeline(voiceName, chunks, framesAfterEos, alive) {
             }
 
             const stepStart = performance.now();
+            assertRoom(flowLmState, 1);
             const arResult = await flowLmMainSession.run({
                 sequence: currentLatent,
                 text_embeddings: emptyTextEmb,

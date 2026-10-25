@@ -1,6 +1,6 @@
 {
   "name": "kuku-labs",
-  "version": "5.0.2",
+  "version": "5.0.3",
   "private": true,
   "description": "KUKU Labs — text to speech and voice cloning studio.",
   "main": "server/index.js",

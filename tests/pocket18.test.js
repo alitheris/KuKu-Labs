@@ -39,25 +39,30 @@ function boot(cache, opts = {}) {
   const sessionFor = (marker) => {
     const dims = (t) => t.dims.slice();
     if (marker === "text_conditioner.onnx") return { inputNames: ["token_ids"], outputNames: ["embeddings"], release: async () => {}, run: async (f) => { must(f.token_ids.type === "int64" && f.token_ids.dims.length === 2, "token_ids"); return { embeddings: T("float32", new Float32Array(f.token_ids.dims[1] * 512).fill(0.01), [1, f.token_ids.dims[1], 512]) }; } };
-    if (marker === "mimi_encoder.onnx") return { inputNames: ["audio"], outputNames: ["conditioning"], release: async () => {}, run: async (f) => { must(f.audio.dims.length === 3 && f.audio.dims[1] === 1, "audio [1,1,samples]"); const fr = Math.ceil(f.audio.dims[2] / 1920); return { conditioning: T("float32", new Float32Array(fr * 512).fill(0.02), [1, fr, 512]) }; } };
+    if (marker === "mimi_encoder.onnx") return { inputNames: ["audio"], outputNames: ["conditioning"], release: async () => {}, run: async (f) => { must(f.audio.dims.length === 3 && f.audio.dims[1] === 1, "audio [1,1,samples]"); must(f.audio.dims[2] % 1920 === 0, `audio must be a whole number of 1920-sample blocks (got ${f.audio.dims[2]})`); const fr = Math.ceil(f.audio.dims[2] / 1920); return { conditioning: T("float32", new Float32Array(fr * 512).fill(0.02), [1, fr, 512]) }; } };
     if (marker === "flow_lm_flow.onnx") return { inputNames: ["c", "x"], outputNames: ["latent"], release: async () => {}, run: async (f) => { must(Object.keys(f).sort().join() === "c,x", "flow takes ONLY c and x, got " + Object.keys(f)); must(f.c.dims.join() === "1,64" && f.x.dims.join() === "1,32", "c [1,64], x [1,32]"); log.flow.push(Object.keys(f)); log.noise.push(...f.x.data); return { latent: T("float32", Float32Array.from(f.x.data, (v) => v * 0.9), [1, 32]) }; } };
     if (marker === "flow_lm_main_int8.onnx") return { inputNames: [], outputNames: [], release: async () => {}, run: async (f) => {
       must(f.sequence.type === "float32" && f.sequence.dims.length === 3 && f.sequence.dims[2] === 32, "sequence [1,seq,32]");
       must(f.text_embeddings.dims.length === 3 && f.text_embeddings.dims[2] === 512, "text_embeddings [1,text,512] (got last dim " + f.text_embeddings.dims[2] + ")");
       must(f.state_offset.type === "int64" && f.state_offset.dims.join() === "1", "state_offset int64 [1]");
       for (let k = 0; k < 8; k++) { const c = f[`state_cache_${k}`]; must(c && c.dims.length === 5 && c.dims[0] === 2 && c.dims[1] === 1 && c.dims[3] === 8 && c.dims[4] === 64, `state_cache_${k} [2,1,len,8,64]`); }
-      const add = f.sequence.dims[1] + f.text_embeddings.dims[1], len = f.state_cache_0.dims[2] + add;
+      const L = f.state_cache_0.dims[2], off = Number(f.state_offset.data[0]), add = f.sequence.dims[1] + f.text_embeddings.dims[1];
+      must(L > 0, "the cache is EMPTY: the model writes into a buffer that must be allocated up front (the voice prompt + the text + the frames to make)");
+      for (let k = 1; k < 8; k++) must(f[`state_cache_${k}`].dims[2] === L, "every layer's cache has the same length");
+      must(off + add <= L, `the cache is too small: position ${off} + ${add} new > length ${L}`);
+      if (off === 0) must(f.state_cache_0.data.every((x) => x === 0) && f.state_cache_7.data.every((x) => x === 0), "the cache must start zero-filled");
+      log.cacheLen = L; log.cacheUse = Math.max(log.cacheUse | 0, off + add); const len = off + add;
       const isAr = f.sequence.dims[1] === 1 && f.text_embeddings.dims[1] === 0;
       if (isAr) log.ar.push({ nanStart: Number.isNaN(f.sequence.data[0]) }); else { log.prefill.push({ seq: f.sequence.dims[1], text: f.text_embeddings.dims[1] }); arStep = 0; }
       const eos = isAr ? (arStep++ >= (opts.eosAt == null ? 9 : opts.eosAt) ? 0 : -5) : -5;
       const o = { conditioning: T("float32", new Float32Array(64).fill(0.1), [1, 64]), eos_logit: T("float32", new Float32Array([eos]), [1, 1]), out_state_offset: T("int64", BigInt64Array.from([BigInt(len)]), [1]) };
-      for (let k = 0; k < 8; k++) o[`out_state_cache_${k}`] = T("float32", new Float32Array(2 * len * 8 * 64), [2, 1, len, 8, 64]);
+      for (let k = 0; k < 8; k++) o[`out_state_cache_${k}`] = T("float32", new Float32Array(2 * L * 8 * 64), [2, 1, L, 8, 64]); // (the same buffer, written into)
       return o; } };
     if (marker === "mimi_decoder.onnx") return { inputNames: [], outputNames: ["audio"], release: async () => {}, run: async (f) => {
       must(f.latent.dims.length === 3 && f.latent.dims[2] === 32, "latent [1,frames,32]");
       for (const [name, shape] of Object.entries(STATE_SHAPES)) { must(f[name] && f[name].dims.join() === shape.join(), `${name} must be [${shape}] (got ${f[name] && f[name].dims})`); }
       must(f.state_step.type === "int64", "state_step int64");
-      const n = f.latent.dims[1]; log.decode.push(n);
+      if (opts.throwNumber) throw 59968200; const n = f.latent.dims[1]; log.decode.push(n);
       const bad = opts.alwaysNan || (opts.nanUnlessNanFilled && f.state_step.data[0] === 0n && !Number.isNaN(f.state_window_0.data[0])); // (only the very first decode depends on how the windows started)
       const o = { audio: T("float32", new Float32Array(n * 1920).fill(bad ? NaN : 0.1), [1, 1, n * 1920]), out_state_step: T("int64", BigInt64Array.from([f.state_step.data[0] + BigInt(n)]), [1]) };
       for (const [name, shape] of Object.entries(STATE_SHAPES)) if (name !== "state_step") o[`out_${name}`] = T("float32", new Float32Array(shape.reduce((a, b) => a * b, 1)), shape);
@@ -151,6 +156,22 @@ async function test(name, fn) { try { await fn(); passed++; console.log("  ✓ "
   });
   await test("…and if it is NaN even then, it stops with a clear error, not a loop", async () => {
     const w = await ready({ alwaysNan: true }); await withVoice(w); const r = await speak(w, "Hello there friend."); assert.ok(/NAN_AUDIO/.test(r.err || ""), r.err); assert.strictEqual(r.samples, 0);
+  });
+  await test("REAL-MODEL RULE: the cache is a fixed, zero-filled buffer with room for the voice prompt + one piece of text + its speech frames, and nothing is ever written past its end", async () => {
+    const w = await ready({ eosAt: 9999 }); await withVoice(w, 4); const r = await speak(w, "Hello there friend, how are you today?"); assert.ok(!r.err, r.err);
+    assert.strictEqual(w.log.cacheLen, (1 + 50) + 96 + 432 + 8, "voice prompt + text + frames + a little spare");
+    assert.ok(w.log.cacheUse <= w.log.cacheLen && w.log.cacheUse > 51, "it used part of it: " + w.log.cacheUse);
+  });
+  await test("REAL-MODEL RULE: the voice encoder gets whole blocks of 1920 samples: a 10.5 s recording is trimmed, and a recording shorter than one block is padded (this was the model error 59968200)", async () => {
+    let w = await ready(); let v = await withVoice(w, 10.5); assert.ok(!w.out.some((m) => m.type === "error"), JSON.stringify(w.out.find((m) => m.type === "error")));
+    assert.deepStrictEqual([...v.embedding.shape], [1, 131, 512], "251,520 samples = 131 blocks");
+    assert.ok(!(await speak(w, "Hello there friend.")).err);
+    w = await ready(); w.send("encode_voice", { audio: new Float32Array(1200) }); await w.until(() => w.out.some((m) => m.type === "voice_encoded" || m.type === "error"));
+    assert.deepStrictEqual([...w.out.find((m) => m.type === "voice_encoded").embedding.shape], [1, 1, 512]);
+  });
+  await test("a model that fails with only a NUMBER is reported in words (never a bare number like 59968200)", async () => {
+    const w = await ready({ throwNumber: true }); await withVoice(w); const r = await speak(w, "Hello there friend.");
+    assert.ok(/internal error \(code 59968200\)/.test(r.err || "") && r.err !== "59968200", r.err);
   });
   await test("the older engine is untouched: a plain 'load' still starts the old default language and asks for its own bundle.json", async () => {
     const cache = makeCache(), w = boot(cache); const urls = [];
