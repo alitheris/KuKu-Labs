@@ -303,7 +303,7 @@ The public **Credits** page (`/credits`, linked from every footer) credits Kyuta
 
 **Deploying from GitHub:** `.gitignore` only skips the top-level `data/` folder and `node_modules/`. `tests/repo.test.js` fails if any file the site needs would be left out of git, or if the server requires a file that doesn't exist: run `npm test` before you push.
 
-**Which version is live?** Open `https://kukulabs.online/api/health`: it shows `"version": "5.0.1"` (the `version` in `package.json`). If it shows an older number, the new files are not what Netlify is serving: check that the deploy finished and that you deployed the new zip. Scripts and styles are always re-checked by the browser, so a deploy shows at once.
+**Which version is live?** Open `https://kukulabs.online/api/health`: it shows `"version": "5.0.2"` (the `version` in `package.json`). If it shows an older number, the new files are not what Netlify is serving: check that the deploy finished and that you deployed the new zip. Scripts and styles are always re-checked by the browser, so a deploy shows at once.
 
 **The switch.** `POCKET18=off` in the site settings brings the older English model back for everything and hides the donated voices (no code change needed). Use it if the new model doesn't sound right to you.
 

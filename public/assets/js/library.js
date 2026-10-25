@@ -102,7 +102,7 @@ function mountList(view) {
       </div>
       <div class="lib-meta"><span id="count"></span>${ctx.user ? `<a class="linkbtn" href="#/studio" id="toStudio"></a>` : `<a class="linkbtn" href="#/login" id="signin">Sign in to build your studio</a>`}</div>
           </div>
-    <div class="lib-grid" id="grid" data-r="2"></div>
+    <div class="lib-grid" id="grid"></div>
     <p class="lib-fine">Voices and samples by <a href="https://huggingface.co/gradium/phonon-voices" target="_blank" rel="noopener">Gradium</a> (Apache-2.0). </p>
   </section>`;
   const $ = (s) => view.querySelector(s);
