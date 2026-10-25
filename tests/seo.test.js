@@ -169,7 +169,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
     const toml = fs.readFileSync(path.join(ROOT, "netlify.toml"), "utf8"), { directives, toHeader } = require("../server/utils/csp");
     for (const p of ["/", "/index.html", "/404.html", ...SLUGS.map((s) => "/" + s)]) assert.ok(new RegExp(`for = "${p}"\\s+\\[headers\\.values\\]\\s+Content-Security-Policy`).test(toml), `no security policy for ${p}`);
     assert.ok(toml.includes('command = "node scripts/build-seo.js"'));
-    for (const [p, re] of [["/assets/fonts/*", /immutable/], ["/assets/models/*", /immutable/], ["/assets/js/*", /stale-while-revalidate/], ["/assets/css/*", /stale-while-revalidate/]]) assert.ok(new RegExp(`for = "${p.replace(/\*/g, "\\*")}"[\\s\\S]*?Cache-Control = "[^"]*"`).test(toml) && re.test(toml.slice(toml.indexOf(`for = "${p}"`))), p);
+    for (const [p, re] of [["/assets/fonts/*", /immutable/], ["/assets/models/*", /immutable/], ["/assets/js/*", /no-cache/], ["/assets/css/*", /no-cache/], ["/assets/lists/*", /no-cache/]]) assert.ok(new RegExp(`for = "${p.replace(/\*/g, "\\*")}"[\\s\\S]*?Cache-Control = "[^"]*"`).test(toml) && re.test(toml.slice(toml.indexOf(`for = "${p}"`))), p);
   });
   await test("the real site: the sitemap's pages all answer 200 as HTML; unknown pages 404; the policies are indexable but the unsubscribe page is not", async () => {
     Object.assign(process.env, { PORT: "4313", APP_URL: "http://localhost:4313", DB_FILE: path.join(os.tmpdir(), `kuku-seo-${Date.now()}.db`), GOOGLE_CLIENT_ID: "x.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "s", CONTACT_EMAIL: "hello@kukulabs.test" });

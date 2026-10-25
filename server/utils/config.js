@@ -215,4 +215,5 @@ function nodePatched(version = process.versions.node) {
 }
 
 module.exports = {
-  nodePatched, PLAN, PLANS, SUB_GRACE_MS, subscriptionInfo, stripeSettings, TRIAL_CHARS, emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, trialInfo, hasEngineAccess, ENHANCE_LIMITS, monthBounds, enhanceInfo, DEVICE_MAX_CHARS, dayBounds, TRIAL_CHARS, TRIAL_WINDOW_MS, addMonths, publicConfig, DAY };
+  nodePatched, PLAN, PLANS, SUB_GRACE_MS, subscriptionInfo, stripeSettings, TRIAL_CHARS, emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, trialInfo, hasEngineAccess, ENHANCE_LIMITS, monthBounds, enhanceInfo, DEVICE_MAX_CHARS, dayBounds, TRIAL_WINDOW_MS, addMonths, publicConfig, DAY,
+};

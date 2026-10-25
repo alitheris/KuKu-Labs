@@ -3,11 +3,12 @@
 //
 //   in : scripts/data/donated-voices.survey.json  (measurements, from tools/kuku_colab_setup.py)
 //        scripts/data/name-pools.json             (the names new voices may be given)
-//   out: public/assets/vendor/donated-voices-<rev>/voices.json   what the website shows: anonymous ids, generated names, descriptions
-//        server/data/donated-files.json          which recording each id is (stays on the server)
+//   out: public/assets/lists/donated-voices.json                 what the website shows: anonymous ids, generated names, descriptions
+//        netlify.toml (between the DONATED SAMPLES markers)       which recording each id is: /samples/<id>.wav is a redirect rule that Netlify
+//                                                                 handles by itself (no code, no server). netlify.toml is never published.
 //
 // PRIVACY: most recordings are named after their donors (real names and user names). Those names are NEVER used: every voice gets a generated name,
-// an anonymous id, and the recording's file name never leaves the server (the sample is reached through /api/voices/donated/<id>/sample).
+// an anonymous id, and the recording's file name appears only in the redirect rules of netlify.toml (the sample is reached at /samples/<id>.wav).
 // Voices with a technical problem (clipped, mostly silence, unreadable) are left out, and counted in the report.
 const fs = require("fs");
 const path = require("path");
@@ -49,12 +50,28 @@ function build() {
   return { voices, files, excluded: excluded.length, total: recs.length, rev: survey.source.revision };
 }
 
+const BEGIN = "# ---- DONATED SAMPLES: written by scripts/build-donated-catalog.js; do not edit by hand ----";
+const END = "# ---- END DONATED SAMPLES ----";
+/** The redirect rules: /samples/<id>.wav goes on to the recording at the pinned commit. (Only here do the recordings' real file names appear.) */
+function redirectBlock(files, rev) {
+  const rules = Object.entries(files).sort(([a], [b]) => a.localeCompare(b)).map(([id, file]) => `[[redirects]]\n  from = "/samples/${id}.wav"\n  to = "https://huggingface.co/kyutai/tts-voices/resolve/${rev}/${encodeURI(file)}"\n  status = 302\n  force = true`);
+  return `${BEGIN}\n${rules.join("\n\n")}\n${END}\n`;
+}
+function writeRedirects(files, rev) {
+  const p = path.join(root, "netlify.toml");
+  let t = fs.readFileSync(p, "utf8");
+  const block = redirectBlock(files, rev);
+  const a = t.indexOf(BEGIN), b = t.indexOf(END);
+  t = a >= 0 && b > a ? t.slice(0, a) + block + t.slice(b + END.length + 1) : t.replace(/\s*$/, "\n\n") + block;
+  fs.writeFileSync(p, t);
+}
+
 if (require.main === module) {
   const { voices, files, excluded, total, rev } = build();
-  const dir = path.join(root, "public/assets/vendor", `donated-voices-${rev.slice(0, 8)}`);
+  const dir = path.join(root, "public/assets/lists"); // (not a folder called "data": git ignores those; never cached for long)
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, "voices.json"), JSON.stringify({ rev, repo: "kyutai/tts-voices", license: "CC0-1.0", count: voices.length, voices }) + "\n");
-  fs.writeFileSync(path.join(root, "server/data/donated-files.json"), JSON.stringify({ rev, repo: "kyutai/tts-voices", files }) + "\n");
+  fs.writeFileSync(path.join(dir, "donated-voices.json"), JSON.stringify({ rev, repo: "kyutai/tts-voices", license: "CC0-1.0", count: voices.length, voices }) + "\n");
+  writeRedirects(files, rev);
   console.log(`donated voices: ${voices.length} of ${total} (${excluded} left out for a technical problem); folder ${path.relative(root, dir)}`);
 }
-module.exports = { build };
+module.exports = { build, redirectBlock };

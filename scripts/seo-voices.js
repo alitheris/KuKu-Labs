@@ -19,8 +19,8 @@ function load() {
 }
 /** The donated voices (the Unmute voice donation project, CC0): known only by anonymous ids and generated names (see scripts/build-donated-catalog.js). */
 function loadDonated() {
-  const dir = fs.readdirSync(VENDOR).find((d) => /^donated-voices-/.test(d));
-  return dir ? JSON.parse(fs.readFileSync(path.join(VENDOR, dir, "voices.json"), "utf8")) : { voices: [] };
+  const file = path.join(__dirname, "..", "public", "assets", "lists", "donated-voices.json");
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : { voices: [] };
 }
 
 /** Every voice with what a page needs: a unique, stable address, the language label, the page that lists it and the sample's address. */
@@ -31,8 +31,8 @@ function voiceEntries() {
     let slug = slugify(v.name) || "voice";
     if (taken.has(slug)) slug += "-" + String(v.id).slice(0, 4).toLowerCase(); // two voices with the same name: the second gets a short suffix
     taken.add(slug);
-    // a donated voice's sample is reached through this site (the recordings are named after their donors; that name never leaves the server)
-    const sampleUrl = v.engine === "donated" ? `/api/voices/donated/${v.id}/sample` : `https://huggingface.co/${data.repo || "gradium/phonon-voices"}/resolve/${data.rev}/${v.sample}`;
+    // a donated voice's sample is reached through this site (the recordings are named after their donors: a redirect rule in netlify.toml hides that)
+    const sampleUrl = v.engine === "donated" ? `/samples/${v.id}.wav` : `https://huggingface.co/${data.repo || "gradium/phonon-voices"}/resolve/${data.rev}/${v.sample}`;
     return { ...v, slug, localeLabel: LOCALES[v.locale] || v.locale, hub: HUB[v.locale], sampleUrl };
   });
 }

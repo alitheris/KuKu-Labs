@@ -195,14 +195,1379 @@
 [[headers]]
   for = "/assets/js/*"
   [headers.values]
-    Cache-Control = "public, max-age=300, stale-while-revalidate=86400"
+    # "no-cache" = the browser keeps a copy but asks every time whether it changed (a quick "unchanged" answer if not), so a new deploy shows at once and
+    # the old and new scripts can never be mixed. (The old setting served the previous copy first, which hid every update until a second reload.)
+    Cache-Control = "no-cache"
 
 [[headers]]
   for = "/assets/css/*"
   [headers.values]
-    Cache-Control = "public, max-age=300, stale-while-revalidate=86400"
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/assets/lists/*"
+  [headers.values]
+    Cache-Control = "no-cache"
 
 [[headers]]
   for = "/*.png"
   [headers.values]
     Cache-Control = "public, max-age=86400"
+
+# ---- DONATED SAMPLES: written by scripts/build-donated-catalog.js; do not edit by hand ----
+[[redirects]]
+  from = "/samples/don-0094195f.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/0a67.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-00966f55.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/dwp.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-00c0f09a.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Parthiban.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-00fb66b1.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/a96a.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-01c2eb33.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/1410.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-021138d7.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/W_A_H.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-026e36c1.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/awais_shah.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-03fb1227.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/9a66.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-04aa2ccc.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Tonmoy.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-05583d15.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/STONE.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-08cf3d89.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/TheFin.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-0bb5079d.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/RAJ.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-0bfaaaf8.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/8935.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-0f9a4c12.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Koorosh.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-0ff43ba1.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/bathri.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-101ee28a.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Tahii.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-10473781.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/1dd0.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-10d7832d.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/spanish-limaperu.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-11858128.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/injul.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-14694be9.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Selfie.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-14a9fce0.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Alejandro_espanol_latino.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-14be22d8.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/stein.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-186ca82f.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Midlands_Bedfordshire_Dialect.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-191ada12.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Ernesto_Y.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-19313169.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Standollars.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-1b0b89ef.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Greggy.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-1bbe26b6.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Yuush.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-1d25dda1.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/4b13.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-1daba3f5.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/rshah_1_0.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-1f30cc5d.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/a6f9.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-22ce6308.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/siddharth_khanna.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-23a9bd8e.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/robert.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-267b000a.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/John_Triguero.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-26817ea4.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/AbD.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-28a45a70.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Sirajo_x.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-2fc0826c.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Vinith___English_India.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-309c8042.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Jimmy.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-3151e7d9.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/2181.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-353a2f2d.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/edd4.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-366defd3.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/oldNerd3.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-37c18d75.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Lammy.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-389df4fe.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/rewi.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-38bed99b.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Darius.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-397e4063.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Bijay.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-39e4d0b8.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Arjun_Z.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-3e05e4f7.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/ra_XOr.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-3f486f74.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/617b.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-41feef81.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Hugo_the_frenchie.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-4221fec0.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Rahul.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-42a4a063.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Antoine_Vala.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-445f9853.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Prakash369.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-44d1a9c4.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/solace.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-464fcf8d.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Muhtasim's_Voice.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-46729277.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/gyroo.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-47149bc4.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/AgentCobra.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-4733f44a.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Indian_guy.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-4872ced3.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Erick.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-49722a14.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/d4a9.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-4b19201b.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/The_Sustainabler.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-4c71f0e8.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Cicada.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-4fcb471c.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Umair.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-501721a3.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Sp46.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-501d5eef.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/ASEN.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-5148e0d5.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Hillbilly_Jim.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-52a04e49.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Giovanne.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-535f81e1.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Lake.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-56d30da4.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Marshal_Indian.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-56f84dee.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Dil.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-5867f2c0.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Youfied.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-5981e0fa.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/utk.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-5b75fa80.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Ferdinand.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-5c30ff21.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/a59a.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-5c4bb7a9.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/SSA150803.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-5d0cb35a.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Jaspino.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-5e024d86.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Curlinvictus.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-5f2ec9af.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Jeff_Andrew.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-61872d36.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/9a2e.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-61983e63.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Ineedthisnow.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-6523566b.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/f179.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-65aff5f2.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/bevi.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-68b0412d.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Abob_Malay.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-694c502d.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Juanrestrepo177777.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-6aa681d0.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Titorium.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-6b6b4d7f.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/bbe4.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-6c916869.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/L_Roy.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-6d3ee951.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/MrHat.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-6e4c1c78.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/The_other_brother.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-6edd50ad.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/willbas.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-718f3cf6.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Puzzle.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-73336edb.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/8dc9.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-7366ed1f.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/oldNerd.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-737f14b0.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Ajith.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-75c0844d.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/f9cf.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-7b8e8e44.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Enrique.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-7c2eca78.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Karti.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-7c6d2dbe.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Raj25.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-7dd51117.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Andrea_(Spanish).wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-813483d9.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/7020.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-8136a18c.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Richard_cuban.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-81c50fde.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Allen.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-825300c5.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Abo_Ayman.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-8266441b.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Eshan.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-82adc6f5.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Imran_from_I_India.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-82da9e43.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/erihppas.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-847cb19f.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Ramu.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-849508ed.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Aon.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-84dc83e2.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/virtu.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-86ee6e89.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Andrea.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-878371cd.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/amazon_box.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-878ea83d.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Adarsh_Bulla.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-87d9e1cb.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/P0LFR.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-88bf6d40.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Rup.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-88c1de72.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Lucas.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-89ba8bbf.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/BLUE.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-8b611257.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/gmaskell92.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-8b85bef7.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Esteban_Aguirre_Arias.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-8d1282e3.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Aryobe.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-8df11239.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Joaopedrobil1.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-8e022bf3.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/JOSHE.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-8f83cdb5.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/WhisperInEar.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-908be895.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Lara.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-9102de37.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/92f0.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-916f45ad.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/3973.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-91edaa61.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/8f15.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-9261fc54.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/4b70.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-94093c5e.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Hannah.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-96816646.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Jeffrey.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-99a24667.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/e819.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-9a1ecf67.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/dce6.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-9cac7f62.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/FlorDaddy.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-9d39b0aa.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Gonzalo.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-9d46a9b0.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/5b55.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-9ee20fef.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Ranjith.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-a060bc05.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Dhruv_Rao.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-a1633925.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Nick.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-a253d61e.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/BrokenHypocrite.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-a2fedf68.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/boom.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-a33031eb.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Vexat.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-a4ebdb17.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Rafaelpazv.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-a4ec3200.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/James.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-a51c5a28.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/vinayak.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-a6184dbe.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/29da.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-a6d8b64c.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/taiyo.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-a861e9ab.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/efeb.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-ab259a21.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/4189.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-ad347051.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Qasim_Wali_Khan.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-ae282e57.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/hielos_2.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-aeb50ebb.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/english_with_german_accent.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-af35a792.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Siddh_Indian.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-b03c5689.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/MJDePedro.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-b15f408b.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Kditz.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-b207fada.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Abhinox.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-b23f1944.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Pai_ve.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-b2a5fedc.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/SS_1684.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-b394dc48.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Vitch.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-b3e411a0.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/surazy.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-b67ab01a.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Hardik_Clone.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-b7f17049.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/245e.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-b8474347.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/6148.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-b8550d70.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Fred_Mara.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-b8ac78ce.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/zerocool.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-b9681a27.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Rs.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-bab428fb.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/cybina.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-bac111bb.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Antoni.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-be74f751.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Hkl.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-bf21eadb.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Victor_Garcia.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-bf5b197a.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Ilyass_yea.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-c0a46d34.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/30c5.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-c38a4690.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Goku.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-c47e23f8.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/JJis2123.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-c57513e0.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/bc98.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-c6248076.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/CPS_001.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-c67347a4.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/aepeak.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-c85a5b45.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Jay.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-c8b3351c.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Blake.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-c8c7fe0f.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/fc96.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-c97b00e0.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Rony.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-c98742d6.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/468c.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-c998fb0e.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/LC.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-ca883cfe.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Sir_TJ.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-cb322137.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/7909.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-cb64f300.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/c0a0.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-cc603449.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Maisako.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-ce6da5f0.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/floyd2026.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-cefd7d91.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Narrum.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-cf8d2e69.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Haku.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-d2e4ab13.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Gonzalo-1.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-d4e76922.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/AHmad.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-d5d2414f.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/kbrn1.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-d8cbac29.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/hielos_1.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-d9c6cf58.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Bobby_McFern.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-dc9fdfe9.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Enrique_(Spanish).wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-dca57a82.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/AmitNag.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-dde61430.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/albertoforofo007.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-df3555b8.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/ClassicWizard.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-e067590e.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Vivaldi.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-e0a09f2a.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Moses.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-e199bb02.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Mr_captain.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-e4c85723.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Jeremy_Q.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-e7c5fdfd.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Louis.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-e7e3a7d9.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Samsewak.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-e7ffe800.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/fa52.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-eadf4341.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Aadi.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-eb1037ca.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Butter.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-eb261b20.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Chujus.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-ec9d1734.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Mystery_Sir.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-ecd6fe17.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/TESLLA.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-ed14e38a.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Darya_khan.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-edf0bef4.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Roscoe.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-ef29cb0f.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/thepolishdane.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-eff59d1f.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Breaking_1.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-f1fb618e.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Yesid.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-f2742f1b.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/yaemdluffy.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-f3c3a6c3.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Manahen.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-f4441c0f.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Jaw.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-f50425d4.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Wealthiest.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-f6796876.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/sujan_daikoawaj.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-f6d1d2d1.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Sr_Erick.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-f6f16e8d.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Liquescent.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-f7d2ccbf.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Glenn.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-f8a0c6c5.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Latin_Accent.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-f97c69c9.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/sanjay.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-fb2391fd.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/temp-007.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-fe199e49.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/oldNerd2.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-fe5084c2.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/7b2b.wav"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/samples/don-ff018129.wav"
+  to = "https://huggingface.co/kyutai/tts-voices/resolve/323332d33f997de8394f24a193e1a76df720e01a/voice-donations/Imran_475.wav"
+  status = 302
+  force = true
+# ---- END DONATED SAMPLES ----

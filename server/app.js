@@ -20,7 +20,6 @@ const admin = require("./routes/admin");
 const engine = require("./routes/engine");
 const legal = require("./routes/legal");
 const affiliate = require("./routes/affiliate");
-const voicesRoutes = require("./routes/voices");
 const affiliateAdmin = require("./routes/affiliate-admin");
 const unsubscribe = require("./routes/unsubscribe");
 const account = require("./routes/account");
@@ -126,11 +125,11 @@ app.use("/api/usage", usage);
 app.use("/api/stripe", limiter(40, 60 * 60 * 1000), stripeRoutes.router);
 app.use("/api/auth", auth.router);
 app.use("/api/affiliate", limiter(240, 10 * 60 * 1000), affiliate);
-app.use("/api/voices", voicesRoutes);
 app.use("/api/admin/affiliates", affiliateAdmin);
 app.use("/api/admin", admin);
 app.use("/api/engine", engine);
-app.get("/api/health", (req, res) => res.json({ ok: true }));
+// the version says which build is live (open /api/health after a deploy: it should match the version in package.json of the zip you deployed)
+app.get("/api/health", (req, res) => res.json({ ok: true, version: require("../package.json").version }));
 
 // "Is my live site set up right?" — the facts you need when sign-in or the legal pages misbehave.
 // Public on purpose (you can't sign in to check when sign-in is what's broken), so it holds

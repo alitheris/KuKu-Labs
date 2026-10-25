@@ -104,7 +104,7 @@ test("the legal pages carry a current 'Last updated' date, and the site never pr
   for (const [n, t] of Object.entries({ TERMS, PRIVACY, AFF, CREDITS })) assert.ok(!/cloud (voices|mode|generation)|on[- ]device (mode|voices)|nothing renews|one[- ]time payment/i.test(t), n + " mentions something that was removed");
 });
 test("the number of voices the pages state matches the voice list that ships", () => {
-  const dirOf = (re) => path.join(root, "public/assets/vendor", fs.readdirSync(path.join(root, "public/assets/vendor")).find((d) => re.test(d)), "voices.json"); const count = JSON.parse(fs.readFileSync(dirOf(/^phonon-voices-/), "utf8")).count + JSON.parse(fs.readFileSync(dirOf(/^donated-voices-/), "utf8")).count;
+  const dirOf = (re) => path.join(root, "public/assets/vendor", fs.readdirSync(path.join(root, "public/assets/vendor")).find((d) => re.test(d)), "voices.json"); const count = JSON.parse(fs.readFileSync(dirOf(/^phonon-voices-/), "utf8")).count + JSON.parse(fs.readFileSync(path.join(root, "public/assets/lists/donated-voices.json"), "utf8")).count;
   const stated = [...seoSrc.matchAll(/(\d+) (?:built-in |ready-made )?voices/g)].map((m) => Number(m[1]));
   assert.ok(stated.every((n) => n === count || n === 12 || n === 90), `pages say ${[...new Set(stated)].join("/")} voices but the list has ${count}`);
 });

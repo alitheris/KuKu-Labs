@@ -28,7 +28,7 @@ async function cachedFetch(u) {
   const r = await fetch(u, { mode: "cors" });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const blob = await r.blob();
-  try { if (cache) await cache.put(u, new Response(blob, { headers: { "content-type": u.includes("/api/voices/donated/") ? "audio/wav" : "audio/ogg" } })); } catch (e) { /* storage full: fine */ }
+  try { if (cache) await cache.put(u, new Response(blob, { headers: { "content-type": u.includes("/samples/don-") ? "audio/wav" : "audio/ogg" } })); } catch (e) { /* storage full: fine */ }
   return blob;
 }
 
