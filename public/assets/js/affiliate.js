@@ -4,16 +4,6 @@ import { api, esc, toast, fmtDate } from "./api.js";
 import { ctx } from "./ctx.js";
 
 const money = (c) => `$${(Number(c || 0) / 100).toFixed(2)}`;
-const promoCard = (d) => {
-  const p = d.promotion;
-  if (!p) return "";
-  if (d.sixMonth) return `<div class="card aff-promo" data-r="2"><div class="lbl" style="font-size:15px">6-month program <span class="tag" style="margin-left:6px">Active</span></div><p class="acct-note" style="margin:8px 0 0">You earn ${money(d.commissionCents)} for each month a customer you referred keeps paying, for up to 6 months from their first payment. If a customer cancels, no further months are earned.</p></div>`;
-  if (p.state === "open") {
-    const pct = Math.min(100, Math.round((p.sales / p.target) * 100));
-    return `<div class="card aff-promo" data-r="2"><div class="lbl" style="font-size:15px">6-month program</div><div class="aff-bar" aria-hidden="true"><i style="width:${pct}%"></i></div><p class="acct-note" style="margin:8px 0 0"><b>${p.sales} of ${p.target}</b> sales so far · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"} left. Make ${p.target} sales within ${p.windowDays} days of choosing your code and you move to the 6-month program: you also earn ${money(d.commissionCents)} for each month a customer you referred keeps paying, up to 6 months.</p></div>`;
-  }
-  return `<div class="card aff-promo" data-r="2"><div class="lbl" style="font-size:15px">6-month program</div><p class="acct-note" style="margin:8px 0 0">Affiliates who make ${p.target} sales within ${p.windowDays} days of choosing their code move to the 6-month program. That offer has now ended for your account.</p></div>`;
-};
 const copy = async (text, what) => { try { await navigator.clipboard.writeText(text); toast(`${what} copied.`); } catch (e) { toast("Copy it by hand: select the text and press Ctrl+C."); } };
 
 export async function mount(view) {
@@ -42,7 +32,6 @@ export async function mount(view) {
         <ul class="aff-rules">
           <li>You earn <b>$2</b> for each new subscriber who pays for the first time through your code or link. They save $2 on their first month, or $10 on their first year.</li>
           <li><b>Tampering with the affiliate data results in the permanent ban of your email address</b> and the loss of unpaid commissions.</li>
-          <li>Make <b>50 sales in your first 30 days</b> and you move to the <b>6-month program</b>: you also earn $2 for each month a customer you referred keeps paying, up to 6 months.</li>
           <li>You can’t expect a payout before you have <b>$20</b> payable. Commissions become payable after a short holding period.</li>
           <li>Buying through your own code or link, fake accounts, bots and paid clicks are not allowed, and those sales earn nothing.</li>
           <li>Refunded or reversed sales are taken back. You must clearly say you earn a commission when you share your code or link.</li>
@@ -67,7 +56,6 @@ export async function mount(view) {
         <li>You get your own <b>coupon code</b> and your own <b>link</b>.</li>
         <li>Anyone who uses either pays <b>${money(1000 - d.discountCents.monthly)} instead of $10</b> for their first month, or <b>${money(10000 - d.discountCents.yearly)} instead of $100</b> for their first year.</li>
         <li>You earn <b>${money(d.commissionCents)}</b> for each new subscriber. Ten sales are $20.</li>
-        <li>Make <b>50 sales in your first 30 days</b> and move to the <b>6-month program</b>: you also earn ${money(d.commissionCents)} for each month a customer you referred keeps paying, up to 6 months.</li>
         <li>Request your payout once <b>${money(d.minPayoutCents)}</b> is payable.</li>
       </ul>
       <div class="acct-btns"><button class="btn-dark" id="start" style="padding:14px 28px;font-size:16px">Activate my affiliate account</button><a class="btn-ghost" href="/affiliate-program" style="padding:14px 24px;font-size:16px">Read more</a></div>
@@ -113,7 +101,6 @@ export async function mount(view) {
       <div class="card aff-stat"><span>People who bought</span><b>${s.buyers}</b></div>
       <div class="card aff-stat"><span>Sales</span><b>${s.sales}</b></div>
     </div>
-    ${promoCard(d)}
     <div class="card aff-share" data-r="3">
       <div class="lbl" style="font-size:15px">Your coupon code and link</div>
       <div class="aff-row"><span>Coupon code</span><code id="cCode">${esc(d.code)}</code><button class="pillbtn" data-copy="code">Copy</button></div>

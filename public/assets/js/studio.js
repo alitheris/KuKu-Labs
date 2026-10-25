@@ -2,7 +2,7 @@
 // Responsible for the "Your model is loading" screen, for locking the Studio
 // when a plan isn't active, and for noticing a plan ending while it's open.
 import { ctx, contactHref, payEnabled } from "./ctx.js";
-import { engine, DEFAULT_LANGUAGE, POCKET18 } from "./engine.js";
+import { engine } from "./engine.js";
 import { overlay } from "./overlay.js";
 import { api, esc, toast } from "./api.js";
 import { S, TOOLS, resetForUser } from "./state.js";
@@ -25,7 +25,6 @@ const friendly = (e) => {
 export function mount(view) {
   if (ownerId !== ctx.user.id) {
     resetForUser();
-    if (S.language === POCKET18 && DEFAULT_LANGUAGE !== POCKET18) { S.language = DEFAULT_LANGUAGE; S.clone.language = DEFAULT_LANGUAGE; } // (POCKET18=off: the older English model for everything)
     ownerId = ctx.user.id;
   }
   let alive = true;
@@ -206,34 +205,33 @@ export function mount(view) {
   }
 
   // ------------------------------------------------------------ the model
-  /** `offset` and `share`: where this model's part of the loading bar starts and how much of it there is (two models share ONE bar). */
-  async function bootEngine({ offset = 0, share = 1 } = {}) {
+  async function bootEngine() {
     if (engine.ready) return true;
-    overlay.loading(offset + share * (engine._pct || 0));
+    overlay.loading(engine._pct || 0);
     try {
-      await engine.start((p) => overlay.progress(offset + share * p));
+      await engine.start((p) => overlay.progress(p));
       await overlay.loaded();
       S.clone.language = engine.language;
       return true;
     } catch (e) {
       engine.terminate();
-      if ((await overlay.error(friendly(e))) === "retry") return bootEngine({ offset, share });
+      if ((await overlay.error(friendly(e))) === "retry") return bootEngine();
       return false;
     }
   }
 
   /** Loads the Text to Speech voice model behind the loading screen (a real progress bar). False if the person gave up. */
-  async function bootFast({ share = 1, more = false } = {}) {
+  async function bootFast() {
     if (phonon.isLoaded("en")) { S.fastError = ""; return true; }
     overlay.loading(0);
     let best = 0;
     try {
-      await phonon.load({ lang: "en", onProgress: (p) => { if (p.total) { best = Math.max(best, Math.min(0.98, p.loaded / p.total)); overlay.progress(best * share); } } });
-      if (!more) await overlay.loaded(); // (when the other model follows, the loading screen stays up)
+      await phonon.load({ lang: "en", onProgress: (p) => { if (p.total) { best = Math.max(best, Math.min(0.98, p.loaded / p.total)); overlay.progress(best); } } });
+      await overlay.loaded();
       S.fastError = "";
       return true;
     } catch (e) {
-      if ((await overlay.error(friendlyError(e))) === "retry") return bootFast({ share, more });
+      if ((await overlay.error(friendlyError(e))) === "retry") return bootFast();
       S.fastError = friendlyError(e);
       return false;
     }
@@ -245,13 +243,7 @@ export function mount(view) {
     try {
       await loadCloned();
       if (needsFast() && !S.fastError) { // Text to Speech: its voice model, then the screen (after a failure it is tried again on a fresh load, or with "Try again": not on every visit)
-        // Both voice models download when the Studio opens, one after the other (never both starting at once: that is what runs phones out of memory):
-        // the fast one for the library voices, then the Pocket TTS 18M model for the donated voices and for cloning. They share one loading bar.
-        // (Only for accounts with an active plan: a free voice loads the new model when it is first used.)
-        const both = DEFAULT_LANGUAGE === POCKET18 && !!(ctx.plan && ctx.plan.active) && !engine.ready;
-        const phononNeeded = !phonon.isLoaded("en");
-        const ok = await bootFast({ share: both && phononNeeded ? 0.3 : 1, more: both && phononNeeded });
-        if (ok && both) await bootEngine(phononNeeded ? { offset: 0.3, share: 0.7 } : {});
+        await bootFast();
         if (alive) paintBody();
         return;
       }

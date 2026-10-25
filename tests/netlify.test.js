@@ -80,7 +80,7 @@ async function test(name, fn) {
     for (const rewritten of [false, true]) {
       const r = await call("GET", "/api/health", { rewritten });
       assert.strictEqual(r.status, 200, `rewritten=${rewritten}`);
-      assert.deepStrictEqual(JSON.parse(r.body), { ok: true, version: require("../package.json").version }); // (the version says which build is live)
+      assert.deepStrictEqual(JSON.parse(r.body), { ok: true });
     }
   });
 

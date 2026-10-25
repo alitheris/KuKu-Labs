@@ -1,6 +1,5 @@
 // ctx.js — the one shared bag of "who is signed in" state.
 import { api } from "./api.js";
-import { configureEngine } from "./engine.js";
 
 export const ctx = {
   user: null,
@@ -26,7 +25,6 @@ export const ctx = {
       ctx.trial = j.trial || null;
       ctx.enhance = j.enhance || null;
       ctx.config = j.config || {};
-      configureEngine(ctx.config);
       ctx.setHint(!!j.user);
     } catch (e) {
       // keep whatever we had — a failed check shouldn't sign anyone out

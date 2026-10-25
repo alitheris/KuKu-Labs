@@ -74,42 +74,32 @@ document.addEventListener("click", (e) => {
 });
 
 // ---- scroll reveal ([data-r] elements fade and rise in) ----
-// Three rules keep this from ever hiding content (a long list once stayed invisible: it needed 10% of its height on screen, and 10% of a
-// 23,000-pixel list never fits):
-//   1. an element is shown as soon as ANY part of it is on screen;
-//   2. a long element only fades (no blur, no movement), and every effect is removed once it has finished (a blur left on a very tall element
-//      can stop it from being painted at all on real graphics cards);
-//   3. whatever happens, anything still hidden after 3 seconds is shown.
 function reveal() {
-  const show = (el) => {
-    if (el.dataset.v === "1") return;
-    el.dataset.v = "1";
-    el.style.opacity = 1;
-    el.style.transform = "none";
-    el.style.filter = "blur(0)";
-    setTimeout(() => { el.style.filter = ""; el.style.transform = ""; el.style.transition = ""; }, 1400);
-  };
   if (!io) {
     io = new IntersectionObserver(
       (entries) =>
         entries.forEach((en) => {
           if (!en.isIntersecting) return;
           const el = en.target;
-          setTimeout(() => show(el), +(el.dataset.d || 0));
+          setTimeout(() => {
+            el.style.opacity = 1;
+            el.style.transform = "none";
+            el.style.filter = "blur(0)";
+          }, +(el.dataset.d || 0));
           io.unobserve(el);
         }),
-      { threshold: 0 }
+      { threshold: 0.1 }
     );
   }
   document.querySelectorAll("[data-r]").forEach((el) => {
     if (el.dataset.p) return;
     el.dataset.p = 1;
-    const tall = el.offsetHeight > 1600; // a long list: it only fades
     el.style.opacity = 0;
-    if (!tall) { el.style.transform = "translateY(32px)"; el.style.filter = "blur(8px)"; }
-    el.style.transition = tall ? "opacity .5s ease" : "opacity 1.2s cubic-bezier(.16,1,.3,1), transform 1.2s cubic-bezier(.16,1,.3,1), filter 1.2s cubic-bezier(.16,1,.3,1), box-shadow .5s";
+    el.style.transform = "translateY(32px)";
+    el.style.filter = "blur(8px)";
+    el.style.transition =
+      "opacity 1.2s cubic-bezier(.16,1,.3,1), transform 1.2s cubic-bezier(.16,1,.3,1), filter 1.2s cubic-bezier(.16,1,.3,1), box-shadow .5s";
     io.observe(el);
-    setTimeout(() => show(el), 3000 + +(el.dataset.d || 0)); // the safety net
   });
 }
 

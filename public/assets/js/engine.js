@@ -2,29 +2,15 @@
 // The worker script is served by /api/engine/worker.js, which only responds
 // for a signed-in account whose plan is active.
 
-export const LEGACY_ENGLISH = "english_2026-04"; // the older English model: clones made before the new one keep using it
-export const POCKET18 = "english_18m_refl_2026-10"; // Kyutai's Pocket TTS 18.2M: the donated voices, and English cloning
-export const POCKET18_REV = "9b874ef8e0be4a95a352a0fe0455e064e75404e0"; // the exact export of it (the worker pins the same one)
-export let DEFAULT_LANGUAGE = POCKET18;
+export const DEFAULT_LANGUAGE = "english_2026-04";
 
 export const LANGUAGES = [
-  { id: POCKET18, label: "English" },
+  { id: "english_2026-04", label: "English" },
   { id: "german", label: "German" },
   { id: "italian", label: "Italian" },
   { id: "portuguese", label: "Portuguese" },
   { id: "spanish", label: "Spanish" },
 ];
-
-/** The label of a language id: both English ids (the new model and the older one) read "English". */
-export const languageLabel = (id) => (id === POCKET18 || id === LEGACY_ENGLISH ? "English" : (LANGUAGES.find((l) => l.id === id) || { label: "" }).label);
-
-/** Called with the site's settings: POCKET18=off in the site settings brings the older English model back for everything. */
-export function configureEngine(config) {
-  const id = config && config.pocket18 === false ? LEGACY_ENGLISH : POCKET18;
-  LANGUAGES[0].id = id;
-  DEFAULT_LANGUAGE = id;
-  if (!engine.alive) engine.language = id;
-}
 
 class Engine {
   constructor() {
@@ -68,7 +54,7 @@ class Engine {
         },
         type: "load",
       };
-      this.worker.postMessage({ type: "load", data: { language: DEFAULT_LANGUAGE } });
+      this.worker.postMessage({ type: "load" });
     });
     this._booting = { promise, listeners };
     return promise;

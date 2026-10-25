@@ -28,16 +28,16 @@ async function cachedFetch(u) {
   const r = await fetch(u, { mode: "cors" });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const blob = await r.blob();
-  try { if (cache) await cache.put(u, new Response(blob, { headers: { "content-type": u.includes("/samples/don-") ? "audio/wav" : "audio/ogg" } })); } catch (e) { /* storage full: fine */ }
+  try { if (cache) await cache.put(u, new Response(blob, { headers: { "content-type": "audio/ogg" } })); } catch (e) { /* storage full: fine */ }
   return blob;
 }
 
 async function sampleBlob(v) {
   if (blobs.has(v.id)) return blobs.get(v.id);
   let blob;
-  if (v.engine === "donated" || canPlayOgg()) { // (a donated sample is a plain WAV: every browser plays it)
+  if (canPlayOgg()) {
     const b = await cachedFetch(sampleUrl(v));
-    blob = new Blob([b], { type: b.type && b.type.startsWith("audio/") ? b.type : v.engine === "donated" ? "audio/wav" : "audio/ogg" }); // keep what the server says it is, else Ogg
+    blob = new Blob([b], { type: b.type && b.type.startsWith("audio/") ? b.type : "audio/ogg" }); // keep what the server says it is, else Ogg
   } else {
     // this browser can't play Ogg Opus: make a short sample on the device instead
     const { phonon } = await import("./phonon.js");

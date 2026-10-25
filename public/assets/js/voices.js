@@ -7,9 +7,6 @@
 //   • in the list, CLONED voices come first and BUILT-IN voices ("My voices") come underneath.
 export const ENGINE_POCKET = "pocket";
 export const ENGINE_PHONON = "phonon";
-export const ENGINE_DONATED = "donated"; // a donated voice: a library voice that the Pocket TTS 18M model speaks (it travels as the classic engine does)
-/** Which engine a LIBRARY voice (Phonon or donated) belongs to. */
-export const libEngine = (v) => (v && v.engine === ENGINE_DONATED ? ENGINE_DONATED : ENGINE_PHONON);
 /** Which engine will speak this voice. Decided from the voice's own record, never from its display name. */
 export function engineOf(voice) {
   if (!voice) return null;
@@ -22,7 +19,6 @@ export function engineOf(voice) {
 export const LOCALES = {
   "en-us": { label: "English (US)", group: "en" },
   "en-gb": { label: "English (UK)", group: "en" },
-  "en-open": { label: "English", group: "en" }, // the donated voices
   characters: { label: "Character", group: "characters" },
   "fr-fr": { label: "French", group: "fr" },
   "de-de": { label: "German", group: "de" },
@@ -43,7 +39,7 @@ export const describeVoice = (v) => [localeLabel(v), capWord(v.gender), v.age].f
 export const phononLang = (v) => ({ en: "en", fr: "fr", de: "de", es: "es", pt: "pt" })[v && v.lang] || "en";
 
 /** Words people use for where a voice is from, so "British" or "Mexican" find voices whose description doesn't happen to say it. */
-const LOCALE_WORDS = { "en-open": "english donated community", "en-us": "american", "en-gb": "british england", "fr-fr": "french france parisian", "de-de": "german germany", "es-es": "spanish spain castilian peninsular", "es-mx": "spanish mexican mexico", "pt-br": "portuguese brazilian brazil", characters: "character fantasy story" };
+const LOCALE_WORDS = { "en-us": "american", "en-gb": "british england", "fr-fr": "french france parisian", "de-de": "german germany", "es-es": "spanish spain castilian peninsular", "es-mx": "spanish mexican mexico", "pt-br": "portuguese brazilian brazil", characters: "character fantasy story" };
 const fold = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 /** Library filter: free text (name, description, language, age...), a language group, a gender, and optionally "only these ids". */
 export function matchesVoice(v, { q = "", group = "all", gender = "all", ids = null } = {}) {
@@ -71,7 +67,7 @@ const sameVoice = (a, b) => !!a && !!b && a.kind === b.kind && (a.kind === "clon
  *   mode "classic": the built-in voices are the classic engine's own list (other languages, or when the fast engine can't run here)
  *   cloned:         saved clones (in classic mode only the chosen language's; in fast mode all, each carries its language)
  */
-export function buildSections({ cloned = [], mine = [], classicNames = [], mode = "fast", language, canClone = true, donatedLanguage = null }) {
+export function buildSections({ cloned = [], mine = [], classicNames = [], mode = "fast", language, canClone = true }) {
   const sections = [];
   if (canClone) {
     const list = mode === "classic" && language ? cloned.filter((v) => v.language === language) : cloned;
@@ -83,8 +79,8 @@ export function buildSections({ cloned = [], mine = [], classicNames = [], mode 
     });
   }
   sections.push(mode === "fast"
-    ? { id: "builtin", title: "My voices", note: "Fast · runs on your device", empty: "No voices in your studio yet. Browse the library to add some.", voices: mine.map((v) => ({ kind: "builtin", engine: libEngine(v), name: v.id, label: v.name })) }
-    : { id: "builtin", title: "Classic voices", note: "Classic · takes longer", voices: [...(donatedLanguage && language === donatedLanguage ? mine.filter((v) => v.engine === ENGINE_DONATED).map((v) => ({ kind: "builtin", engine: ENGINE_DONATED, name: v.id, label: v.name })) : []), ...classicNames.map((name) => ({ kind: "builtin", engine: ENGINE_POCKET, name, label: name }))] });
+    ? { id: "builtin", title: "My voices", note: "Fast · runs on your device", empty: "No voices in your studio yet. Browse the library to add some.", voices: mine.map((v) => ({ kind: "builtin", engine: ENGINE_PHONON, name: v.id, label: v.name })) }
+    : { id: "builtin", title: "Classic voices", note: "Classic · takes longer", voices: classicNames.map((name) => ({ kind: "builtin", engine: ENGINE_POCKET, name, label: name })) });
   return sections;
 }
 

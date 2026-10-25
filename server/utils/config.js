@@ -53,7 +53,7 @@ function legalConfig(req) {
     siteUrl: baseUrl(req),
     price: "US$10",
     priceYearly: "US$100",
-    updated: "October 24, 2026",
+    updated: "October 6, 2026",
   };
 }
 
@@ -197,7 +197,6 @@ function publicConfig() {
   return {
     paymentsEnabled: stripeSettings().enabled, // true when people can pay for a plan online
     googleEnabled: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
-    pocket18: process.env.POCKET18 !== "off", // the Pocket TTS 18M model (donated voices, English cloning): set POCKET18=off in the site settings to switch it off
     supportContact: process.env.SUPPORT_CONTACT || "",
     supportLabel: process.env.SUPPORT_LABEL || "",
   };
@@ -215,5 +214,4 @@ function nodePatched(version = process.versions.node) {
 }
 
 module.exports = {
-  nodePatched, PLAN, PLANS, SUB_GRACE_MS, subscriptionInfo, stripeSettings, TRIAL_CHARS, emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, trialInfo, hasEngineAccess, ENHANCE_LIMITS, monthBounds, enhanceInfo, DEVICE_MAX_CHARS, dayBounds, TRIAL_WINDOW_MS, addMonths, publicConfig, DAY,
-};
+  nodePatched, PLAN, PLANS, SUB_GRACE_MS, subscriptionInfo, stripeSettings, TRIAL_CHARS, emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, trialInfo, hasEngineAccess, ENHANCE_LIMITS, monthBounds, enhanceInfo, DEVICE_MAX_CHARS, dayBounds, TRIAL_CHARS, TRIAL_WINDOW_MS, addMonths, publicConfig, DAY };

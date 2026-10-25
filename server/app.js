@@ -128,8 +128,7 @@ app.use("/api/affiliate", limiter(240, 10 * 60 * 1000), affiliate);
 app.use("/api/admin/affiliates", affiliateAdmin);
 app.use("/api/admin", admin);
 app.use("/api/engine", engine);
-// the version says which build is live (open /api/health after a deploy: it should match the version in package.json of the zip you deployed)
-app.get("/api/health", (req, res) => res.json({ ok: true, version: require("../package.json").version }));
+app.get("/api/health", (req, res) => res.json({ ok: true }));
 
 // "Is my live site set up right?" — the facts you need when sign-in or the legal pages misbehave.
 // Public on purpose (you can't sign in to check when sign-in is what's broken), so it holds

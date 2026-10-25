@@ -207,30 +207,6 @@ const KEYS_SECRET = ["bonus", "recurring", "strikes", "recurring_months", "sig",
     const list = await json(await get("/api/admin/affiliates", owner)); assert.strictEqual(list.affiliates.find((x) => x.email === "bonus@example.com").bonus, true, "the owner can see it");
     await post(`/api/admin/affiliates/${a.id}/bonus`, owner, { enabled: false }); await sale({ user: u, email: e, aff: a.id, reason: "subscription_cycle" }); assert.strictEqual(Number((await db.get("SELECT COUNT(*) AS n FROM affiliate_commissions WHERE buyer_user_id = ?", [u.id])).n), 2, "switched off: no more");
   });
-  await test("THE 6-MONTH PROGRAM starts by itself at 50 qualifying sales in the first 30 days (49 is not enough), then each renewal earns $2, for up to 6 months", async () => {
-    const e = await signIn("promo@example.com"); await make(e, "PROMOCODE"); const a = await affOf("promo@example.com"); const buyers = [];
-    for (let i = 0; i < 49; i++) buyers.push(await sale({ email: buyer("pm"), aff: a.id }));
-    let d = await dash(e); assert.deepStrictEqual([d.sixMonth, d.promotion.sales, d.promotion.target, d.promotion.windowDays, d.promotion.state], [false, 49, 50, 30, "open"]); assert.ok(d.promotion.daysLeft >= 29 && d.promotion.daysLeft <= 30);
-    await sale({ user: buyers[0], email: buyers[0].email, aff: a.id, reason: "subscription_cycle" }); assert.strictEqual((await dash(e)).stats.earnedCents, 49 * 200, "before the program, a renewal earns nothing");
-    buyers.push(await sale({ email: buyer("pm"), aff: a.id })); // the 50th
-    d = await dash(e); assert.deepStrictEqual([d.sixMonth, d.promotion.state, d.promotion.sales], [true, "earned", 50]); assert.strictEqual(Number((await affOf("promo@example.com")).recurring_months), 6);
-    assert.ok((await db.all("SELECT action FROM affiliate_events WHERE affiliate_id = ?", [a.id])).some((x) => x.action === "promoted_six_month"), "the promotion is in the record");
-    for (let i = 0; i < 8; i++) await sale({ user: buyers[0], email: buyers[0].email, aff: a.id, reason: "subscription_cycle" });
-    assert.strictEqual(Number((await db.get("SELECT COUNT(*) AS n FROM affiliate_commissions WHERE buyer_user_id = ?", [buyers[0].id])).n), 6, "the first payment is month 1: six months, never more");
-    assert.strictEqual((await dash(e)).stats.earnedCents, 50 * 200 + 5 * 200, "and a customer's later months earn from the day of the promotion");
-    const text = JSON.stringify(d); for (const k of KEYS_SECRET) assert.ok(!(k in d) && !(k in d.stats), k); assert.ok(!/recurring|bonus|strike/i.test(text), "the dashboard shows the program, never the internals");
-  });
-  await test("the offer ends after 30 days: 50 sales later than that do not start the program; and sales that were refunded don't count", async () => {
-    const late = await signIn("late@example.com"); await make(late, "LATECODE1"); const l = await affOf("late@example.com");
-    await db.run("UPDATE affiliates SET coupon_set_at = ? WHERE id = ?", [Date.now() - 40 * 864e5, l.id]);
-    for (let i = 0; i < 50; i++) await sale({ email: buyer("lt"), aff: l.id });
-    let d = await dash(late); assert.deepStrictEqual([d.sixMonth, d.promotion.state], [false, "closed"]);
-    const ref = await signIn("refunded@example.com"); await make(ref, "REFUNDED1"); const r = await affOf("refunded@example.com");
-    for (let i = 0; i < 49; i++) await sale({ email: buyer("rf"), aff: r.id, id: `in_rf_${i}` });
-    await db.transaction((tx) => A.reverseForInvoiceTx(tx, "in_rf_0")); // one of the 49 was refunded
-    await sale({ email: buyer("rf"), aff: r.id }); d = await dash(ref); assert.deepStrictEqual([d.sixMonth, d.promotion.sales], [false, 49], "49 valid sales: not yet");
-    await sale({ email: buyer("rf"), aff: r.id }); assert.strictEqual((await dash(ref)).sixMonth, true, "now 50 valid ones");
-  });
   await test("a FULL REFUND takes the commission back (once); a partial refund doesn't", async () => {
     const a = await affOf("dan@example.com"), e = buyer("rf"), u = await sale({ email: e, aff: a.id, id: "in_refund_me" }); const before = (await dash(dan)).stats.earnedCents;
     await db.run("UPDATE payments SET payment_intent = 'pi_aff_ref' WHERE session_id = 'in_refund_me'");
