@@ -4,6 +4,15 @@ import { api, esc, toast, fmtDate } from "./api.js";
 import { ctx } from "./ctx.js";
 
 const money = (c) => `$${(Number(c || 0) / 100).toFixed(2)}`;
+const monthName = (t) => new Date(t).toLocaleDateString(undefined, { month: "long", day: "numeric", timeZone: "UTC" });
+/** The 6-month program: progress towards it this month, or what it pays once it is on. */
+const promoCard = (d) => {
+  const p = d.promotion;
+  if (!p) return "";
+  if (d.sixMonth) return `<div class="card aff-promo aff-promo-on" data-r="2"><div class="lbl" style="font-size:15px">6-month program <span class="aff-tag">Active</span></div><p class="acct-note" style="margin:8px 0 0">${p.since ? `Unlocked on ${esc(fmtDate(p.since))}. ` : ""}Every customer you referred earns you <b>${money(d.commissionCents)} for each month they pay</b>, for up to ${p.months} months from their first payment (the first payment is month 1). If a customer cancels, their payments stop and so do yours; the months already paid stay yours.</p>${d.monthlyCents ? `<p class="acct-note" style="margin:8px 0 0">Earned from monthly payments so far: <b>${money(d.monthlyCents)}</b>.</p>` : ""}</div>`;
+  const pct = Math.min(100, Math.round((p.sales / p.target) * 100));
+  return `<div class="card aff-promo" data-r="2"><div class="lbl" style="font-size:15px">Unlock the 6-month program</div><div class="aff-bar" aria-hidden="true"><i style="width:${pct}%"></i></div><p class="acct-note" style="margin:8px 0 0"><b>${p.sales} of ${p.target}</b> sales this month · the count starts again on ${esc(monthName(p.resetsAt))}. Make ${p.target} sales in one calendar month and you move to the 6-month program automatically: you then earn ${money(d.commissionCents)} for every month a customer you referred keeps paying, for up to ${p.months} months.</p></div>`;
+};
 const copy = async (text, what) => { try { await navigator.clipboard.writeText(text); toast(`${what} copied.`); } catch (e) { toast("Copy it by hand: select the text and press Ctrl+C."); } };
 
 export async function mount(view) {
@@ -32,6 +41,7 @@ export async function mount(view) {
         <ul class="aff-rules">
           <li>You earn <b>$2</b> for each new subscriber who pays for the first time through your code or link. They save $2 on their first month, or $10 on their first year.</li>
           <li><b>Tampering with the affiliate data results in the permanent ban of your email address</b> and the loss of unpaid commissions.</li>
+          <li>Make <b>50 sales in one calendar month</b> and you move to the <b>6-month program</b> automatically: you then earn $2 for each month a customer you referred keeps paying, for up to 6 months. If they cancel, payments for that customer stop.</li>
           <li>You can’t expect a payout before you have <b>$20</b> payable. Commissions become payable after a short holding period.</li>
           <li>Buying through your own code or link, fake accounts, bots and paid clicks are not allowed, and those sales earn nothing.</li>
           <li>Refunded or reversed sales are taken back. You must clearly say you earn a commission when you share your code or link.</li>
@@ -56,6 +66,7 @@ export async function mount(view) {
         <li>You get your own <b>coupon code</b> and your own <b>link</b>.</li>
         <li>Anyone who uses either pays <b>${money(1000 - d.discountCents.monthly)} instead of $10</b> for their first month, or <b>${money(10000 - d.discountCents.yearly)} instead of $100</b> for their first year.</li>
         <li>You earn <b>${money(d.commissionCents)}</b> for each new subscriber. Ten sales are $20.</li>
+        <li>Make <b>${d.promoSales || 50} sales in one calendar month</b> and unlock the <b>6-month program</b>: ${money(d.commissionCents)} for every month a customer you referred keeps paying, for up to ${d.bonusMonths || 6} months.</li>
         <li>Request your payout once <b>${money(d.minPayoutCents)}</b> is payable.</li>
       </ul>
       <div class="acct-btns"><button class="btn-dark" id="start" style="padding:14px 28px;font-size:16px">Activate my affiliate account</button><a class="btn-ghost" href="/affiliate-program" style="padding:14px 24px;font-size:16px">Read more</a></div>
@@ -101,6 +112,7 @@ export async function mount(view) {
       <div class="card aff-stat"><span>People who bought</span><b>${s.buyers}</b></div>
       <div class="card aff-stat"><span>Sales</span><b>${s.sales}</b></div>
     </div>
+    ${promoCard(d)}
     <div class="card aff-share" data-r="3">
       <div class="lbl" style="font-size:15px">Your coupon code and link</div>
       <div class="aff-row"><span>Coupon code</span><code id="cCode">${esc(d.code)}</code><button class="pillbtn" data-copy="code">Copy</button></div>
@@ -118,8 +130,8 @@ export async function mount(view) {
       <div class="aff-waBox" id="waBox" hidden></div>
     </div>
     <div class="card" data-r="5">
-      <div class="lbl" style="font-size:15px">Recent sales</div>
-      ${d.recent.length ? `<div class="aff-list">${d.recent.map((r) => `<div class="aff-li"><span>${esc(fmtDate(r.at))}</span><span>${money(r.amountCents)}${r.releasesAt > Date.now() ? ` <em>payable ${esc(fmtDate(r.releasesAt))}</em>` : ""}</span></div>`).join("")}</div>` : `<div class="empty">No sales yet. Share your code or link to get started.</div>`}
+      <div class="lbl" style="font-size:15px">Recent earnings</div>
+      ${d.recent.length ? `<div class="aff-list">${d.recent.map((r) => `<div class="aff-li"><span>${esc(fmtDate(r.at))} · ${r.month > 1 ? `monthly payment, month ${r.month} of 6` : "new subscriber"}</span><span>${money(r.amountCents)}${r.releasesAt > Date.now() ? ` <em>payable ${esc(fmtDate(r.releasesAt))}</em>` : ""}</span></div>`).join("")}</div>` : `<div class="empty">No sales yet. Share your code or link to get started.</div>`}
       ${d.payouts.length ? `<div class="lbl" style="font-size:15px;margin-top:20px">Paid to you</div><div class="aff-list">${d.payouts.map((p) => `<div class="aff-li"><span>${esc(fmtDate(p.at))}</span><span>${money(p.amountCents)}</span></div>`).join("")}</div>` : ""}
     </div>
     <p class="buy-fine" style="margin-top:18px">By being an affiliate you agree to the <a href="/affiliate-terms" target="_blank" rel="noopener">Affiliate Terms</a>. ${ok ? "" : ""}</p></section>`;

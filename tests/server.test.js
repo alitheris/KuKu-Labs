@@ -271,7 +271,10 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     const { directives, toHeader } = require("../server/utils/csp");
     const toml = fs.readFileSync(path.join(__dirname, "..", "netlify.toml"), "utf8");
     const found = [...toml.matchAll(/Content-Security-Policy\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
-    assert.strictEqual(found.length, 3 + 6, "one policy each for /, /index.html, /404.html and the six public pages");
+    const flat = fs.readdirSync(path.join(__dirname, "..", "public")).filter((f) => f.endsWith(".html") && f !== "index.html" && f !== "404.html").length;
+    assert.strictEqual(found.length, 3 + flat + 1, `one policy each for /, /index.html, /404.html, the ${flat} public pages and the voice pages (/voice/*)`);
+    assert.ok(/for = "\/voice\/\*"/.test(toml), "the voice pages are covered");
+    for (const f of fs.readdirSync(path.join(__dirname, "..", "public")).filter((x) => x.endsWith(".html") && !["index.html", "404.html"].includes(x))) assert.ok(toml.includes(`for = "/${f.replace(/\.html$/, "")}"`), f + " has no security-header block");
     for (const f of found) {
       assert.strictEqual(f, toHeader(directives()), "netlify.toml and server/utils/csp.js disagree");
       assert.ok(!/'unsafe-eval'/.test(f), "pages never allow string eval");

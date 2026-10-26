@@ -50,7 +50,7 @@ router.get("/google/callback", async (req, res) => {
     const profile = await google.profileFromCode(String(code), req);
     const email = String(profile.email || "").toLowerCase();
     if (!email) return res.redirect(login("failed"));
-    if (profile.email_verified === false) return res.redirect(login("unverified"));
+    if (profile.email_verified !== true && profile.email_verified !== "true") return res.redirect(login("unverified")); // only an address Google says it has verified (admin rights depend on it)
     if (await db.get(`SELECT 1 AS x FROM banned_emails WHERE email_norm = ?`, [require("../utils/affiliate").normalizeEmail(email)])) return res.redirect(login("failed")); // permanently banned
 
     const now = Date.now();

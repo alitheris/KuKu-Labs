@@ -22,9 +22,9 @@ const fail = (res, status, code, error) => res.status(status).json({ code, error
 const affiliateOf = (userId) => db.get(`SELECT * FROM affiliates WHERE user_id = ?`, [userId]);
 const linkFor = (aff, req) => (aff && aff.link_code ? `${baseUrl(req)}/?ref=${aff.link_code}` : null);
 
-/** Everything the dashboard shows (and nothing the owner keeps to themselves: no bonus flag, no strike count). */
+/** Everything the dashboard shows (and nothing the owner keeps to themselves: no strike count, no internal field names). */
 async function dashboard(aff, req) {
-  if (!aff) return { status: "none", minPayoutCents: A.MIN_PAYOUT_CENTS, commissionCents: A.COMMISSION_CENTS, discountCents: A.DISCOUNT_CENTS };
+  if (!aff) return { status: "none", minPayoutCents: A.MIN_PAYOUT_CENTS, commissionCents: A.COMMISSION_CENTS, discountCents: A.DISCOUNT_CENTS, promoSales: A.PROMO_SALES, bonusMonths: A.BONUS_MONTHS };
   const L = (await A.ledgers([aff.id])).get(aff.id);
   const open = await db.get(`SELECT * FROM affiliate_requests WHERE affiliate_id = ? AND status = 'open'`, [aff.id]);
   const frozen = L.tampered > 0;
@@ -38,6 +38,9 @@ async function dashboard(aff, req) {
     request: open ? { code: open.code, amountCents: Number(open.amount_cents), createdAt: Number(open.created_at) } : null,
     canRequest: aff.status === "active" && !!aff.code && !frozen && !open && L.payable >= A.MIN_PAYOUT_CENTS,
     underReview: frozen, // a figure was changed outside the app: payouts wait until the owner has looked
+    sixMonth: Number(aff.recurring_months) > 0, // on the 6-month program (stated in the Affiliate Terms)
+    promotion: await A.promotionProgress(aff),
+    monthlyCents: L.monthly, // what the later monthly payments of referred customers have earned (the 6-month program)
   };
 }
 
