@@ -12,8 +12,30 @@ export const LANGUAGES = [
   { id: "spanish", label: "Spanish" },
 ];
 
+const HELPER_IDLE_MS = 3 * 60 * 1000; // extra copies of the engine are freed when no generation has needed them for this long
+
+/**
+ * How many copies of the engine may speak at once on this device (1 = only the main one). The engine runs on ONE CPU core, so a computer
+ * with cores to spare speaks a long text several pieces at a time. Each copy holds its own model in memory: phones, tablets and small
+ * machines keep to one.
+ */
+export function parallelLimit() {
+  try {
+    const ua = navigator.userAgent || "";
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return 1;
+    let n = Math.min(4, Math.floor((navigator.hardwareConcurrency || 1) / 2));
+    const mem = navigator.deviceMemory; // in GB, Chromium only ("8" means 8 or more)
+    if (mem != null) n = Math.min(n, mem >= 8 ? 4 : mem >= 4 ? 2 : 1);
+    return Math.max(1, n);
+  } catch (e) {
+    return 1;
+  }
+}
+
 class Engine {
   constructor() {
+    this.helpers = []; // extra copies (only on the main engine), see helpersFor()
+    this._idle = 0;
     this.worker = null;
     this.ready = false;
     this.language = DEFAULT_LANGUAGE;
@@ -30,8 +52,8 @@ class Engine {
     return !!this.worker;
   }
 
-  /** Loads the model. Safe to call repeatedly — it returns the same promise. */
-  start(onProgress) {
+  /** Loads the model (English unless `language` is given). Safe to call repeatedly — it returns the same promise. */
+  start(onProgress, language) {
     if (this.ready) return Promise.resolve();
     if (this._booting) {
       this._booting.listeners.add(onProgress);
@@ -54,7 +76,7 @@ class Engine {
         },
         type: "load",
       };
-      this.worker.postMessage({ type: "load" });
+      this.worker.postMessage({ type: "load", data: language ? { language } : undefined });
     });
     this._booting = { promise, listeners };
     return promise;
@@ -184,7 +206,50 @@ class Engine {
     if (op && op.fail) op.fail(new Error("cancelled"));
   }
 
+  /**
+   * Extra copies of this engine for one long generation, ready to speak `language` with the same voice and settings. They load the model
+   * from the browser's cache (the main engine has already downloaded it), each in its own worker. Returns one promise per copy that
+   * resolves once that copy is ready, or to null if it couldn't start (the generation then simply uses fewer copies).
+   */
+  helpersFor(count, { language, saved = null, params = null }) {
+    clearTimeout(this._idle);
+    while (this.helpers.length < count) this.helpers.push(new Engine());
+    return this.helpers.slice(0, count).map(async (h) => {
+      try {
+        await h.start(null, language);
+        if (h.language !== language) await h.setLanguage(language);
+        if (saved) await h.useSaved(saved);
+        if (params) h.setParams(params);
+        return h;
+      } catch (e) {
+        h.terminate();
+        this.helpers = this.helpers.filter((x) => x !== h);
+        return null;
+      }
+    });
+  }
+
+  /** Stops whatever the extra copies are speaking (a cancel, or a generation that failed). */
+  stopHelpers() {
+    this.helpers.forEach((h) => { if (h._op && h._op.type === "generate") h.stop(); });
+  }
+
+  /** A generation is over: the extra copies stay loaded for a while (the next one starts quickly), then their memory is freed. */
+  releaseHelpers() {
+    this.stopHelpers();
+    clearTimeout(this._idle);
+    this._idle = setTimeout(() => this.dropHelpers(), HELPER_IDLE_MS);
+  }
+
+  dropHelpers() {
+    clearTimeout(this._idle);
+    const hs = this.helpers;
+    this.helpers = [];
+    hs.forEach((h) => h.terminate());
+  }
+
   terminate() {
+    this.dropHelpers();
     if (this.worker) {
       this.worker.terminate();
       this.worker = null;

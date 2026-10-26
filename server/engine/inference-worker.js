@@ -937,7 +937,8 @@ self.onmessage = async (e) => {
 
     try {
         if (type === "load") {
-            await loadBundle(DEFAULT_LANGUAGE, { initialLoad: true });
+            const language = data && LANGUAGE_BUNDLES.includes(data.language) ? data.language : DEFAULT_LANGUAGE;
+            await loadBundle(language, { initialLoad: true });
             return;
         }
 

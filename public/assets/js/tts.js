@@ -1,5 +1,5 @@
 // tts.js — the Text to Speech tool.
-import { engine, LANGUAGES } from "./engine.js";
+import { engine, LANGUAGES, parallelLimit } from "./engine.js";
 import { S, MAX_CHARS, GRADS, CLONE_GRAD } from "./state.js";
 import { mountResult, stopAllPlayback } from "./results.js";
 import { SR, splitText, calmSettings, calmLabel, stretch, toInt16, wavBlob, peaks } from "./audio.js";
@@ -382,7 +382,7 @@ export function mountTts(body, host, opts = {}) {
     r.onCancel = () => {
       r.cancelled = true;
       if (eng === ENGINE_PHONON) phonon.stop();
-      else engine.stop();
+      else { engine.stop(); engine.stopHelpers(); }
     };
     S.results.unshift(r);
     liveViews.set(r.id, mountResult(results, r, { prepend: true }));
@@ -408,52 +408,86 @@ export function mountTts(body, host, opts = {}) {
       const total = chunks.reduce((a, c) => a + c.length, 0);
       const K = calmSettings(S.calm);
       if (eng === ENGINE_POCKET) engine.setParams(K);
+      const pocketSynth = (e) => (chunk, cb) => e.generate(chunk, voice.kind === "cloned" ? "custom" : voice.name, cb);
       const synth = eng === ENGINE_PHONON
         ? async (chunk, cb) => { const st = await phonon.synth(chunk, { voice: voice.name, temperature: phononTemperature(S.calm) }, cb); if (st && st.cancelled) throw new Error("cancelled"); }
-        : (chunk, cb) => engine.generate(chunk, voice.kind === "cloned" ? "custom" : voice.name, cb);
+        : pocketSynth(engine);
+      // The classic engine (cloned voices) runs on one CPU core. On a computer with cores to spare, a long text is spoken by several
+      // copies of it at once, each taking the next piece: every piece starts from the voice afresh, so the pieces don't depend on each other.
+      const extra = eng === ENGINE_POCKET && chunks.length >= 3 ? Math.min(parallelLimit(), chunks.length) - 1 : 0;
+      const helpers = extra > 0 ? engine.helpersFor(extra, { language: engine.language, saved, params: K }) : [];
       const gap = new Int16Array(Math.round(SR * K.gap));
-      const parts = [];
-      let samples = 0, doneChars = 0, rawSec = 0, rawWords = 0, smoothLeft = null;
+      const outs = new Array(chunks.length);
+      const partial = new Array(chunks.length).fill(0); // how far along each piece being spoken is (0–0.97)
+      const retry = []; // pieces handed back by a copy that failed
+      const busy = new Set();
+      let next = 0, doneChars = 0, rawSec = 0, rawWords = 0, smoothLeft = null;
       const t0 = performance.now();
       r.status = "gen";
       refresh(r);
 
-      for (let i = 0; i < chunks.length; i++) {
-        if (r.cancelled) throw new Error("cancelled");
+      const take = () => (retry.length ? retry.shift() : next < chunks.length ? next++ : -1);
+      const progress = () => {
+        let p = doneChars;
+        for (let i = 0; i < chunks.length; i++) p += partial[i] * chunks[i].length;
+        r.pct = Math.max(r.pct, Math.min(0.995, p / total));
+        const elapsed = (performance.now() - t0) / 1000;
+        if (elapsed > 1.5 && r.pct > 0.03) {
+          const left = (elapsed * (1 - r.pct)) / r.pct;
+          smoothLeft = smoothLeft == null ? left : smoothLeft * 0.7 + left * 0.3;
+          r.left = smoothLeft;
+        }
+        refresh(r);
+      };
+      async function speak(i, say) {
         const bufs = [];
         let produced = 0;
         const nat = rawSec > 0 ? rawWords / (rawSec / 60) : 160;
         const expected = Math.max(1, words(chunks[i]) / (nat / 60));
-
-        await synth(chunks[i], (data) => {
-          bufs.push(data);
-          produced += data.length / SR;
-          const within = Math.min(0.97, produced / expected);
-          const p = Math.min(0.995, (doneChars + within * chunks[i].length) / total);
-          r.pct = Math.max(r.pct, p);
-          const elapsed = (performance.now() - t0) / 1000;
-          if (elapsed > 1.5 && r.pct > 0.03) {
-            const left = (elapsed * (1 - r.pct)) / r.pct;
-            smoothLeft = smoothLeft == null ? left : smoothLeft * 0.7 + left * 0.3;
-            r.left = smoothLeft;
-          }
-          refresh(r);
-        });
-
+        try {
+          await say(chunks[i], (data) => {
+            bufs.push(data);
+            produced += data.length / SR;
+            partial[i] = Math.min(0.97, produced / expected);
+            progress();
+          });
+        } finally { partial[i] = 0; }
         const len = bufs.reduce((a, b) => a + b.length, 0);
         const raw = new Float32Array(len);
         let o = 0;
         for (const b of bufs) { raw.set(b, o); o += b.length; }
         rawSec += len / SR;
         rawWords += words(chunks[i]);
-        const out = toInt16(stretch(raw, Math.min(2, Math.max(0.5, S.speed))));
-        parts.push(out);
-        samples += out.length;
-        if (i < chunks.length - 1) { parts.push(gap); samples += gap.length; }
+        outs[i] = toInt16(stretch(raw, Math.min(2, Math.max(0.5, S.speed))));
         doneChars += chunks[i].length;
-        r.pct = Math.max(r.pct, doneChars / total);
-        refresh(r);
+        progress();
       }
+      // one speaker takes pieces until none are left; an extra copy that fails hands its piece back and stops
+      async function lane(say, main) {
+        for (let i = take(); i >= 0; i = take()) {
+          if (r.cancelled) throw new Error("cancelled");
+          const job = speak(i, say);
+          busy.add(job);
+          try { await job; }
+          catch (e) { if (main || r.cancelled) throw e; retry.push(i); return; }
+          finally { busy.delete(job); }
+        }
+      }
+
+      try {
+        helpers.forEach((p) => p.then((h) => h && !r.cancelled && lane(pocketSynth(h), false)).catch(() => {})); // each joins once it is ready
+        await lane(synth, true);
+        while (busy.size || retry.length) { // pieces the copies are still speaking (copies still starting up aren't waited for)
+          if (busy.size) await Promise.allSettled([...busy]);
+          await lane(synth, true);
+        }
+      } finally {
+        if (extra > 0) engine.releaseHelpers();
+      }
+      if (r.cancelled) throw new Error("cancelled");
+      if (outs.some((x) => !x)) throw new Error("Something went wrong while generating.");
+      const parts = [];
+      outs.forEach((out, i) => { parts.push(out); if (i < outs.length - 1) parts.push(gap); });
 
       const { blob, seconds } = wavBlob(parts);
       r.blob = blob;

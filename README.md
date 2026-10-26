@@ -300,6 +300,12 @@ with `Uncaught [object ErrorEvent]`. That was reproduced with the real ONNX Runt
 whether the runtime is loaded from a CDN or from this site. `tests/engine-safety.test.js` guards against it (one thread only, no cross-origin-isolation headers,
 the served engine matches its source).
 
+**Several copies at once instead.** Each copy of the engine still uses one thread, but on a computer with cores to spare a long text (three or more
+pieces) is spoken by **up to four copies at once**, each in its own worker, each taking the next piece of text (every piece starts from the voice afresh,
+so they don't depend on each other). That needs no special headers. How many: half the CPU cores, at most 4; 2 with 4–8 GB of memory (where the browser
+says); always 1 on phones and tablets (`parallelLimit()` in `public/assets/js/engine.js`). The extra copies load the model from the browser's cache, join
+as soon as each is ready, stay loaded for 3 minutes after a generation, and a copy that fails just hands its piece back. Cloned voices benefit most.
+
 What keeps generation quick today: each on-device generation is limited to **10,000 characters** with a plan (about ten minutes of speech; 5,000 for the free voice), so it finishes in a
 reasonable time on most devices. Real multi-threading would need a different runtime build or a newer
 ONNX Runtime and must be tested against the real engine on a staging deploy first.
