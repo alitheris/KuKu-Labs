@@ -186,7 +186,7 @@ function paintAff() {
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(a.email)}</b> <span class="us-pill ${a.status === "active" ? "" : "off"}" style="font-size:11px;padding:1px 7px">${esc(a.status)}</span>
         ${a.openRequest ? `<span class="us-pill" style="font-size:11px;padding:1px 8px;background:#fff4d6;color:#7a4b00">Payout requested ${esc(a.openRequest.code)} · ${cash(a.openRequest.amountCents)}</span>` : ""}
         ${a.tampered ? `<span class="us-pill off" style="font-size:11px;padding:1px 7px;color:#8a2b1f">⚠ figures changed</span>` : ""}
-        ${a.bonus ? `<span class="us-pill off" style="font-size:11px;padding:1px 7px">bonus</span>` : ""}</div>
+        ${a.bonus ? `<span class="us-pill off" style="font-size:11px;padding:1px 7px">6-month</span>` : ""}</div>
       <div class="adm-sub" style="margin:4px 0">${esc(a.name || "")} · code <b>${esc(a.code || "not chosen yet")}</b> · ${a.clicks} click${a.clicks === 1 ? "" : "s"} · ${a.buyers} buyer${a.buyers === 1 ? "" : "s"} · ${a.sales} sale${a.sales === 1 ? "" : "s"}</div>
       <div style="font-size:14px">Earned <b>${cash(a.earnedCents)}</b> · on hold ${cash(a.pendingCents)} · payable <b>${cash(a.payableCents)}</b> · paid ${cash(a.paidCents)}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="pillbtn" data-aff="pay" ${a.payableCents > 0 && !a.tampered ? "" : "disabled"}>Mark ${cash(a.payableCents)} as paid</button><button class="pillbtn" data-aff="open">Details</button></div>
@@ -198,7 +198,7 @@ async function affDetail(row) {
   box.hidden = false; box.innerHTML = `<div class="empty">Loading…</div>`;
   try {
     const d = await api.get(`/api/admin/affiliates/${encodeURIComponent(id)}`), a = d.affiliate;
-    box.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="pillbtn" data-aff="bonus" data-on="${a.bonus ? 1 : 0}">Monthly bonus (6 months): ${a.bonus ? "ON — turn off" : "OFF — turn on"}</button>
+    box.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="pillbtn" data-aff="bonus" data-on="${a.bonus ? 1 : 0}">6-month program: ${a.bonus ? "ON — turn off" : "OFF — turn on"}</button>
         ${a.status !== "active" ? `<button class="pillbtn" data-aff="status" data-to="active">${a.status === "banned" ? "Lift the ban" : "Reinstate"}</button>` : `<button class="pillbtn" data-aff="status" data-to="suspended">Suspend</button>`}
         ${a.status !== "banned" ? `<button class="pillbtn" data-aff="status" data-to="banned" style="color:#8a2b1f">Ban permanently</button>` : ""}</div>
       <div class="adm-sub">Link code ${esc(a.linkCode || "—")} · tampering strikes ${a.strikes} · terms ${esc(a.termsVersion || "—")} · joined ${esc(fmtDate(a.createdAt))}</div>

@@ -50,7 +50,7 @@ ${doc.noindex ? '<meta name="robots" content="noindex">' : ""}
 <div class="page">
   <div class="nav-wrap"><div class="nav">
     <a href="/" class="brand"><img src="/logo.svg" alt="" height="24" style="height:24px;width:auto"><span>${esc(c.name)}</span></a>
-    <div class="nav-links"><a href="/">Home</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
+    <div class="nav-links"><a href="/">Home</a><a href="/affiliate-program" class="nav-aff">Affiliate</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
     <a href="/" class="nav-pill">Open ${esc(c.name)}</a>
   </div></div>
 
@@ -68,7 +68,8 @@ ${doc.noindex ? '<meta name="robots" content="noindex">' : ""}
     <div class="foot">
       <div style="max-width:300px"><div style="font-weight:600;font-size:17px;letter-spacing:-.02em">${esc(c.name)}</div><p style="color:#6e6e73;line-height:1.55;font-size:14px">Voice, thumbnails and script — in one studio.</p></div>
       <div class="foot-cols">
-        <div style="display:flex;flex-direction:column;gap:12px"><span style="color:#1d1d1f;font-weight:600">Company</span><a href="/terms" style="color:#6e6e73">Terms &amp; Conditions</a><a href="/affiliate-program" style="color:#6e6e73">Affiliate program</a><a href="/privacy" style="color:#6e6e73">Privacy Policy</a></div>
+        <div style="display:flex;flex-direction:column;gap:12px"><span style="color:#1d1d1f;font-weight:600">Company</span><a href="/terms" style="color:#6e6e73">Terms &amp; Conditions</a><a href="/affiliate-program" style="color:#6e6e73">Affiliate program</a><a href="/credits" style="color:#6e6e73">Credits</a><a href="/privacy" style="color:#6e6e73">Privacy Policy</a></div>
+        <div style="display:flex;flex-direction:column;gap:12px"><span style="color:#1d1d1f;font-weight:600">Explore</span><a href="/voices" style="color:#6e6e73">Voice library</a><a href="/unlimited-text-to-speech" style="color:#6e6e73">Unlimited text to speech</a><a href="/english-text-to-speech" style="color:#6e6e73">English voices</a><a href="/french-text-to-speech" style="color:#6e6e73">French voices</a><a href="/german-text-to-speech" style="color:#6e6e73">German voices</a><a href="/spanish-text-to-speech" style="color:#6e6e73">Spanish voices</a><a href="/portuguese-text-to-speech" style="color:#6e6e73">Portuguese voices</a><a href="/how-to-clone-a-voice" style="color:#6e6e73">How to clone a voice</a><a href="/text-to-speech-for-youtube" style="color:#6e6e73">Text to speech for YouTube</a></div>
       </div>
     </div>
     <div class="foot-copy">© 2026 ${esc(c.name)}. All rights reserved.</div>

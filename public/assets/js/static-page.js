@@ -48,3 +48,33 @@
     fetch("/api/affiliate/click", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref: code }), credentials: "same-origin", keepalive: true }).catch(function () {});
   } catch (e) { /* no storage: nothing to remember */ }
 })();
+
+// Voice samples on the public pages: press play to hear a voice. One plays at a time. The clip is fetched once, from Hugging Face, and played from memory.
+(function () {
+  var btns = document.querySelectorAll("[data-sample]");
+  if (!btns.length) return;
+  var probe = document.createElement("audio");
+  var canOgg = !!(probe.canPlayType && probe.canPlayType('audio/ogg; codecs="opus"'));
+  var audio = null, current = null, token = 0, cache = {};
+  function stop() {
+    if (audio) { audio.pause(); audio = null; }
+    if (current) { current.textContent = "\u25B6 Hear sample"; current.setAttribute("aria-pressed", "false"); current = null; }
+  }
+  btns.forEach(function (b) {
+    if (!canOgg) { // an older browser that can't play Ogg Opus: the app makes a short preview instead
+      var a = document.createElement("a");
+      a.className = (b.className || "").replace("mk-play", "mk-play-link"); a.href = "/#/voices/" + b.getAttribute("data-voice"); a.textContent = "Hear it in the app";
+      b.replaceWith(a);
+      return;
+    }
+    b.addEventListener("click", function () {
+      if (current === b && audio) { stop(); return; }
+      stop();
+      var mine = ++token; current = b; b.setAttribute("aria-pressed", "true"); b.textContent = "Loading\u2026";
+      var url = b.getAttribute("data-sample");
+      (cache[url] ? Promise.resolve(cache[url]) : fetch(url).then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.blob(); }).then(function (blob) { return (cache[url] = URL.createObjectURL(blob)); }))
+        .then(function (obj) { if (mine !== token) return; audio = new Audio(obj); audio.addEventListener("ended", stop); b.textContent = "\u25A0 Stop"; return audio.play(); })
+        .catch(function () { if (mine !== token) return; stop(); b.textContent = "Sample unavailable"; });
+    });
+  });
+})();

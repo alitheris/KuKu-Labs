@@ -31,10 +31,10 @@
     }
   ],
   "voices": {
-    "count": 328,
+    "count": 102,
     "library": "https://kukulabs.online/voices",
     "languages": [
-      "English (US, UK and donated voices with many accents)",
+      "English (US and UK)",
       "French",
       "German",
       "Spanish (Spain and Mexico)",
@@ -58,8 +58,8 @@
   "pages": [
     {
       "url": "https://kukulabs.online/text-to-speech",
-      "title": "Text to Speech Online: 328 Natural AI Voices | KUKU Labs",
-      "description": "Turn text into natural speech with 328 voices in five languages. Hear a sample of every voice before you choose. Your first voice is free."
+      "title": "Text to Speech Online: 102 Natural AI Voices | KUKU Labs",
+      "description": "Turn text into natural speech with 102 voices in five languages. Hear a sample of every voice before you choose. Your first voice is free."
     },
     {
       "url": "https://kukulabs.online/voice-cloning",
@@ -84,7 +84,7 @@
     {
       "url": "https://kukulabs.online/affiliate-program",
       "title": "Affiliate Program — Earn $2 per Subscriber | KUKU Labs",
-      "description": "Share your link or coupon code and earn $2 for every new subscriber. Your audience saves on their first payment. Free to join."
+      "description": "Earn $2 for every new subscriber you bring. Make 50 sales in a month and earn $2 for every month they stay, for up to 6 months. Free to join."
     },
     {
       "url": "https://kukulabs.online/unlimited-text-to-speech",
@@ -103,13 +103,13 @@
     },
     {
       "url": "https://kukulabs.online/voices",
-      "title": "AI Voice Library: 328 Natural Voices | KUKU Labs",
-      "description": "Browse 328 AI voices in five languages. Hear a sample of every voice, then use it for text to speech. Your first voice is free."
+      "title": "AI Voice Library: 102 Natural Voices | KUKU Labs",
+      "description": "Browse 102 AI voices in five languages. Hear a sample of every voice, then use it for text to speech. Your first voice is free."
     },
     {
       "url": "https://kukulabs.online/english-text-to-speech",
       "title": "English Text to Speech: US and UK AI Voices | KUKU Labs",
-      "description": "English text to speech with 251 AI voices: American, British and donated voices with many accents. Hear a sample of each, then paste your script. Free to try."
+      "description": "English text to speech with 25 AI voices: American and British voices. Hear a sample of each, then paste your script. Free to try."
     },
     {
       "url": "https://kukulabs.online/french-text-to-speech",

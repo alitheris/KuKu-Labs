@@ -3,7 +3,7 @@
 //   GET  /api/admin/affiliates            everyone, with clicks, buyers, sales, earned, pending, payable, paid and any open payout request
 //   GET  /api/admin/affiliates/:id        one person in detail: sales, payouts, and the audit trail
 //   POST /api/admin/affiliates/:id/pay    "I have paid them": turns payable money into PAID (an append-only, signed entry), closes their request
-//   POST /api/admin/affiliates/:id/bonus  the owner-only monthly bonus switch (nobody else can see or set it)
+//   POST /api/admin/affiliates/:id/bonus  the 6-month program switch (it also starts by itself at 50 sales in a calendar month)
 //   POST /api/admin/affiliates/:id/status active | suspended | banned (a ban also ends their sessions and blocks the email for good)
 const crypto = require("crypto");
 const express = require("express");

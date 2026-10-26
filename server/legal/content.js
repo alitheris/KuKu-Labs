@@ -292,6 +292,7 @@ function terms(c) {
               "<strong>When a plan ends.</strong> Access to the Studio stops automatically at the end of the period you have paid for if you have cancelled (or if a renewal cannot be collected), and returns when you subscribe again (or we continue it). Voices saved in your browser stay there but cannot be used until your plan is active again.",
               "<strong>Voice Enhancer allowance.</strong> Every signed-in account can enhance 5 recordings a month, each up to 10 minutes long. While a plan is active this becomes 30 a month, each up to 30 minutes long. The allowance is counted per calendar month (UTC), restarts on the 1st and does not carry over. A run that fails or that you stop before it finishes is not counted. Enhancing happens on your device and the result is not stored by us, so download it when it is ready.",
               "<strong>Limits.</strong> A single generation can contain up to 10,000 characters with a plan (5,000 for the free voice). We may adjust limits to keep the Service reliable.",
+              "<strong>Coupon codes and referral links.</strong> A coupon code or a referral link can reduce the price of your <em>first</em> payment: US$2.00 off the monthly plan (US$8.00 instead of US$10.00) or US$10.00 off the yearly plan (US$90.00 instead of US$100.00). It is for new subscribers only, one per customer, cannot be combined with another offer, has no cash value, and does not change the price of renewals. You cannot use your own affiliate code. We may refuse or withdraw a code that is misused.",
               "<strong>Fair use.</strong> “No limit” means no cap on the number of generations for ordinary personal and business use. We may limit or end use that is automated, abusive, or places an unreasonable load on the Service.",
               "<strong>Taxes.</strong> Prices may not include taxes or payment-provider fees where these apply. You are responsible for them.",
             ],
@@ -336,6 +337,7 @@ function terms(c) {
             "ul",
             [
               "Only clone a voice that is <strong>your own</strong>, or when the speaker has given you clear, informed permission for the cloning <em>and</em> for the way you will use the result. You confirm this each time you tick the consent box.",
+              "The voice model we use (Kyutai Pocket TTS) is licensed on the condition that it is not used to clone or impersonate anyone without explicit and lawful consent, to deceive people (for example fake news, fraudulent calls, or presenting generated audio as a genuine recording of a real person or event), or to create unlawful, harmful, abusive, hateful or privacy-invasive content. You must follow these conditions too.",
               "Never use a cloned voice to mislead people into believing a real person said something they did not, to commit fraud or harassment, or to get past voice-based security.",
               "Where the law or a platform’s rules require it, tell your audience that audio is AI-generated.",
               "You are responsible for complying with laws on privacy, personality and publicity rights, consent and AI-generated media.",
@@ -349,13 +351,13 @@ function terms(c) {
         title: "Your content and generated audio",
         blocks: [
           ["p", "Your text, recordings and generated audio are processed in your browser and are not sent to us. We claim no rights in them. As between you and us, you own what you create, to the extent the law allows, and you are responsible for it and for how you use it."],
-          ["p", "The voice model and speech engine are made by third parties and are provided under their own licences. You must use the Service and its output consistently with those licences, which may place limits on how generated audio can be used."],
+          ["p", "The voice model and speech engine are made by third parties and are provided under their own licences. Who made them, and under which licences, is on our <a href=\"/credits\">Credits</a> page. You must use the Service and its output consistently with those licences, which may place limits on how generated audio can be used."],
         ],
       },
       {
         id: "ip",
         title: "Our intellectual property",
-        blocks: [["p", `The ${c.name} name, logo, website design and our own code belong to us or our licensors. The Service also includes open-source and third-party components that remain under their own licences. We give you a personal, non-exclusive, non-transferable, revocable licence to use the Service while your plan is active and in line with these Terms. All other rights are reserved.`]],
+        blocks: [["p", `The ${c.name} name, logo, website design and our own code belong to us or our licensors. The Service also includes open-source and third-party components that remain under their own licences (see <a href="/credits">Credits</a>). We give you a personal, non-exclusive, non-transferable, revocable licence to use the Service while your plan is active and in line with these Terms. All other rights are reserved.`]],
       },
       {
         id: "availability",
@@ -391,6 +393,11 @@ function terms(c) {
         id: "indemnity",
         title: "Your responsibility for claims",
         blocks: [["p", "You agree to defend and compensate us against claims, losses and costs (including reasonable legal fees) arising from your breach of these Terms, your content or your use of the Service, including cloning a voice without permission or using generated audio unlawfully."]],
+      },
+      {
+        id: "affiliate",
+        title: "The affiliate program",
+        blocks: [["p", "If you join the affiliate program, the <a href=\"/affiliate-terms\">Affiliate Terms</a> apply as well as these Terms. If they conflict about the program, the Affiliate Terms win."]],
       },
       {
         id: "privacy",
@@ -449,6 +456,16 @@ function affiliateTerms(c) {
         ["p", "<strong>No commission is earned</strong> on: your own purchases, or purchases made by accounts you control or that were created or encouraged to claim a commission (including other email addresses of the same person); someone who has paid before; the free voice; payments that are refunded, reversed, disputed or found to be fraudulent; or orders we cancel. If a payment you were credited for is later refunded or reversed, the commission is taken back, including from future payouts."],
         ["p", "We decide in good faith whether a sale qualifies. A commission only becomes payable after a short holding period (currently 7 days) so that refunds can be dealt with."],
       ] },
+      { id: "sixmonth", title: "The 6-month program", blocks: [
+        ["p", "If you make <strong>50 or more qualifying sales in one calendar month</strong> (counted in UTC, from the 1st to the last day of the month), you are moved to the <strong>6-month program</strong> automatically. A qualifying sale is a new subscriber’s first payment through your code or link that meets the rules above. The count starts again on the 1st of every month, so any month can be the one."],
+        ["p", "On the 6-month program you also earn <strong>US$2.00 for each month that a customer you referred keeps paying</strong>, for up to 6 months counting from that customer’s first payment. The first payment is month 1, so a customer who pays for six months earns you US$12.00 in total. If a customer cancels, their payments stop and no further months are earned for them: for example, a customer who cancels after paying for 3 months earns you US$6.00. Months already earned stay yours."],
+        ["ul", [
+          "A month counts when the customer’s monthly renewal payment has been collected and confirmed by our payment provider, and has not been refunded or reversed. A yearly plan is one payment, so it earns the US$2.00 sale commission only.",
+          "Once you are on the 6-month program, it applies to every renewal of a customer you referred that falls within that customer’s first 6 months, including customers who joined before you moved up.",
+          "The same rules apply as for any sale: no commission on your own purchases, the holding period, the minimum payout, and the right to take back what was refunded. Sales that are refunded or reversed do not count towards the 50.",
+          "We may check your sales before or after moving you to the program, and remove you from it if the sales that qualified you break these Affiliate Terms. We may change or end the program for future payments, as set out under “Changes”.",
+        ]],
+      ] },
       { id: "records", title: "Your dashboard and our records", blocks: [
         ["p", "Your dashboard shows clicks, buyers, sales and earnings. Click counts are for information only: they never earn money. The figures come from our records, which are protected against alteration. We may correct a figure that is wrong. If you think a figure is wrong, contact us and we will look into it. Our records are final unless there is a clear mistake."],
       ] },
@@ -492,4 +509,38 @@ function affiliateTerms(c) {
   };
 }
 
-module.exports = { privacy, terms, affiliateTerms, esc };
+function credits(c) {
+  const a = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+  return {
+    title: "Credits and licences",
+    description: `The open models, voices and software behind ${c.name}, who made them, and the licences they are shared under.`,
+    intro: `${c.name} is built on the work of others, who shared it openly. This page says who made what, under which licence, and what we changed. Crediting someone does not mean they endorse ${c.name}.`,
+    sections: [
+      { id: "kyutai", title: "Voice cloning and the classic voices: Kyutai Pocket TTS", blocks: [
+        ["p", `Voice cloning and the classic voices use <strong>Pocket TTS</strong>, a text-to-speech model made by <strong>Kyutai</strong>. The models are \xa9 Kyutai and are shared under the ${a("https://creativecommons.org/licenses/by/4.0/", "Creative Commons Attribution 4.0 International licence (CC BY 4.0)")}. Source: ${a("https://huggingface.co/kyutai/pocket-tts", "huggingface.co/kyutai/pocket-tts")}.`],
+        ["p", "<strong>What we changed:</strong> the model files used on this website are converted copies. They were converted to the ONNX format and compressed (8-bit quantisation) with community tools, so that they can run inside your browser. We have not retrained the models."],
+        ["p", `The conversions and the tools they come from are ${a("https://github.com/KevinAHM/pocket-tts-onnx-export", "KevinAHM’s pocket-tts-onnx-export")} (Apache License 2.0). The models’ own terms of use also apply: they must not be used for voice impersonation or cloning without explicit and lawful consent, or to deceive people (see ${a("https://huggingface.co/kyutai/pocket-tts", "Kyutai’s prohibited-use conditions")}). Our <a href="/terms">Terms</a> require the same of you.`],
+      ] },
+      { id: "phonon", title: "The Voice Library: Phonon and Gradium’s voices", blocks: [
+        ["p", `The ready-made voices in the Voice Library are generated with <strong>Phonon</strong>, made by <strong>Gradium</strong>. The Phonon runtime (phonon-tts) is shared under the Apache License 2.0 or the MIT licence; its licence texts and notice are served with it at <a href="/assets/vendor/phonon-0.4.0/NOTICE.txt">/assets/vendor/phonon-0.4.0/NOTICE.txt</a>. The voice list and the sample recordings are Gradium’s ${a("https://huggingface.co/gradium/phonon-voices", "gradium/phonon-voices")} (Apache License 2.0). We show them unchanged apart from the layout.`],
+      ] },
+      { id: "enhancer", title: "The Voice Enhancer: DeepFilterNet", blocks: [
+        ["p", `The Voice Enhancer removes background noise with ${a("https://github.com/Rikorose/DeepFilterNet", "DeepFilterNet 3")} (Hendrik Schröter and others), shared under the Apache License 2.0 or the MIT licence. Its licence texts are served with the model files at <a href="/assets/models/dfn3/LICENSE-APACHE">/assets/models/dfn3/</a>.`],
+      ] },
+      { id: "software", title: "Software and hosting", blocks: [["ul", [
+        `${a("https://onnxruntime.ai/", "ONNX Runtime Web")} (Microsoft, MIT licence) runs the models in your browser. It is delivered by ${a("https://www.jsdelivr.com/", "jsDelivr")}.`,
+        `${a("https://github.com/google/sentencepiece", "SentencePiece")} (Google, Apache License 2.0) turns text into the pieces the model reads.`,
+        `${a("https://fonts.google.com/specimen/Hanken+Grotesk", "Hanken Grotesk")} (SIL Open Font License 1.1) is the typeface, served from this website.`,
+        `${a("https://huggingface.co/", "Hugging Face")} hosts the model files and the voice samples that your browser downloads.`,
+      ]]] },
+      { id: "marks", title: "Names", blocks: [
+        ["p", "Kyutai, Gradium, Hugging Face, Microsoft, Google and the other names on this page belong to their owners and are used only to say whose work this is."],
+      ] },
+      { id: "contact", title: "Corrections", blocks: [
+        ["p", c.email ? `If we have credited something wrongly or left something out, please tell us at <a href="mailto:${esc(c.email)}">${esc(c.email)}</a> and we will put it right.` : "If we have credited something wrongly or left something out, please tell us at the contact address shown on our website and we will put it right."],
+      ] },
+    ],
+  };
+}
+
+module.exports = { privacy, terms, affiliateTerms, credits, esc };

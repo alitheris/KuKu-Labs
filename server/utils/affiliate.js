@@ -15,9 +15,10 @@ const { addMonths } = require("./config");
 const COMMISSION_CENTS = 200; // earned per qualifying sale
 const DISCOUNT_CENTS = { monthly: 200, yearly: 1000 }; // off the buyer's FIRST payment: $10 → $8 a month, $100 → $90 a year
 const MIN_PAYOUT_CENTS = 2000; // the smallest amount that can be requested
-const BONUS_MONTHS = 6; // what the owner's hidden "monthly bonus" switch gives
+const BONUS_MONTHS = 6; // the 6-month program: $2 for each month a referred customer keeps paying, up to 6 months from their first payment
+const PROMO_SALES = 50; // 50 qualifying sales in one calendar month (UTC) move an affiliate to the 6-month program, by themselves
 const MAX_STRIKES = 3; // tampering signals before an account is paused
-const TERMS_VERSION = "2026-10-22";
+const TERMS_VERSION = "2026-10-26";
 const DAY = 86400000;
 
 const holdDays = () => { const n = Number(process.env.AFFILIATE_HOLD_DAYS); return Number.isFinite(n) && n >= 0 && n <= 90 ? n : 7; }; // time for refunds to show up before money becomes payable
@@ -95,16 +96,17 @@ async function ledgers(ids, now = Date.now()) {
     db.all(`SELECT * FROM affiliate_payouts WHERE affiliate_id IN (${ph}) ORDER BY created_at DESC`, ids),
     db.all(`SELECT affiliate_id, COUNT(*) AS n FROM affiliate_clicks WHERE affiliate_id IN (${ph}) GROUP BY affiliate_id`, ids),
   ]);
-  for (const id of ids) out.set(id, { clicks: 0, buyers: 0, sales: 0, earned: 0, pending: 0, released: 0, paid: 0, payable: 0, tampered: 0, recent: [], payouts: [] });
+  for (const id of ids) out.set(id, { clicks: 0, buyers: 0, sales: 0, earned: 0, monthly: 0, pending: 0, released: 0, paid: 0, payable: 0, tampered: 0, recent: [], payouts: [] });
   for (const c of clicks) out.get(c.affiliate_id).clicks = Number(c.n);
   const buyers = new Map(ids.map((i) => [i, new Set()]));
   for (const c of com) {
     const L = out.get(c.affiliate_id);
     if (!commissionOk(c)) { L.tampered++; continue; }
     if (c.status !== "active") continue;
-    L.sales++; L.earned += Number(c.amount_cents); buyers.get(c.affiliate_id).add(c.buyer_user_id || c.id);
+    if (c.kind === "first") L.sales++; else L.monthly += Number(c.amount_cents); // a "sale" is a new subscriber; a later month of theirs is a monthly payment
+    L.earned += Number(c.amount_cents); buyers.get(c.affiliate_id).add(c.buyer_user_id || c.id);
     if (Number(c.releases_at) > now) L.pending += Number(c.amount_cents);
-    if (L.recent.length < 30) L.recent.push({ at: Number(c.created_at), amountCents: Number(c.amount_cents), releasesAt: Number(c.releases_at) });
+    if (L.recent.length < 30) L.recent.push({ at: Number(c.created_at), amountCents: Number(c.amount_cents), releasesAt: Number(c.releases_at), month: Number(c.seq) || 1 });
   }
   for (const p of pay) {
     const L = out.get(p.affiliate_id);
@@ -122,7 +124,8 @@ async function ledgers(ids, now = Date.now()) {
  * the plan and the commission appear together or not at all.
  *   • A referral is established ONLY by the first invoice, from the metadata our own server put on the checkout (never from anything the browser sent later).
  *   • Not credited: your own purchase (same account or same normalised email), a buyer who had paid before, a paused or banned affiliate.
- *   • Renewals earn only for an affiliate the owner has switched the bonus on for: $2 per paid invoice, up to 6 months after the first sale.
+ *   • Renewals earn only on the 6-month program (reached with 50 sales in one calendar month, or granted by the owner): $2 per paid invoice,
+ *     up to 6 payments in all (the first is month 1), within 6 months of the customer's first payment. A cancelled subscription has no more invoices.
  */
 async function creditInTx(tx, { invoice, user, meta, first, now = Date.now() }) {
   let aff = null, kind, seq;
@@ -149,7 +152,39 @@ async function creditInTx(tx, { invoice, user, meta, first, now = Date.now() }) 
   const c = { id: crypto.randomUUID(), affiliate_id: aff.id, buyer_user_id: user.id, invoice_id: invoice.id, amount_cents: COMMISSION_CENTS, kind, seq, status: "active", created_at: now, releases_at: now + holdDays() * DAY };
   await tx.run(`INSERT INTO affiliate_commissions (id, affiliate_id, buyer_user_id, invoice_id, amount_cents, kind, seq, status, created_at, releases_at, sig) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [c.id, c.affiliate_id, c.buyer_user_id, c.invoice_id, c.amount_cents, c.kind, c.seq, c.status, c.created_at, c.releases_at, commissionSig(c)]);
   await event(tx, aff.id, "system", null, "commission", { invoice: invoice.id, kind, seq, cents: COMMISSION_CENTS });
-  return { status: "credited", affiliateId: aff.id, kind, seq };
+  // 50 qualifying sales in one calendar month: the 6-month program starts (stated in the Affiliate Terms; the owner can also grant it by hand)
+  let promoted = false;
+  if (kind === "first" && !(Number(aff.recurring_months) > 0) && !(await tx.get(`SELECT 1 AS x FROM affiliate_events WHERE affiliate_id = ? AND action = 'bonus_off' LIMIT 1`, [aff.id]))) { // (the owner switched it off: that is final)
+    const sales = await monthSales(tx, aff.id, now);
+    if (sales >= PROMO_SALES) {
+      await tx.run(`UPDATE affiliates SET recurring_months = ? WHERE id = ? AND recurring_months = 0`, [BONUS_MONTHS, aff.id]);
+      await event(tx, aff.id, "system", null, "promoted_six_month", { sales, month: monthKey(now) });
+      promoted = true;
+    }
+  }
+  return { status: "credited", affiliateId: aff.id, kind, seq, promoted };
+}
+
+/** The calendar month (UTC) a time falls in: its first instant, the first instant of the next one, and a label such as "2026-10". */
+function monthBounds(now = Date.now()) {
+  const d = new Date(now);
+  return { start: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1), end: Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) };
+}
+const monthKey = (now = Date.now()) => new Date(now).toISOString().slice(0, 7);
+/** New subscribers credited to an affiliate this calendar month: only signed rows that are still valid (a refunded sale doesn't count). */
+async function monthSales(q, affiliateId, now = Date.now()) {
+  const { start, end } = monthBounds(now);
+  const rows = await q.all(`SELECT * FROM affiliate_commissions WHERE affiliate_id = ? AND kind = 'first' AND created_at >= ? AND created_at < ?`, [affiliateId, start, end]);
+  return rows.filter((r) => r.status === "active" && commissionOk(r)).length;
+}
+
+/** Progress towards the 6-month program, for the affiliate's dashboard. */
+async function promotionProgress(aff, now = Date.now()) {
+  const { end } = monthBounds(now);
+  const earned = Number(aff.recurring_months) > 0;
+  let since = null;
+  if (earned) { const e = await db.get(`SELECT created_at FROM affiliate_events WHERE affiliate_id = ? AND action IN ('promoted_six_month', 'bonus_on') ORDER BY created_at DESC LIMIT 1`, [aff.id]); since = e ? Number(e.created_at) : null; }
+  return { target: PROMO_SALES, months: BONUS_MONTHS, sales: aff.code ? await monthSales(db, aff.id, now) : 0, resetsAt: end, daysLeft: Math.max(1, Math.ceil((end - now) / DAY)), state: earned ? "earned" : "open", since };
 }
 
 /** A full refund took a payment back: take its commission back too (re-signed, so a hand edit of the status still shows). */
@@ -220,7 +255,7 @@ const visitorHash = (token) => sign(["visitor", token]);
 const today = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
 
 module.exports = {
-  COMMISSION_CENTS, DISCOUNT_CENTS, MIN_PAYOUT_CENTS, BONUS_MONTHS, MAX_STRIKES, TERMS_VERSION, holdDays, whatsappNumber,
+  COMMISSION_CENTS, DISCOUNT_CENTS, MIN_PAYOUT_CENTS, BONUS_MONTHS, PROMO_SALES, monthBounds, monthSales, promotionProgress, MAX_STRIKES, TERMS_VERSION, holdDays, whatsappNumber,
   secretConfigured, validateCode, newLinkCode, newRequestCode, normalizeEmail, sign, commissionSig, payoutSig, commissionOk, payoutOk,
   event, strike, tamperedKeys, ledgers, creditInTx, reverseForInvoiceTx, resolveReferral, ReferralError, referralCouponId,
   money, payoutMessage, whatsappUrl, visitorHash, today,
