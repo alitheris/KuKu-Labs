@@ -301,10 +301,13 @@ export function mountTts(body, host, opts = {}) {
   // ----------------------------------------------------------------- results
   liveViews = new Map();
   repaint = paintControls;
-  S.results.forEach((r) => liveViews.set(r.id, mountResult(results, r)));
+  /** Gives a result its Delete action. Audio that was restored after a reload needs it as much as audio made just now. */
+  const withDelete = (r) => { r.onDelete = () => { if (confirm("Delete this audio? You can’t get it back.")) drop(r); }; return r; };
+  S.results.forEach((r) => { if (!r.onDelete) withDelete(r); liveViews.set(r.id, mountResult(results, r)); });
   // after a reload: bring back the last five generations kept in this browser (not for the free voice, which is never saved)
   if (!trial && ctx.user) {
     restoreInto(S, ctx.user.id).then((added) => {
+      added.forEach(withDelete); // (saved audio comes back without its actions)
       if (!results.isConnected) return;
       added.forEach((r) => liveViews.set(r.id, mountResult(results, r)));
     });
@@ -375,7 +378,7 @@ export function mountTts(body, host, opts = {}) {
       cancelled: false,
       view: null,
     };
-    r.onDelete = () => { if (confirm("Delete this audio? You can’t get it back.")) drop(r); };
+    withDelete(r);
     r.onCancel = () => {
       r.cancelled = true;
       if (eng === ENGINE_PHONON) phonon.stop();
