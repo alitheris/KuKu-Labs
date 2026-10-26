@@ -292,6 +292,22 @@ The security policy and Netlify headers needed **no change** (WebAssembly, same-
 
 A generation can be up to **10,000 characters** with a plan (`MAX_CHARS` in `public/assets/js/state.js`, `DEVICE_MAX_CHARS` in `server/utils/config.js`) and **5,000** for the free voice (`TRIAL_CHARS`). Generations are unlimited. The browser reports each finished generation to `/api/usage/device` (a count and a length, never the text) so the Account page can show usage. The Account page's **Usage** card shows Text to Speech (today, this month, all time) and the Voice Enhancer. There is no Cloud generation: it was removed from the whole site.
 
+## The Voice Editor (/editor)
+
+A multitrack audio editor that opens in its own tab (Studio → Voice Editor → **Launch my studio**). Desktop only: on a phone it shows a message.
+Free to open for every signed-in account. Inside it people can import audio, use their saved Text to Speech generations, generate speech
+(the same allowance as Text to Speech: one free voice, unlimited with Basic), arrange clips on tracks, trim, split, fade, remove silences,
+close gaps, normalize, enhance a clip (counts as one enhancement, `source: "editor"`) and export MP3 (128–320 kbps) or WAV (16/24/32-bit float)
+at 22.05–96 kHz, mono or stereo. Projects and their audio are kept in the browser (IndexedDB `kuku-editor`); nothing is uploaded.
+Code: `public/editor.html`, `assets/js/editor.js` (interface), `ed-audio.js` (playback, mixing, analysis), `ed-generate.js`, `ed-store.js`, `encode.js` (WAV/MP3), `mp3-worker.js`.
+
+**Enhancement allowance:** free accounts 5 a month in all; Basic 40 a month in all, of which at most 30 in the Voice Enhancer tab (the rest in the editor).
+Set in `ENHANCE_LIMITS` (`server/utils/config.js`); the server enforces both limits in one atomic step.
+
+**The logo animation** (`assets/js/brand-intro.js`) is SVG + Web Animations with a sound made live by the Web Audio API (no video or audio file).
+It plays while the editor opens and once after a new account is created (`/#/studio?welcome=1`). Browsers only allow sound after a click,
+so the editor's sound is played from the "Launch my studio" click; the welcome after sign-up is usually silent until "Start creating" is pressed.
+
 ## On-device generation speed (and what NOT to change)
 
 The voice engine runs ONNX Runtime 1.18.0 (from jsDelivr) with **one thread** (`ort.env.wasm.numThreads = 1` in `server/engine/inference-worker.js`).

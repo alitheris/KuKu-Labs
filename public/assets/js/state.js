@@ -8,7 +8,7 @@ export const TOOLS = [
   { id: "clone", label: "Voice Cloning", desc: "Create a digital voice from a short sample.", live: true },
   { id: "enh", label: "Voice Enhancer", desc: "Studio-grade clean-up: noise, echo, volume and loudness.", live: true },
   { id: "thumb", label: "Thumbnail Generator", desc: "Create eye-catching YouTube thumbnails from one idea." },
-  { id: "crop", label: "Voice Cropping", desc: "Isolate and trim the exact section you need." },
+  { id: "editor", label: "Voice Editor", desc: "A multitrack studio: arrange, trim, clean up and export your voices.", live: true },
   { id: "script", label: "Script Writer", desc: "Write scripts for video, audio and ads." },
 ];
 

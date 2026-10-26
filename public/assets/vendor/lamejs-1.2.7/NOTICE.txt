@@ -1,0 +1,2 @@
+lamejs 1.2.7 (@breezystack/lamejs, https://github.com/shijinyu/lamejs) — MP3 encoder, LGPL-3.0 (see LICENSE).
+Unmodified source, minified with esbuild. Used only to turn audio into MP3 in your browser.

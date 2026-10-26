@@ -3,6 +3,7 @@
 import { createEq, barCountFor } from "./eq.js";
 import { placeholderBars } from "./audio.js";
 import { fmtTime, esc, toast } from "./api.js";
+import { readWav, mp3FromChannels, saveBlob } from "./encode.js";
 
 const PLAY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>`;
 const PAUSE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>`;
@@ -47,7 +48,7 @@ export function mountResult(container, r, { prepend = false } = {}) {
 
   function paintActions() {
     if (r.status === "done") {
-      acts.innerHTML = `<button class="pillbtn" data-a="dl">Download</button><button class="pillbtn" data-a="share">Share</button><button class="pillbtn pill-del" data-a="del" aria-label="Delete this audio">Delete</button>`;
+      acts.innerHTML = `<span class="dl-wrap"><button class="pillbtn" data-a="dl" aria-haspopup="menu" aria-expanded="false">Download</button><span class="dl-menu glass" role="menu" hidden><button role="menuitem" data-a="dl-mp3"><b>MP3</b><i>Smaller file · plays everywhere</i></button><button role="menuitem" data-a="dl-wav"><b>WAV</b><i>Full quality · for editing</i></button></span></span><button class="pillbtn" data-a="share">Share</button><button class="pillbtn pill-del" data-a="del" aria-label="Delete this audio">Delete</button>`;
     } else {
       acts.innerHTML = `<button class="pillbtn" data-a="cancel">Cancel</button>`;
     }
@@ -149,14 +150,29 @@ export function mountResult(container, r, { prepend = false } = {}) {
     if (!b) return;
     if (b.dataset.a === "cancel") return r.onCancel && r.onCancel();
     if (b.dataset.a === "del") return r.onDelete && r.onDelete();
-    if (b.dataset.a === "dl") {
-      const a = document.createElement("a");
-      a.href = r.url;
-      a.download = r.filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      r.downloaded = true;
+    if (b.dataset.a === "dl") { // choose the format first
+      const menu = acts.querySelector(".dl-menu"), open = menu.hidden;
+      menu.hidden = !open; b.setAttribute("aria-expanded", String(open));
+      if (open) { const close = (ev) => { if (!ev.target.closest || !ev.target.closest(".dl-wrap")) { menu.hidden = true; b.setAttribute("aria-expanded", "false"); document.removeEventListener("click", close, true); } }; setTimeout(() => document.addEventListener("click", close, true)); }
+      return;
+    }
+    if (b.dataset.a === "dl-wav" || b.dataset.a === "dl-mp3") {
+      const dl = acts.querySelector('[data-a="dl"]');
+      acts.querySelector(".dl-menu").hidden = true; dl.setAttribute("aria-expanded", "false");
+      if (b.dataset.a === "dl-wav") { saveBlob(r.blob, r.filename); r.downloaded = true; return; }
+      if (dl.disabled) return;
+      dl.disabled = true;
+      try {
+        if (!r.mp3) { // made once, then kept with the result
+          const pcm = readWav(await r.blob.arrayBuffer());
+          if (!pcm) throw new Error("This audio can’t be turned into an MP3.");
+          r.mp3 = await mp3FromChannels(pcm.channels, pcm.sampleRate, 128, (p) => { dl.textContent = `MP3 ${Math.round(p * 100)}%`; });
+        }
+        saveBlob(r.mp3, r.filename.replace(/\.wav$/i, "") + ".mp3");
+        r.downloaded = true;
+      } catch (err) { toast(err.message || "The MP3 couldn’t be made. Try WAV."); }
+      finally { dl.disabled = false; dl.textContent = "Download"; }
+      return;
     }
     if (b.dataset.a === "share") {
       const file = new File([r.blob], r.filename, { type: "audio/wav" });

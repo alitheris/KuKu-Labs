@@ -5,16 +5,11 @@
 // broadcast loudness normalisation. The server is only asked "may this person run one more?" (monthly allowance).
 import { ctx, contactHref } from "./ctx.js";
 import { api, esc, toast, fmtTime } from "./api.js";
-import { EnhanceEngine, decodeToMono48k, probeDuration, ReadError } from "./enhance-engine.js";
+import { EnhanceEngine, decodeToMono48k, probeDuration, ReadError, PRESETS } from "./enhance-engine.js";
 import { createEq, barCountFor } from "./eq.js";
+import { readWav, mp3FromChannels, saveBlob } from "./encode.js";
 
-const PRESETS = {
-  podcast: { label: "Podcast — recommended", strength: 100, clarity: 60, deEss: 40, leveler: "medium", loudness: "-16", hum: "auto" },
-  interview: { label: "Interview / several voices", strength: 90, clarity: 40, deEss: 40, leveler: "strong", loudness: "-16", hum: "auto" },
-  noisy: { label: "Noisy place", strength: 100, clarity: 50, deEss: 50, leveler: "medium", loudness: "-16", hum: "auto" },
-  voiceover: { label: "Voice-over / narration", strength: 85, clarity: 70, deEss: 60, leveler: "light", loudness: "-16", hum: "auto" },
-  gentle: { label: "Light touch", strength: 60, clarity: 30, deEss: 30, leveler: "light", loudness: "-16", hum: "auto" },
-};
+
 
 // What survives switching to another Studio tool and back.
 const E = {
@@ -128,8 +123,9 @@ export function mount(body, host) {
     const mins = Math.round(q.maxSeconds / 60);
     const free = q.tier === "free";
     el.innerHTML = `<span class="tag ${q.remaining > 0 ? "on" : "exp"}">${q.remaining} of ${q.limit} left</span>
-      <span>${free ? "Free this month" : "Your plan this month"} · up to ${mins} minutes each · resets ${fmtDay(q.resetsAt)}</span>
-      ${free ? `<span class="enh-up">${href ? `<a href="${esc(href)}" target="_blank" rel="noopener">With a plan</a>` : "With a plan"}: 30 a month, up to 30 minutes each.</span>` : ""}`;
+      <span>${free ? "Free this month (shared with the Voice Editor)" : "Your plan this month"} · up to ${mins} minutes each · resets ${fmtDay(q.resetsAt)}</span>
+      ${!free && q.total && q.editorRemaining > q.remaining ? `<span class="enh-up">Plus ${q.editorRemaining - q.remaining} more in the <a href="/editor" target="_blank" rel="noopener">Voice Editor</a>.</span>` : ""}
+      ${free ? `<span class="enh-up"><a href="#/buy">With Basic</a>: 40 a month (30 here, 10 more in the Voice Editor), up to 30 minutes each.</span>` : ""}`;
   }
   async function choose(file) {
     if (!file || E.phase === "running") return;
@@ -187,7 +183,7 @@ export function mount(body, host) {
         tick();
       });
       const wav = new Blob([r.wav], { type: "audio/wav" });
-      E.result = { url: URL.createObjectURL(wav), origUrl: URL.createObjectURL(E.file), stats: r.stats, before: r.before, after: r.after, name: E.file.name.replace(/\.[^.]+$/, ""), bytes: wav.size, downloaded: false, seconds: r.stats.durationSec, version: "after" };
+      E.result = { blob: wav, url: URL.createObjectURL(wav), origUrl: URL.createObjectURL(E.file), stats: r.stats, before: r.before, after: r.after, name: E.file.name.replace(/\.[^.]+$/, ""), bytes: wav.size, downloaded: false, seconds: r.stats.durationSec, version: "after" };
       E.phase = "done"; E.pct = 1;
       await ctx.refresh();
     } catch (e) {
@@ -238,7 +234,7 @@ export function mount(body, host) {
     if (s.leveler && s.leveler.moved > 1) chips.push(`<span class="enh-stat"><b>Volume</b> evened out</span>`);
     st.innerHTML = `
     <div class="card res" id="enRes">
-      <div class="res-head"><span class="lbl">Enhanced audio <span class="res-voice">· ${esc(r.name)}</span></span><span class="res-acts"><button class="pillbtn" data-a="dl">Download</button><button class="pillbtn" data-a="again">Enhance another</button></span></div>
+      <div class="res-head"><span class="lbl">Enhanced audio <span class="res-voice">· ${esc(r.name)}</span></span><span class="res-acts"><span class="dl-wrap"><button class="pillbtn" data-a="dl" aria-haspopup="menu" aria-expanded="false">Download</button><span class="dl-menu glass" role="menu" hidden><button role="menuitem" data-a="dl-mp3"><b>MP3</b><i>Smaller file · plays everywhere</i></button><button role="menuitem" data-a="dl-wav"><b>WAV</b><i>Full quality · for editing</i></button></span></span><button class="pillbtn" data-a="again">Enhance another</button></span></div>
       <div class="enh-ab" role="tablist"><button data-v="before" class="${r.version === "before" ? "on" : ""}" role="tab">Original</button><button data-v="after" class="${r.version === "after" ? "on" : ""}" role="tab">Enhanced</button></div>
       <div class="res-row"><button class="play" aria-label="Play">${PLAY}</button><div class="eq"></div><span class="res-time">${fmtTime(0)} / ${fmtTime(r.seconds)}</span></div>
       <div class="enh-stats">${chips.join("")}</div>
@@ -280,13 +276,24 @@ export function mount(body, host) {
     });
     el.scrollIntoView({ behavior: "smooth", block: "start" }); // the Download button must not sit under the fixed top bar
     el.addEventListener("click", (e) => {
-      const act = e.target.dataset && e.target.dataset.a;
-      if (act === "dl") {
-        const link = document.createElement("a");
-        link.href = r.url; link.download = `${r.name}-enhanced.wav`;
-        document.body.appendChild(link); link.click(); link.remove();
-        r.downloaded = true;
-        toast("Downloading…");
+      const btn = e.target.closest && e.target.closest("[data-a]"), act = btn && btn.dataset.a;
+      const dl = el.querySelector('[data-a="dl"]'), menu = el.querySelector(".dl-menu");
+      if (act === "dl") { // choose MP3 or WAV
+        const open = menu.hidden; menu.hidden = !open; dl.setAttribute("aria-expanded", String(open));
+        if (open) { const close = (ev) => { if (!ev.target.closest || !ev.target.closest(".dl-wrap")) { menu.hidden = true; dl.setAttribute("aria-expanded", "false"); document.removeEventListener("click", close, true); } }; setTimeout(() => document.addEventListener("click", close, true)); }
+      } else if (act === "dl-wav" || act === "dl-mp3") {
+        menu.hidden = true; dl.setAttribute("aria-expanded", "false");
+        (async () => {
+          const wav = r.blob;
+          if (act === "dl-wav") { saveBlob(wav, `${r.name}-enhanced.wav`); r.downloaded = true; return; }
+          if (dl.disabled) return;
+          dl.disabled = true;
+          try {
+            if (!r.mp3) { const pcm = readWav(await wav.arrayBuffer()); if (!pcm) throw new Error(); r.mp3 = await mp3FromChannels(pcm.channels, pcm.sampleRate, 192, (p) => { dl.textContent = `MP3 ${Math.round(p * 100)}%`; }); }
+            saveBlob(r.mp3, `${r.name}-enhanced.mp3`); r.downloaded = true;
+          } catch (err) { toast("The MP3 couldn’t be made. Try WAV."); }
+          finally { dl.disabled = false; dl.textContent = "Download"; }
+        })();
       } else if (act === "again") {
         stopPlayback();
         E.result = null; E.phase = "idle"; E.file = null; E.fileSeconds = null; E.fileError = "";

@@ -12,10 +12,11 @@ const { enhanceInfo, monthBounds } = require("../utils/config");
 const router = express.Router();
 router.use(requireAuth);
 
+/** This month's runs: { all, editor } (the rest were in the Voice Enhancer tab). */
 async function usedThisMonth(userId, now = Date.now()) {
   const { start, end } = monthBounds(now);
-  const row = await db.get(`SELECT COUNT(*) AS n FROM enhance_usage WHERE user_id = ? AND created_at >= ? AND created_at < ?`, [userId, start, end]);
-  return Number(row?.n) || 0;
+  const row = await db.get(`SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN source = 'editor' THEN 1 ELSE 0 END), 0) AS ed FROM enhance_usage WHERE user_id = ? AND created_at >= ? AND created_at < ?`, [userId, start, end]);
+  return { all: Number(row?.n) || 0, editor: Number(row?.ed) || 0 };
 }
 async function infoFor(user) {
   return enhanceInfo(user, await usedThisMonth(user.id));
@@ -28,6 +29,7 @@ router.get("/", async (req, res) => res.json({ enhance: await infoFor(req.user) 
 router.post("/start", async (req, res) => {
   const seconds = Number(req.body?.seconds);
   if (!isFinite(seconds) || seconds < 1 || seconds > 6 * 3600) return res.status(400).json({ error: "We couldn't tell how long this audio is." });
+  const source = req.body?.source === "editor" ? "editor" : "enhancer"; // the Voice Editor, or the Voice Enhancer tab
   const info = await infoFor(req.user);
 
   if (seconds > info.maxSeconds + 2) {
@@ -37,23 +39,26 @@ router.post("/start", async (req, res) => {
       enhance: info,
     });
   }
-  if (info.remaining <= 0) {
+  const resets = new Date(info.resetsAt).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+  if (source === "editor" ? info.editorRemaining <= 0 : info.remaining <= 0) {
+    const more = source === "enhancer" && info.editorRemaining > 0 ? ` You still have ${info.editorRemaining} to use in the Voice Editor.` : "";
     return res.status(429).json({
       code: "quota",
-      error: `You've used all ${info.limit} of this month's enhancements. They reset on ${new Date(info.resetsAt).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" })}.`,
+      error: `You've used all ${source === "editor" ? info.total.limit : info.limit} of this month's enhancements${source === "enhancer" && info.total.limit > info.limit ? " in the Voice Enhancer" : ""}.${more} They reset on ${resets}.`,
       enhance: info,
     });
   }
 
-  // One atomic step: insert only while the count is still under the limit, so two requests at the same
-  // moment can never both slip through.
+  // One atomic step: insert only while the counts are still under the limits (the month's total, and for the Enhancer tab its own cap),
+  // so two requests at the same moment can never both slip through.
   const { start, end } = monthBounds();
   const id = crypto.randomUUID();
   const r = await db.run(
-    `INSERT INTO enhance_usage (id, user_id, created_at, seconds)
-     SELECT ?, ?, ?, ?
-     WHERE (SELECT COUNT(*) FROM enhance_usage WHERE user_id = ? AND created_at >= ? AND created_at < ?) < ?`,
-    [id, req.user.id, Date.now(), Math.round(seconds), req.user.id, start, end, info.limit]
+    `INSERT INTO enhance_usage (id, user_id, created_at, seconds, source)
+     SELECT ?, ?, ?, ?, ?
+     WHERE (SELECT COUNT(*) FROM enhance_usage WHERE user_id = ? AND created_at >= ? AND created_at < ?) < ?
+       AND (? = 'editor' OR (SELECT COUNT(*) FROM enhance_usage WHERE user_id = ? AND created_at >= ? AND created_at < ? AND source != 'editor') < ?)`,
+    [id, req.user.id, Date.now(), Math.round(seconds), source, req.user.id, start, end, info.total.limit, source, req.user.id, start, end, info.limit]
   );
   if (!r.changes) return res.status(429).json({ code: "quota", error: "You've used all of this month's enhancements.", enhance: await infoFor(req.user) });
   res.json({ id, enhance: await infoFor(req.user) });

@@ -106,8 +106,8 @@ function reveal() {
     el.dataset.p = 1;
     const tall = el.offsetHeight > 1600; // a long list: it only fades
     el.style.opacity = 0;
-    if (!tall) { el.style.transform = "translateY(32px)"; el.style.filter = "blur(8px)"; }
-    el.style.transition = tall ? "opacity .5s ease" : "opacity 1.2s cubic-bezier(.16,1,.3,1), transform 1.2s cubic-bezier(.16,1,.3,1), filter 1.2s cubic-bezier(.16,1,.3,1), box-shadow .5s";
+    if (!tall) { el.style.transform = "translateY(18px)"; el.style.filter = "blur(4px)"; }
+    el.style.transition = tall ? "opacity .5s ease" : "opacity .75s cubic-bezier(.16,1,.3,1), transform .75s cubic-bezier(.16,1,.3,1), filter .75s cubic-bezier(.16,1,.3,1), box-shadow .5s";
     io.observe(el);
     setTimeout(() => show(el), 3000 + +(el.dataset.d || 0)); // the safety net
   });
@@ -152,6 +152,11 @@ async function route() {
   current = null;
   view.innerHTML = "";
   window.scrollTo(0, 0);
+  if (params.get("welcome") === "1" && ctx.user) { // a brand-new account: the logo animation and a welcome, once
+    history.replaceState(null, "", location.pathname + "#/" + path);
+    const first = String(ctx.user.name || "").trim().split(/\s+/)[0];
+    import("./brand-intro.js").then(({ playIntro }) => playIntro({ mode: "welcome", sound: true, subtitle: `Welcome to KUKU Labs${first ? `, ${first}` : ""}. ${ctx.plan && ctx.plan.active ? "Your studio is ready." : "Your studio is ready, and your first voice is on us."}` })).catch(() => {});
+  }
   current = (await page.mount(view, { params })) || null;
   renderFooter();
   foot.hidden = false; // the footer only appears together with the page above it: it can never sit at the top of an empty screen
