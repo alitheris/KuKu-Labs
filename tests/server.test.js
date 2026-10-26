@@ -74,7 +74,7 @@ async function signIn(profile) {
   const stateCookie = cookiesFrom(start).find((c) => c.startsWith("kuku_oauth_state="));
   const cb = await req(`/api/auth/google/callback?code=abc&state=${state}`, { cookie: stateCookie, headers: ip });
   assert.strictEqual(cb.status, 302);
-  assert.strictEqual(cb.headers.get("location"), "/#/studio");
+  assert.ok(/^\/#\/studio(\?welcome=1)?$/.test(cb.headers.get("location")), cb.headers.get("location")); // (a new account: with the welcome)
   return cookiesFrom(cb).find((c) => c.startsWith("kuku_session="));
 }
 
@@ -122,6 +122,27 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     const sc = cookiesFrom(start).find((c) => c.startsWith("kuku_oauth_state="));
     const cb = await req(`/api/auth/google/callback?code=abc&state=${state}`, { cookie: sc });
     assert.strictEqual(cb.headers.get("location"), "/#/login?error=unverified");
+  });
+
+  await test("an email Google doesn't say is verified is refused too (admin rights depend on the address)", async () => {
+    nextProfile = { sub: "g-unv2", email: "maybe@example.com", name: "M" }; // no email_verified at all
+    const start = await req("/api/auth/google");
+    const state = new URL(start.headers.get("location")).searchParams.get("state");
+    const sc = cookiesFrom(start).find((c) => c.startsWith("kuku_oauth_state="));
+    const cb = await req(`/api/auth/google/callback?code=abc&state=${state}`, { cookie: sc });
+    assert.strictEqual(cb.headers.get("location"), "/#/login?error=unverified");
+  });
+
+  await test("a brand-new account lands on the welcome; signing in again doesn't show it twice", async () => {
+    const flow = async () => {
+      nextProfile = { sub: "g-welcome", email: "welcome@example.com", name: "W", email_verified: true };
+      const start = await req("/api/auth/google", { headers: { "x-nf-client-connection-ip": "10.9.9.9" } });
+      const state = new URL(start.headers.get("location")).searchParams.get("state");
+      const sc = cookiesFrom(start).find((c) => c.startsWith("kuku_oauth_state="));
+      return (await req(`/api/auth/google/callback?code=abc&state=${state}`, { cookie: sc, headers: { "x-nf-client-connection-ip": "10.9.9.9" } })).headers.get("location");
+    };
+    assert.strictEqual(await flow(), "/#/studio?welcome=1");
+    assert.strictEqual(await flow(), "/#/studio");
   });
 
   let userCookie;
@@ -335,7 +356,7 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     assert.ok(priv.includes("free voice"), "the policy says we record free-voice use");
     assert.ok(priv.includes("subscription references") && priv.includes("next renews"), "the policy discloses the subscription details we keep");
     const usageCols = (await db.all(`PRAGMA table_info(enhance_usage)`)).map((r) => r.name).sort();
-    assert.deepStrictEqual(usageCols, ["created_at", "id", "seconds", "user_id"], "enhance_usage columns changed — update the Privacy Policy");
+    assert.deepStrictEqual(usageCols, ["created_at", "id", "seconds", "source", "user_id"], "enhance_usage columns changed — update the Privacy Policy");
     assert.ok(priv.includes("how long the audio was") && priv.includes("Voice Enhancer"), "the policy discloses the enhancer usage records");
   });
 
@@ -566,6 +587,31 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     assert.strictEqual((await enh(c, "/start", { seconds: 1700 })).status, 200, "a plan allows 30 minutes");
     assert.strictEqual((await me(c)).enhance.remaining, 30 - 6);
     assert.strictEqual((await enh(c, "/start", { seconds: 1805 })).status, 403, "…but not more than 30");
+  });
+
+  await test("Basic: 40 enhancements a month in all, at most 30 of them in the Voice Enhancer; the Voice Editor can use the rest", async () => {
+    const c = await signIn({ sub: "g-enh40", email: "enh40@example.com", name: "Enh Forty" });
+    const id = (await me(c)).user.id;
+    await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { userId: id } });
+    let info = (await me(c)).enhance; assert.deepStrictEqual([info.limit, info.remaining, info.total.limit, info.editorRemaining], [30, 30, 40, 40]);
+    for (let i = 0; i < 5; i++) assert.strictEqual((await enh(c, "/start", { seconds: 60, source: "editor" })).status, 200);
+    info = (await me(c)).enhance; assert.deepStrictEqual([info.remaining, info.editorRemaining], [30, 35], "5 used in the Editor: the Enhancer still has its 30");
+    const rs = await Promise.all(Array.from({ length: 34 }, () => enh(c, "/start", { seconds: 60 }))); // more than 30 at once, in the Enhancer tab
+    assert.strictEqual(rs.filter((r) => r.status === 200).length, 30, "never more than 30 in the Enhancer tab");
+    const refused = await (await enh(c, "/start", { seconds: 60 })).json();
+    assert.strictEqual(refused.code, "quota"); assert.ok(/in the Voice Enhancer/.test(refused.error) && /5 to use in the Voice Editor/.test(refused.error), refused.error);
+    for (let i = 0; i < 5; i++) assert.strictEqual((await enh(c, "/start", { seconds: 60, source: "editor" })).status, 200, "the Editor uses what is left");
+    const last = await enh(c, "/start", { seconds: 60, source: "editor" }); assert.strictEqual(last.status, 429, "40 in all");
+    info = (await me(c)).enhance; assert.deepStrictEqual([info.total.used, info.remaining, info.editorRemaining], [40, 0, 0]);
+  });
+
+  await test("free accounts: the 5 a month are shared between the Voice Enhancer and the Voice Editor", async () => {
+    const c = await signIn({ sub: "g-enhfree", email: "enhfree@example.com", name: "Enh Free" });
+    for (let i = 0; i < 3; i++) assert.strictEqual((await enh(c, "/start", { seconds: 60, source: "editor" })).status, 200);
+    let info = (await me(c)).enhance; assert.deepStrictEqual([info.remaining, info.used, info.editorRemaining], [2, 3, 2]);
+    for (let i = 0; i < 2; i++) assert.strictEqual((await enh(c, "/start", { seconds: 60 })).status, 200);
+    assert.strictEqual((await enh(c, "/start", { seconds: 60 })).status, 429);
+    assert.strictEqual((await enh(c, "/start", { seconds: 60, source: "editor" })).status, 429);
   });
 
   await test("cross-site requests can't spend allowance, and deleting the account deletes the usage records", async () => {

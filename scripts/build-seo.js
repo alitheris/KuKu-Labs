@@ -33,6 +33,7 @@ const BLURBS = {
   "text-to-speech": "Natural speech from any text, in five languages.",
   "voice-cloning": "A reusable digital voice from a short sample.",
   "voice-enhancer": "Remove noise and echo, even out the volume, set the loudness.",
+  "voice-editor": "A multitrack editor: arrange, trim and export your voices.",
   "thumbnail-generator": "YouTube thumbnails from one idea. Coming soon.",
   pricing: "Free to try. $10 a month for everything.",
 };
@@ -106,9 +107,9 @@ async function main() {
   const homeLd = [ORG, WEBSITE,
     { "@type": "WebPage", "@id": `${BASE}/#webpage`, url: `${BASE}/`, name: homeTitle, description: homeDesc, isPartOf: { "@id": `${BASE}/#website` }, about: { "@id": `${BASE}/#app` }, inLanguage: "en" },
     app(SITE, homeDesc, `${BASE}/`)];
-  const toolLinks = ["text-to-speech", "voice-cloning", "voice-enhancer", "thumbnail-generator", "pricing"].map((s) => `<li><a href="/${s}"><b>${esc(NAMES[s])}</b></a> — ${esc(BLURBS[s])}</li>`).join("");
+  const toolLinks = ["text-to-speech", "voice-cloning", "voice-enhancer", "voice-editor", "thumbnail-generator", "pricing"].map((s) => `<li><a href="/${s}"><b>${esc(NAMES[s])}</b></a> — ${esc(BLURBS[s])}</li>`).join("");
   // every guide and language page, as plain links: crawlers that don't run JavaScript (many AI assistants' crawlers) find them from the home page
-  const exploreLinks = pages.filter((pg) => !["text-to-speech", "voice-cloning", "voice-enhancer", "thumbnail-generator", "pricing"].includes(pg.slug)).map((pg) => `<li><a href="/${pg.slug}">${esc(pg.h1 || pg.title)}</a></li>`).join("");
+  const exploreLinks = pages.filter((pg) => !["text-to-speech", "voice-cloning", "voice-enhancer", "voice-editor", "thumbnail-generator", "pricing"].includes(pg.slug)).map((pg) => `<li><a href="/${pg.slug}">${esc(pg.h1 || pg.title)}</a></li>`).join("");
   const index = `<!doctype html>
 <html lang="en">
 <head>
@@ -315,7 +316,7 @@ ${urls.map((u) => `  <url>\n    <loc>${BASE}${u.p}</loc>\n    <lastmod>${u.lastm
 
 ## Facts
 - Voice library: ${VOICES.length} ready-made voices: English (US and UK), French, German, Spanish and Portuguese, plus English character voices. Every voice has a sample.
-- Price: one free voice (a single generation of up to 5,000 characters), then the Basic plan at $10 a month or $100 a year. Basic has unlimited generations of up to 10,000 characters each, voice cloning and 30 voice enhancer runs a month. It renews until cancelled.
+- Price: one free voice (a single generation of up to 5,000 characters), then the Basic plan at $10 a month or $100 a year. Basic has unlimited generations of up to 10,000 characters each, voice cloning, the Voice Editor and 40 audio enhancements a month. It renews until cancelled.
 - Voice cloning supports English, German, Italian, Portuguese and Spanish, and only for voices the user owns or has permission to use.
 
 ## Pages

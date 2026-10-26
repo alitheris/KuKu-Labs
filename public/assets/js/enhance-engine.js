@@ -7,6 +7,15 @@ export const SAMPLE_RATE = 48000;
 
 export class ReadError extends Error {}
 
+/** The enhancer's ready-made settings (shared by the Voice Enhancer and the Voice Editor). */
+export const PRESETS = {
+  podcast: { label: "Podcast — recommended", strength: 100, clarity: 60, deEss: 40, leveler: "medium", loudness: "-16", hum: "auto" },
+  interview: { label: "Interview / several voices", strength: 90, clarity: 40, deEss: 40, leveler: "strong", loudness: "-16", hum: "auto" },
+  noisy: { label: "Noisy place", strength: 100, clarity: 50, deEss: 50, leveler: "medium", loudness: "-16", hum: "auto" },
+  voiceover: { label: "Voice-over / narration", strength: 85, clarity: 70, deEss: 60, leveler: "light", loudness: "-16", hum: "auto" },
+  gentle: { label: "Light touch", strength: 60, clarity: 30, deEss: 30, leveler: "light", loudness: "-16", hum: "auto" },
+};
+
 /** Duration from the file's metadata alone — instant, no decoding. null when the browser can't tell. */
 export function probeDuration(file) {
   return new Promise((resolve) => {

@@ -125,18 +125,27 @@ const hasEngineAccess = (user) => planInfo(user).active || trialInfo(user).state
 // ---- The Voice Enhancer's monthly allowance ----------------------------------------------
 // Everyone who is signed in gets a free allowance; an active plan gets a bigger one. It is counted per
 // calendar month (UTC), so it resets on the 1st. Each run counts once, whatever the length (up to the cap).
+// `total` is the month's allowance across the whole site; `limit` is how many of those can be used in the Voice Enhancer tab itself.
+// The Voice Editor can use what is left of the total: with Basic, 30 in the Enhancer + at least 10 more in the Editor (40 in all).
 const ENHANCE_LIMITS = {
-  free: { limit: 5, maxSeconds: 10 * 60 },
-  paid: { limit: 30, maxSeconds: 30 * 60 },
+  free: { limit: 5, total: 5, maxSeconds: 10 * 60 },
+  paid: { limit: 30, total: 40, maxSeconds: 30 * 60 },
 };
 function monthBounds(now = Date.now()) {
   const d = new Date(now);
   return { start: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1), end: Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) };
 }
+/**
+ * `used` is this month's runs in all ({ all, editor } or just a number: all of them in the Enhancer). limit / used / remaining describe the
+ * Enhancer tab (what it can still run: its own cap, and never more than is left of the total); total / editorRemaining describe the month.
+ */
 function enhanceInfo(user, used, now = Date.now()) {
   const tier = planInfo(user).active ? "paid" : "free";
   const t = ENHANCE_LIMITS[tier];
-  return { tier, limit: t.limit, maxSeconds: t.maxSeconds, used, remaining: Math.max(0, t.limit - used), resetsAt: monthBounds(now).end };
+  const all = typeof used === "number" ? used : Number(used.all) || 0, editor = typeof used === "number" ? 0 : Number(used.editor) || 0;
+  const left = Math.max(0, t.total - all);
+  const remaining = Math.max(0, Math.min(t.limit - (all - editor), left));
+  return { tier, limit: t.limit, maxSeconds: t.maxSeconds, used: t.limit - remaining, remaining, total: { limit: t.total, used: all, remaining: left }, editorRemaining: left, resetsAt: monthBounds(now).end };
 }
 
 // ---------------------------------------------------------------------------------------------

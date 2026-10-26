@@ -55,6 +55,7 @@ router.get("/google/callback", async (req, res) => {
 
     const now = Date.now();
     let user = await db.get(`SELECT * FROM users WHERE google_id = ?`, [profile.sub]);
+    let created = false; // a brand-new account gets the welcome animation
 
     if (!user) {
       // An admin may have activated this email before the person ever signed
@@ -69,6 +70,7 @@ router.get("/google/callback", async (req, res) => {
           [id, email, profile.name || email.split("@")[0], profile.sub, now]
         );
         user = await db.get(`SELECT * FROM users WHERE id = ?`, [id]);
+        created = true;
       }
     }
 
@@ -81,7 +83,7 @@ router.get("/google/callback", async (req, res) => {
 
     const token = await createSession(user.id);
     res.cookie(COOKIE, token, cookieOptions(req));
-    res.redirect("/#/studio");
+    res.redirect(created ? "/#/studio?welcome=1" : "/#/studio");
   } catch (err) {
     console.error("Google sign-in failed:", err.code ? `${err.code} — ${err.message}` : err.message);
     res.redirect(login("failed", err.code));

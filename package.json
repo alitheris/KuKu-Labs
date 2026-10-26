@@ -30,6 +30,7 @@
     "node": ">=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1"
   },
   "devDependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "esbuild": "^0.28.2",
     "mailparser": "^3.9.39",
     "phonon-tts": "0.4.0",

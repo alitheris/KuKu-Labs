@@ -61,7 +61,7 @@ async function signIn(p, ip) {
   assert.ok(stateCookie, "state cookie reaches the browser through the function response");
   const cb = await call("GET", `/api/auth/google/callback?code=abc&state=${state}`, { cookie: stateCookie, ip });
   assert.strictEqual(cb.status, 302);
-  assert.strictEqual(cb.header("location"), "/#/studio");
+  assert.ok(/^\/#\/studio(\?welcome=1)?$/.test(cb.header("location")), cb.header("location")); // (a new account: with the welcome)
   const session = cb.cookies.find((c) => c.startsWith("kuku_session="));
   assert.ok(session, "session cookie reaches the browser");
   return { session, raw: cb.rawCookies.find((c) => c.startsWith("kuku_session=")) };

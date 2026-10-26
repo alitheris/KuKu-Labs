@@ -72,6 +72,11 @@
       "description": "Clean up voice recordings: remove noise, hum and echo, even out the volume and set broadcast loudness. Runs in your browser, nothing uploaded. 5 free a month."
     },
     {
+      "url": "https://kukulabs.online/voice-editor",
+      "title": "Online Voice Editor: Multitrack Audio Editing in Your Browser",
+      "description": "Edit voiceovers online: arrange several voices on a timeline, cut, trim, remove silences, enhance and export as MP3 or WAV. Free to open, nothing to install."
+    },
+    {
       "url": "https://kukulabs.online/thumbnail-generator",
       "title": "YouTube Thumbnail Generator — Coming Soon | KUKU Labs",
       "description": "A YouTube thumbnail maker is coming to KUKU Labs: describe your idea, add a headline, pick a style and get options. See what’s planned and get notified."

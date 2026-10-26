@@ -132,7 +132,7 @@ module.exports = [
     steps: [
       { t: "Drop in your recording", d: "WAV, MP3, M4A, FLAC, OGG, or a video with sound. Free accounts can enhance audio up to 10 minutes long; the Basic plan allows up to 30 minutes." },
       { t: "Pick a preset", d: "Podcast, interview, noisy place, voice-over or a light touch — or fine-tune every setting yourself." },
-      { t: "Compare and download", d: "Switch between the original and the enhanced version while it plays, see the loudness before and after, then download a WAV." },
+      { t: "Compare and download", d: "Switch between the original and the enhanced version while it plays, see the loudness before and after, then download it as MP3 or WAV." },
     ],
     features: [
       { t: "Neural noise and echo removal", d: "Powered by DeepFilterNet3, a state-of-the-art open speech-enhancement model, at full 48 kHz quality." },
@@ -144,7 +144,7 @@ module.exports = [
     ],
     note: { t: "Your audio never leaves your device.", d: "The enhancer runs in your browser. We only count how many times you use it each month — we never receive the audio, before or after." },
     faq: [
-      { q: "Is it really free?", a: "Every signed-in account can enhance 5 recordings a month, each up to 10 minutes. With the Basic plan that becomes 30 a month, each up to 30 minutes." },
+      { q: "Is it really free?", a: "Every signed-in account can enhance 5 recordings a month, each up to 10 minutes. With the Basic plan that becomes 40 a month (30 in the Voice Enhancer and 10 more in the Voice Editor), each up to 30 minutes." },
       { q: "Is it the same as Adobe Podcast Enhance Speech?", a: "No. Adobe’s is a proprietary generative model. KUKU Labs uses the open DeepFilterNet3 model plus broadcast-style audio processing. It removes noise and much of the room sound very well, but it won’t rebuild a recording that is badly distorted or very echoey." },
       { q: "Is my audio uploaded?", a: "No. Everything happens in your browser. We only record that a run happened and how long the audio was, to apply the monthly allowance." },
       { q: "What files can I use?", a: "WAV, MP3, M4A, FLAC and OGG recordings, and videos that contain sound. The result is a mono, 48 kHz WAV." },
@@ -152,6 +152,40 @@ module.exports = [
     ],
     related: ["text-to-speech", "voice-cloning", "pricing", "remove-background-noise-from-audio"],
     updated: "2026-10-16",
+    priority: "0.9",
+  },
+  {
+    slug: "voice-editor",
+    title: "Online Voice Editor: Multitrack Audio Editing in Your Browser",
+    description: "Edit voiceovers online: arrange several voices on a timeline, cut, trim, remove silences, enhance and export as MP3 or WAV. Free to open, nothing to install.",
+    kicker: "Voice Editor",
+    h1: "A voice studio in your browser.",
+    lead: "Arrange voices, music and recordings on a multitrack timeline. Trim them, remove the pauses, clean them up and export the finished audio as MP3 or WAV. Free to open, nothing to install, and your audio never leaves your computer.",
+    answer: "The KUKU Labs Voice Editor is a free online multitrack audio editor for voiceovers. You can import audio or generate AI voices inside it, cut and trim clips, remove silences in one click, add fades, enhance a clip to remove noise, and export MP3 or WAV at up to 96 kHz. It runs in your browser on a computer.",
+    cta: { label: "Open the Voice Editor", href: "/editor" },
+    steps: [
+      { t: "Bring your audio", d: "Drag in WAV, MP3, M4A, OGG or FLAC files, use your Text to Speech generations, or write a line and generate a voice right inside the editor." },
+      { t: "Edit on the timeline", d: "Move clips between tracks, trim and split them, add fades, set each clip’s volume, and remove long pauses with one click." },
+      { t: "Polish and export", d: "Enhance a clip to remove noise and echo, then export the mix as MP3 (up to 320 kbps) or WAV (16-bit, 24-bit or 32-bit float), at 22 to 96 kHz, in mono or stereo." },
+    ],
+    features: [
+      { t: "Multitrack timeline", d: "As many tracks as you need, each with its own volume, pan, mute and solo. Snapping keeps clips lined up." },
+      { t: "Cut, trim and split", d: "Drag a clip’s edges to trim it, split at the playhead with S, duplicate with ⌘D, and undo anything." },
+      { t: "Remove silences", d: "Finds the long pauses in a voiceover and removes them, keeping a little breathing room so words aren’t clipped." },
+      { t: "Generate voices inside", d: "Pick any of the {{VOICES}} voices (or your own cloned voice), write the line, and it lands on the timeline." },
+      { t: "Enhance any clip", d: "The same noise and echo removal as the Voice Enhancer, applied to a single clip." },
+      { t: "Export your way", d: "MP3 or WAV, any common sample rate up to 96 kHz, mono or stereo, with optional normalizing to −1 dB." },
+    ],
+    note: { t: "Your projects stay on your computer.", d: "The editor works in your browser. Your audio and projects are kept in your browser’s storage: nothing is uploaded to us." },
+    faq: [
+      { q: "Is the Voice Editor free?", a: "Yes. Opening it, editing and exporting are free with a KUKU Labs account. Generating speech inside it uses your text-to-speech allowance (one free voice, or unlimited with Basic), and enhancing a clip uses your monthly enhancements (5 free, or 40 with Basic)." },
+      { q: "Can I use it on my phone?", a: "No. The Voice Editor needs a larger screen and a mouse or trackpad for precise editing, so it opens on laptops and desktop computers. Text to Speech, Voice Cloning and the Voice Enhancer work on phones." },
+      { q: "Which formats can I export?", a: "MP3 at 128, 192, 256 or 320 kbps, and WAV at 16-bit, 24-bit or 32-bit float. You choose the sample rate (22.05 to 96 kHz) and mono or stereo." },
+      { q: "Where are my projects saved?", a: "In your browser, on your computer. They are there the next time you open the editor in the same browser. Export anything you want to keep elsewhere." },
+      { q: "Can I edit audio I recorded myself?", a: "Yes. Drag in any WAV, MP3, M4A, OGG or FLAC file, or a video with sound, and edit it on the timeline like any other clip." },
+    ],
+    related: ["text-to-speech", "voice-enhancer", "pricing"],
+    updated: "2026-10-26",
     priority: "0.9",
   },
   {
@@ -189,13 +223,13 @@ module.exports = [
     description: "Free to try. Basic is $10 a month or $100 a year, renewing until you cancel. Pro, with scripts and thumbnails, is coming soon.",
     kicker: "Pricing",
     h1: "Free to try. Simple plans after that.",
-    lead: "Sign in with Google and use the free tools straight away. When you want more, Basic gives you unlimited text to speech, voice cloning and 30 voice enhancements a month for $10 a month, or $100 a year. It renews automatically, and you can cancel any time.",
+    lead: "Sign in with Google and use the free tools straight away. When you want more, Basic gives you unlimited text to speech, voice cloning and 40 audio enhancements a month for $10 a month, or $100 a year. It renews automatically, and you can cancel any time.",
     cta: { label: "Buy plan", href: "#plans" },
     cta2: { label: "Try free", href: "/#/login" },
     plansTitle: "Choose your plan",
     plans: [
-      { key: "free", name: "Free", price: { monthly: "$0", yearly: "$0" }, per: { monthly: "forever", yearly: "forever" }, alt: { monthly: "With a Google sign-in", yearly: "With a Google sign-in" }, items: ["1 free voice: a text-to-speech generation of up to 5,000 characters", "Voice Enhancer: 5 a month, up to 10 minutes each", "Hear a sample of all {{VOICES}} voices in the Voice Library"], button: { label: "Try it free", href: "/#/login" } },
-      { key: "basic", name: "Basic", featured: true, price: { monthly: "$10", yearly: "$100" }, per: { monthly: "a month", yearly: "a year" }, alt: { monthly: "or $100 a year: save $20", yearly: "about $8.33 a month · save $20" }, items: ["Unlimited text to speech, up to 10,000 characters each", "{{VOICES}} voices in five languages, each with a sample", "Voice cloning", "Voice Enhancer: 30 a month, up to 30 minutes each", "Your last 5 generations kept in your browser", "Renews automatically · cancel any time"], button: { label: { monthly: "Subscribe · $10 a month", yearly: "Subscribe · $100 a year" }, href: { monthly: "/#/buy?plan=monthly", yearly: "/#/buy?plan=yearly" } } },
+      { key: "free", name: "Free", price: { monthly: "$0", yearly: "$0" }, per: { monthly: "forever", yearly: "forever" }, alt: { monthly: "With a Google sign-in", yearly: "With a Google sign-in" }, items: ["1 free voice: a text-to-speech generation of up to 5,000 characters", "5 audio enhancements a month, up to 10 minutes each", "The Voice Editor: a multitrack studio, free to open", "Hear a sample of all {{VOICES}} voices in the Voice Library"], button: { label: "Try it free", href: "/#/login" } },
+      { key: "basic", name: "Basic", featured: true, price: { monthly: "$10", yearly: "$100" }, per: { monthly: "a month", yearly: "a year" }, alt: { monthly: "or $100 a year: save $20", yearly: "about $8.33 a month · save $20" }, items: ["Unlimited text to speech, up to 10,000 characters each", "{{VOICES}} voices in five languages, each with a sample", "Voice cloning", "The Voice Editor, with unlimited voice generation inside it", "40 audio enhancements a month: 30 in the Voice Enhancer, 10 more in the Voice Editor", "MP3 and WAV downloads", "Your last 5 generations kept in your browser", "Renews automatically · cancel any time"], button: { label: { monthly: "Subscribe · $10 a month", yearly: "Subscribe · $100 a year" }, href: { monthly: "/#/buy?plan=monthly", yearly: "/#/buy?plan=yearly" } } },
       { key: "pro", name: "Pro", soon: true, price: { monthly: "$20", yearly: "$200" }, per: { monthly: "a month", yearly: "a year" }, alt: { monthly: "or $200 a year: save $40", yearly: "about $16.67 a month · save $40" }, items: ["Everything in Basic", "Unlimited Voice Enhancer", "Script Writer: 10 scripts a month, about 15–18 minutes each", "Thumbnail Generator: 10 professional YouTube thumbnails a month"], button: { label: "Coming soon" } },
     ],
     steps: [
@@ -207,7 +241,7 @@ module.exports = [
     note: { t: "You always see the price first.", d: "You pay on Stripe’s secure page and your plan switches on automatically. We never see your card details. Your subscription renews until you cancel, and you can cancel any time from your Account page. See our Terms for payment and refunds." },
     faq: [
       { q: "What do I get for free?", a: "One free voice (a text-to-speech generation of up to 5,000 characters) and 5 voice enhancements every month, each up to 10 minutes. You can also hear a sample of every voice in the Voice Library." },
-      { q: "What does Basic include?", a: "Unlimited text to speech (up to 10,000 characters each), {{VOICES}} voices in five languages, voice cloning, 30 voice enhancements a month (up to 30 minutes each) and your last 5 generations kept in your browser." },
+      { q: "What does Basic include?", a: "Unlimited text to speech (up to 10,000 characters each), {{VOICES}} voices in five languages, voice cloning, 40 audio enhancements a month (up to 30 minutes each), the Voice Editor and your last 5 generations kept in your browser." },
       { q: "Is there a yearly plan?", a: "Yes. Basic is $100 a year, about $8.33 a month. That saves $20 compared with paying $10 twelve times. It renews automatically each year until you cancel." },
       { q: "What is Pro?", a: "Pro is coming soon, at $20 a month or $200 a year (saving $40). It will include everything in Basic plus unlimited voice enhancing, 10 scripts a month of about 15–18 minutes and 10 professional YouTube thumbnails a month. It can’t be bought yet, and details may change before it launches." },
       { q: "How do I pay?", a: "You pay by card, or another method Stripe offers where you live, on Stripe’s secure checkout page. Your plan switches on automatically within moments, and we never see your card details. Prefer another way to pay? Contact us." },
@@ -732,7 +766,7 @@ module.exports = [
       ] },
       { h: "Clean it up in your browser", p: [
         "Open the [Voice Enhancer](/voice-enhancer), add your recording and press enhance. It removes background noise and echo, evens out the volume and sets the loudness, then you can listen to the result and download it. It runs in your own browser, so the recording is not uploaded to our servers.",
-        "Everyone with an account gets 5 enhancements a month for free, each up to 10 minutes long. The Basic plan gives 30 a month, each up to 30 minutes.",
+        "Everyone with an account gets 5 enhancements a month for free, each up to 10 minutes long. The Basic plan gives 40 a month (30 in the Voice Enhancer and 10 more in the Voice Editor), each up to 30 minutes.",
       ] },
       { h: "What it cannot do", p: [
         "A cleaning tool improves a recording; it cannot rescue every one. A very noisy recording, speech that was never clear, or noise that sounds like a voice may still be audible afterwards. If the result sounds odd, compare it with the original and, if you can, record again with the fixes above.",
@@ -743,7 +777,7 @@ module.exports = [
     ],
     note: { t: "Your audio stays with you.", d: "The Voice Enhancer works in your browser. The recording is not uploaded to our servers." },
     faq: [
-      { q: "Is the Voice Enhancer free?", a: "Yes, within a monthly allowance: 5 enhancements a month, each up to 10 minutes. The Basic plan ($10 a month or $100 a year) gives 30 a month, each up to 30 minutes." },
+      { q: "Is the Voice Enhancer free?", a: "Yes, within a monthly allowance: 5 enhancements a month, each up to 10 minutes. The Basic plan ($10 a month or $100 a year) gives 40 a month (30 in the Voice Enhancer and 10 more in the Voice Editor), each up to 30 minutes." },
       { q: "Is my recording uploaded?", a: "No. It is processed in your browser." },
       { q: "Can it remove music or other voices?", a: "It is made for cleaning up speech: noise, echo and uneven volume. It does not separate music or other speakers from a recording." },
     ],

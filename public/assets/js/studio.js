@@ -22,6 +22,38 @@ const friendly = (e) => {
   return /fetch|network|download|Couldn.t/i.test(m) ? `${m} Check your connection and try again.` : m;
 };
 
+/** The Voice Editor's card in the Studio: what it does, and the button that opens it in a new tab. */
+function editorLaunchCard() {
+  const desktop = window.innerWidth >= 1024 && !(matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches);
+  const feats = [
+    ["Multitrack timeline", "Arrange voices, music and recordings on as many tracks as you need."],
+    ["Cut, trim and split", "Precise edits with snapping, fades, gain and undo."],
+    ["Remove silences", "Tighten a voiceover in one click: long pauses and gaps disappear."],
+    ["Generate inside", "Write a line, pick a voice, and it lands on the timeline."],
+    ["Enhance any clip", "Remove noise and echo with the Voice Enhancer, right in your project."],
+    ["Export your way", "MP3 or WAV, 16-bit to 32-bit float, 22 kHz to 96 kHz, mono or stereo."],
+  ];
+  return `<div class="ed-launch card" data-r="1">
+    <div class="ed-launch-hero">
+      <div class="ed-launch-art" aria-hidden="true">${Array.from({ length: 3 }, (_, r) => `<div class="ed-art-track">${Array.from({ length: 3 - (r % 2) }, (_, i) => `<span style="left:${8 + i * 31 + r * 6}%;width:${20 + ((i + r) % 3) * 6}%"></span>`).join("")}</div>`).join("")}<i class="ed-art-head"></i></div>
+      <div>
+        <div class="lbl" style="font-size:13px;color:#86868b">New · free to open</div>
+        <h2 class="ed-launch-h">Your voice studio, in a tab of its own.</h2>
+        <p class="acct-note" style="margin:8px 0 18px">A professional editor for everything you make here: line up several voices, trim and tidy them, enhance them, and export the finished audio. It opens in a new tab and works best on a computer.</p>
+        ${desktop ? `<button class="btn-dark" id="launchEditor" style="padding:15px 30px;font-size:16px">Launch my studio</button>` : `<button class="btn-dark" id="launchEditor" disabled style="padding:15px 30px;font-size:16px;opacity:.5">Open it on a computer</button><p class="acct-note" style="margin-top:10px">The Voice Editor needs a larger screen and a mouse or trackpad.</p>`}
+      </div>
+    </div>
+    <div class="ed-launch-feats">${feats.map(([t, d]) => `<div><b>${t}</b><span>${d}</span></div>`).join("")}</div>
+    <p class="acct-note" style="margin:16px 0 0">${ctx.plan && ctx.plan.active ? "Your plan: unlimited voice generation, and up to 40 enhancements a month (the ones you don’t use in the Voice Enhancer can be used here)." : "Free: edit and export as much as you like. Generating and enhancing use your free allowance (your one free voice, and 5 enhancements a month). <a href=\"#/buy\">Basic</a> makes generation unlimited."}</p>
+  </div>`;
+}
+/** Opens the Voice Editor in a new tab. The logo sound plays here, from the click (a new tab may not play sound by itself). */
+async function launchEditor() {
+  try { const { introSound } = await import("./brand-intro.js"); introSound({ delay: 0.25 }); } catch (e) { /* no sound: fine */ }
+  const w = window.open("/editor", "_blank");
+  if (!w) location.href = "/editor"; // a pop-up blocker: open it here instead
+}
+
 export function mount(view) {
   if (ownerId !== ctx.user.id) {
     resetForUser();
@@ -85,7 +117,7 @@ export function mount(view) {
     const lead = ended ? "Your subscription has ended." : trialState() === "used" ? "You’ve used your free voice." : "Your account is ready.";
     return `<div class="card locked">
       <div style="font-size:24px;font-weight:600;letter-spacing:-.03em">Your plan isn’t active</div>
-      <p>${lead} ${payEnabled() ? (ended ? "Subscribe again to continue" : "Subscribe to the Basic plan") : `Contact us to ${ended ? "continue" : "activate"} your plan`} — $10 a month, or $100 a year, for unlimited text to speech and voice cloning and 30 voice enhancements a month.</p>
+      <p>${lead} ${payEnabled() ? (ended ? "Subscribe again to continue" : "Subscribe to the Basic plan") : `Contact us to ${ended ? "continue" : "activate"} your plan`} — $10 a month, or $100 a year, for unlimited text to speech and voice cloning and 40 audio enhancements a month.</p>
       <div style="margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
         ${payEnabled() ? `<a class="btn-dark" href="#/buy">${ended ? "Subscribe again" : "Subscribe to the Basic plan"}</a>` : ""}
         ${href ? `<a class="${payEnabled() ? "btn-ghost" : "btn-dark"}" href="${esc(href)}" target="_blank" rel="noopener">${payEnabled() ? "Questions? Contact us" : "Contact us"}</a>` : ""}
@@ -163,6 +195,12 @@ export function mount(view) {
     }
     if (!t.live) {
       body.innerHTML = soonBody(t.id);
+      return;
+    }
+    // The Voice Editor opens in its own tab (it is free to open; what it does inside counts against the same allowances)
+    if (t.id === "editor") {
+      body.innerHTML = editorLaunchCard();
+      body.querySelector("#launchEditor").addEventListener("click", launchEditor);
       return;
     }
     // The Voice Enhancer runs on its own small model and has its own monthly allowance (free for everyone

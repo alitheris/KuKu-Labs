@@ -39,9 +39,9 @@ function guardUnload() {
 }
 
 const upgradeLine = () => {
-  if (payEnabled()) return `To keep creating, <a href="#/buy">subscribe to the Basic plan</a>: $10 a month, or $100 a year, for unlimited text to speech and voice cloning and 30 voice enhancements a month.`;
+  if (payEnabled()) return `To keep creating, <a href="#/buy">subscribe to the Basic plan</a>: $10 a month, or $100 a year, for unlimited text to speech and voice cloning and 40 audio enhancements a month.`;
   const href = contactHref();
-  return `To keep creating, ${href ? `<a href="${href.replace(/"/g, "&quot;")}" target="_blank" rel="noopener">contact us</a> to` : "contact us to"} activate the Basic plan: $10 a month, or $100 a year, for unlimited text to speech and voice cloning and 30 voice enhancements a month.`;
+  return `To keep creating, ${href ? `<a href="${href.replace(/"/g, "&quot;")}" target="_blank" rel="noopener">contact us</a> to` : "contact us to"} activate the Basic plan: $10 a month, or $100 a year, for unlimited text to speech and voice cloning and 40 audio enhancements a month.`;
 };
 
 export function mountTts(body, host, opts = {}) {

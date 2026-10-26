@@ -74,7 +74,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
   });
   await test("no broken internal links: every link on every generated page goes somewhere that exists", () => {
     const known = new Set(["/", "/privacy", "/terms", "/credits", "/affiliate-terms", ...SLUGS.map((s) => "/" + s), ...VOICES.map((v) => "/voice/" + v.slug), ...VOICES.filter((v) => v.engine === "donated").map((v) => v.sampleUrl)]); // (a donated sample is reached through this site: server/routes/voices.js)
-    for (const f of ALL_FILES) for (const m of read(f).matchAll(/href="(\/[^"]*)"/g)) { const href = m[1].split("?")[0]; if (href.startsWith("/#") || href.startsWith("/assets/") || known.has(href) || fs.existsSync(path.join(PUBLIC, href))) continue; assert.fail(`${f} links to ${href}, which doesn't exist`); }
+    for (const f of ALL_FILES) for (const m of read(f).matchAll(/href="(\/[^"]*)"/g)) { const href = m[1].split("?")[0]; if (href.startsWith("/#") || href.startsWith("/assets/") || known.has(href) || fs.existsSync(path.join(PUBLIC, href)) || fs.existsSync(path.join(PUBLIC, href + ".html"))) continue; /* (/editor is editor.html: Netlify and the server both serve it without the extension) */ assert.fail(`${f} links to ${href}, which doesn't exist`); }
   });
   await test("speed: the home page preloads its first scripts and the font, hides the footer until there is content, and loads nothing from third-party font hosts", () => {
     const h = read("index.html"); assert.ok(h.includes('rel="modulepreload" href="/assets/js/app.js"') && h.includes('rel="modulepreload" href="/assets/js/home.js"') && h.includes('rel="modulepreload" href="/assets/js/shell.js"'));
