@@ -16,6 +16,7 @@ const { requireAuth } = require("../utils/guards");
 const { stripeSettings, planInfo, baseUrl, PLANS, subscriptionInfo } = require("../utils/config");
 const S = require("../utils/stripe");
 const A = require("../utils/affiliate");
+const C = require("../utils/coupons");
 const { stripeClient, newIntegrationId, APP_TAG } = S;
 
 const router = express.Router();
@@ -42,10 +43,18 @@ router.post("/checkout", requireAuth, async (req, res) => {
     : { price_data: { currency: plan.currency, unit_amount: plan.amountCents, recurring: { interval: plan.interval }, product_data: { name: plan.name } }, quantity: 1 };
   // A coupon code (typed) or a referral link (remembered by the browser) gives $2 off the FIRST payment, and tells every invoice of this subscription
   // who referred the buyer. Both are decided here, on the server: the browser only names a code.
+  // The owner's own coupon codes come first: a custom price set in the admin page (it never pays an affiliate).
+  const own = await C.byCode(req.body?.code);
+  if (own) {
+    const why = C.unusable(own);
+    if (why) return fail(res, 400, "referral", why);
+    if (own.plan !== plan.key) return fail(res, 400, "referral", `That code is for the ${own.plan} plan. Switch to ${own.plan === "yearly" ? "Yearly" : "Monthly"} to use it.`);
+  }
   let referral = null;
-  try { referral = await A.resolveReferral(user, { code: req.body?.code, ref: req.body?.ref }); } catch (e) { if (e instanceof A.ReferralError) return fail(res, 400, "referral", e.message); throw e; }
+  if (!own) { try { referral = await A.resolveReferral(user, { code: req.body?.code, ref: req.body?.ref }); } catch (e) { if (e instanceof A.ReferralError) return fail(res, 400, "referral", e.message); throw e; } }
   const meta = { app: APP_TAG, user_id: user.id, plan: plan.key, months: String(plan.months) };
   if (referral) { meta.affiliate_id = referral.affiliate.id; meta.affiliate_via = referral.via; }
+  if (own) meta.owner_coupon = own.id;
   const params = {
     mode: "subscription",
     line_items: [item],
@@ -58,6 +67,10 @@ router.post("/checkout", requireAuth, async (req, res) => {
     submit_type: "subscribe",
     integration_identifier: newIntegrationId(plan.key),
   };
+  if (own) {
+    params.discounts = [{ coupon: own.stripe_coupon_id }];
+    if (own.price_cents === 0 && own.duration === "forever") params.payment_method_collection = "if_required"; // free for good: no card needed
+  }
   if (referral) {
     try { params.discounts = [{ coupon: await A.referralCouponId(client, s.mode, plan.key) }]; } catch (e) {
       safeLog("[stripe] couldn't prepare the referral discount:", e && (e.type || e.name), e && e.message);

@@ -15,6 +15,7 @@ const db = require("../db");
 const { requireAuth } = require("../utils/guards");
 const { baseUrl } = require("../utils/config");
 const A = require("../utils/affiliate");
+const C = require("../utils/coupons");
 const { sendNotice } = require("../utils/mailer");
 
 const router = express.Router();
@@ -83,7 +84,7 @@ router.post("/coupon", requireAuth, async (req, res) => {
     const link = A.newLinkCode();
     try {
       const done = await db.transaction(async (tx) => {
-        if (await tx.get(`SELECT 1 AS x FROM affiliates WHERE code = ? OR link_code = ?`, [v.code, v.code])) return "taken";
+        if (await tx.get(`SELECT 1 AS x FROM affiliates WHERE code = ? OR link_code = ? UNION ALL SELECT 1 FROM owner_coupons WHERE code = ?`, [v.code, v.code, v.code])) return "taken";
         if (await tx.get(`SELECT 1 AS x FROM affiliates WHERE code = ? OR link_code = ?`, [link, link])) return "retry";
         const r = await tx.run(`UPDATE affiliates SET code = ?, link_code = ?, coupon_set_at = ? WHERE id = ? AND code IS NULL`, [v.code, link, Date.now(), aff.id]);
         return r.changes ? "ok" : "already";
@@ -130,6 +131,8 @@ router.post("/payout-request", requireAuth, async (req, res) => {
 router.post("/validate", requireAuth, async (req, res) => {
   const aff = await affiliateOf(req.user.id);
   if (await guard(req, res, aff)) return;
+  const own = await C.byCode(req.body?.code); // the owner's own coupon codes: a custom price
+  if (own) { const why = C.unusable(own); return res.json(why ? { valid: false, message: why } : { valid: true, via: "coupon", custom: C.describe(own) }); }
   try {
     const r = await A.resolveReferral(req.user, { code: req.body?.code, ref: req.body?.ref });
     res.json(r ? { valid: true, via: r.via, discountCents: A.DISCOUNT_CENTS } : { valid: false });

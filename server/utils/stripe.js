@@ -159,7 +159,8 @@ async function fulfillInvoice(invoice, { client } = {}) {
   let meta = subMetaOfInvoice(invoice);
   if (meta.app !== APP_TAG && client) { try { meta = (await client.subscriptions.retrieve(subId)).metadata || {}; } catch (e) { /* no permission: treated as not ours */ } }
   if (meta.app !== APP_TAG) return { status: "ignored" }; // not one of ours
-  if (invoice.status !== "paid" || !(invoice.amount_paid > 0)) return { status: "ignored" };
+  // a $0 invoice counts only when it comes from one of the owner's coupons (a free plan); anything else free is not a payment
+  if (invoice.status !== "paid" || !(invoice.amount_paid > 0 || (invoice.amount_paid === 0 && meta.owner_coupon))) return { status: "ignored" };
   const plan = has(PLANS, meta.plan) ? PLANS[meta.plan] : null;
   const paidCents = invoice.subtotal != null ? invoice.subtotal : invoice.amount_paid; // before tax, so Stripe Tax can be switched on later
   const looksRight = !!plan && paidCents === plan.amountCents && String(invoice.currency || "").toLowerCase() === plan.currency;
@@ -189,6 +190,7 @@ async function fulfillInvoice(invoice, { client } = {}) {
     await tx.run(`UPDATE users SET plan_expires_at = ?, stripe_customer_id = COALESCE(?, stripe_customer_id), stripe_subscription_id = ?, sub_status = 'active', sub_plan = ?, sub_renews_at = COALESCE(?, sub_renews_at) WHERE id = ?`, [after, customerId, subId, plan.key, periodEndOfInvoice(invoice), user.id]);
     await audit(tx, user.id, first ? "stripe_payment" : "stripe_renewal", months, before, after);
     const credit = await Affiliate.creditInTx(tx, { invoice, user, meta, first, now }); // the referrer earns, in the same all-or-nothing step
+    if (first && meta.owner_coupon) await tx.run(`UPDATE owner_coupons SET uses = uses + 1 WHERE id = ?`, [meta.owner_coupon]); // one more person used the owner's coupon
     return { status: "fulfilled", userId: user.id, expiresAt: after, renewal: !first, affiliate: credit && credit.status };
   }));
 }
