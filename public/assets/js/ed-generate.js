@@ -3,7 +3,7 @@
 // Free accounts use their weekly allowance here (the same 5,000 characters a week as in Text to Speech, kept by the server).
 import { api } from "./api.js";
 import { ctx } from "./ctx.js";
-import { phonon, friendlyError } from "./phonon.js";
+import { phonon, friendlyError, loadProgress } from "./phonon.js";
 import { engine } from "./engine.js";
 import { splitText, calmSettings, stretch, SR } from "./audio.js";
 import { phononLang, phononTemperature } from "./voices.js";
@@ -34,7 +34,6 @@ export async function generate({ text, voice, speed = 1, calm = 40, onStatus = (
   text = String(text || "").trim();
   if (!text) throw new Error("Write something to generate first.");
   if (text.length > a.max) throw new Error(a.free ? `That is ${text.length.toLocaleString()} characters; you have ${a.max.toLocaleString()} free characters left this week.` : `That is ${text.length.toLocaleString()} characters. One generation can be up to ${a.max.toLocaleString()}.`);
-  if (voice.kind === "cloned" && !planActive()) throw new Error("Cloned voices need an active plan.");
   let reservation = null; // a free account takes the characters from this week's allowance first (the server decides)
   if (a.free) {
     try { const r = await api.post("/api/usage/free/reserve", { chars: text.length }); ctx.free = r.free; reservation = r.id; }
@@ -49,7 +48,7 @@ export async function generate({ text, voice, speed = 1, calm = 40, onStatus = (
     if (voice.kind === "library") {
       const lang = phononLang(voice.lv);
       try {
-        if (!phonon.isLoaded(lang)) await phonon.load({ lang, onProgress: (p) => onStatus(p.total ? `Downloading the voice model… ${Math.round((p.loaded / p.total) * 100)}%` : "Downloading the voice model…", 0.05) });
+        if (!phonon.isLoaded(lang)) await phonon.load({ lang, onProgress: (p) => { const lp = loadProgress(p); onStatus(lp.text, 0.02 + lp.fraction * 0.08); } });
         onStatus(`Getting the voice “${voice.lv.name}”…`, 0.08);
         await phonon.ensureVoice({ id: voice.lv.id, url: voiceFileUrl(voice.lv) });
       } catch (e) { throw new Error(friendlyError(e)); }

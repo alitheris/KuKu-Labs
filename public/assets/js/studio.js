@@ -7,7 +7,7 @@ import { overlay } from "./overlay.js";
 import { api, esc, toast } from "./api.js";
 import { S, TOOLS, resetForUser } from "./state.js";
 import { listVoices } from "./voice-store.js";
-import { phonon, friendlyError } from "./phonon.js";
+import { phonon, friendlyError, loadProgress } from "./phonon.js";
 import { mountTts } from "./tts.js";
 import { mountClone } from "./clone.js";
 import { mount as mountEnhance } from "./enhance.js";
@@ -78,10 +78,10 @@ export function mount(view) {
   const body = $("#body");
 
   const active = () => !!(ctx.plan && ctx.plan.active);
-  // Every signed-in account can use Text to Speech: free accounts within their weekly allowance (5,000 characters), plans without a limit.
-  // Voice cloning needs a plan.
+  // Every signed-in account can use Text to Speech and Voice Cloning: free accounts within their weekly allowance (5,000 characters,
+  // which speaking with a cloned voice uses too), plans without a limit.
   const canUse = () => !!ctx.user;
-  const toolOpen = (id = S.tool) => active() || id !== "clone"; // may this tool load its engine for this account?
+  const toolOpen = () => canUse(); // may this tool load its engine for this account?
   const currentTool = () => (S.tool === "admin" ? { id: "admin", label: "Admin", desc: "Activate and continue people’s plans." } : TOOLS.find((t) => t.id === S.tool) || TOOLS[0]);
 
   // ------------------------------------------------------------------ chrome
@@ -115,7 +115,7 @@ export function mount(view) {
   function lockedCard() {
     const href = contactHref();
     const ended = ctx.plan && ctx.plan.everActive;
-    const lead = ended ? "Your subscription has ended." : S.tool === "clone" ? "Voice cloning is part of the Basic plan." : "Your account is ready.";
+    const lead = ended ? "Your subscription has ended." : "Your account is ready.";
     return `<div class="card locked">
       <div style="font-size:24px;font-weight:600;letter-spacing:-.03em">Your plan isn’t active</div>
       <p>${lead} ${payEnabled() ? (ended ? "Subscribe again to continue" : "Subscribe to the Basic plan") : `Contact us to ${ended ? "continue" : "activate"} your plan`} — $10 a month, or $100 a year, for unlimited text to speech and voice cloning and 40 audio enhancements a month.</p>
@@ -182,7 +182,7 @@ export function mount(view) {
       return;
     }
     if (!toolOpen(t.id)) {
-      // No plan: Voice Cloning is locked (Text to Speech stays open, within the free weekly allowance)
+      // (every tool is open to a signed-in account; this is only reached without one)
       body.innerHTML = lockedCard();
       $("#recheck")?.addEventListener("click", async () => {
         await ctx.refresh();
@@ -218,12 +218,18 @@ export function mount(view) {
     if (phonon.isLoaded("en")) { S.fastError = ""; return true; }
     overlay.loading(0);
     let best = 0;
+    const show = (f, text) => { best = Math.max(best, f); overlay.progress(best, text); };
+    // before the first byte arrives (the engine and the model's file list load first) the bar creeps forward, so it never looks stuck
+    const creep = setInterval(() => { if (best < 0.06) show(best + 0.006, "Your model is loading…"); }, 250);
     try {
-      await phonon.load({ lang: "en", onProgress: (p) => { if (p.total) { best = Math.max(best, Math.min(0.98, p.loaded / p.total)); overlay.progress(best); } } });
+      await phonon.load({ lang: "en", onProgress: (p) => { const lp = loadProgress(p); show(lp.fraction, lp.text); } });
+      clearInterval(creep);
+      show(1, "Almost ready…");
       await overlay.loaded();
       S.fastError = "";
       return true;
     } catch (e) {
+      clearInterval(creep);
       if ((await overlay.error(friendlyError(e))) === "retry") return bootFast();
       S.fastError = friendlyError(e);
       return false;
@@ -328,7 +334,7 @@ export function mount(view) {
       return;
     }
     if (was && !active()) { // the plan ended: cloning locks, Text to Speech carries on as a free account
-      if (S.tool === "clone") lockNow("plan"); else { paintHead(); paintBody(); toast("Your plan has ended. You can keep using 5,000 free characters a week."); }
+      paintHead(); paintBody(); toast("Your plan has ended. You can keep using 5,000 free characters a week.");
     } else if (!was && active()) {
       paintHead();
       paintBody();

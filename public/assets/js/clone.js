@@ -99,7 +99,7 @@ export function mountClone(body, host) {
     const id = voiceKey(ctx.user.id, name);
     if (S.cloned.some((v) => v.id === id)) return toast(`You already have a voice called “${name}”. Choose another name.`);
     if (!engine.ready) return toast("The model is still loading — one moment.");
-    if (!(await host.ensureActive())) return;
+    if (!(await host.ensureAccess())) return; // any signed-in account may clone (speaking with the clone uses the free weekly characters)
 
     S.busy = true;
     paint();

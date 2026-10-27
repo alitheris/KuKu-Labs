@@ -297,7 +297,7 @@ A generation can be up to **10,000 characters** with a plan (`MAX_CHARS` in `pub
 Without a plan, an account can generate Text to Speech as often as it likes, up to **5,000 characters a week** in all (Monday 00:00 UTC to the next Monday).
 Before each free generation the browser reserves its characters at `POST /api/usage/free/reserve` (one atomic step, so several tabs can't go over);
 a generation that fails or is cancelled gives them back (`/free/release`). The Studio shows free accounts a bar with what is left; paid accounts see no bar.
-Change the amount with `FREE_WEEKLY_CHARS` in `server/utils/config.js`. Voice cloning still needs a plan.
+Change the amount with `FREE_WEEKLY_CHARS` in `server/utils/config.js`. Free accounts can clone voices too; speaking with a clone uses the same characters.
 
 ## Google Analytics
 

@@ -570,7 +570,7 @@ function paintGen() {
   el.innerHTML = `
     <div class="gen-q ${a.ok ? "" : "off"}">${esc(a.note)}${a.ok ? "" : ` <a href="/#/buy" target="_blank" rel="noopener">See Basic</a>`}</div>
     <label class="in-f"><span>Voice</span><select class="ed-inp" id="gVoice" ${voicesReady ? "" : "disabled"}>
-      ${voicesReady ? `${planOn && clonedVoices.length ? `<optgroup label="My cloned voices">${clonedVoices.map((v) => `<option value="cl:${esc(v.id)}">${esc(v.name)} — cloned</option>`).join("")}</optgroup>` : ""}
+      ${voicesReady ? `${clonedVoices.length ? `<optgroup label="My cloned voices">${clonedVoices.map((v) => `<option value="cl:${esc(v.id)}">${esc(v.name)} — cloned</option>`).join("")}</optgroup>` : ""}
       ${mine.length ? `<optgroup label="My voices">${mine.map(opt).join("")}</optgroup>` : ""}<optgroup label="All voices">${all.map(opt).join("")}</optgroup>` : "<option>Loading voices…</option>"}
     </select></label>
     <label class="in-f"><span>Text <em id="gCount">0 / ${(a.max || MAX_CHARS).toLocaleString()}</em></span><textarea class="ed-inp" id="gText" rows="7" maxlength="${a.max || MAX_CHARS}" placeholder="Write what the voice should say…"></textarea></label>

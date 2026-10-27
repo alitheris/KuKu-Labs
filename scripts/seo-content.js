@@ -89,7 +89,7 @@ module.exports = [
       { q: "How long should the sample be?", a: "A clear recording of a single speaker, ideally 10–30 seconds. KUKU Labs automatically selects the clearest stretch, so a longer clean recording is fine." },
       { q: "Can I clone someone else’s voice?", a: "Only with their clear permission. You must confirm that you have it before cloning, and you must not use a cloned voice to mislead people or to commit fraud. Our Terms explain the rules." },
       { q: "Is my recording stored?", a: "No. It is processed in your browser, and only the saved voice (a set of numbers, not audio) stays in your browser." },
-      { q: "Do I need a plan?", a: "Voice cloning is part of the Basic plan ($10 a month, or $100 a year, renewing until you cancel). The free account includes 5,000 text-to-speech characters a week and the free Voice Enhancer." },
+      { q: "Do I need a plan?", a: "No. A free account can clone a voice and speak with it, within its 5,000 characters a week. The Basic plan ($10 a month, or $100 a year, renewing until you cancel) makes it unlimited." },
       { q: "Why does cloning take longer than the built-in voices?", a: "Cloning has more to do: it studies your recording, builds the voice, and then speaks with it, which takes more time than using a built-in voice. If you want a quick result, use one of the {{VOICES}} built-in voices in Text to Speech." },
       { q: "What if I clear my browser data?", a: "Saved voices live in your browser, so clearing site data removes them. You can clone the voice again from a sample." },
     ],
@@ -100,7 +100,7 @@ module.exports = [
       { h: "What you need", ul: [
         "A clear recording of one speaker, ideally 10 to 30 seconds, in a quiet room with no music behind it",
         "The right to use that voice: it is your own, or the speaker has clearly agreed",
-        "An active plan (the free account does not include cloning)",
+        "A KUKU Labs account (free accounts can clone too, within their 5,000 characters a week)",
       ] },
       { h: "How good will it sound?", p: [
         "The clone can only be as good as the recording it learns from. A clean, steady recording gives the best result; background noise, echo and music are copied too. If your recording is noisy, clean it first with the free [Voice Enhancer](/voice-enhancer). Cloning usually takes more time than using a built-in voice, so if you want a quick result, use one of the [{{VOICES}} built-in voices](/voices).",
@@ -327,7 +327,7 @@ module.exports = [
         "We want to be clear about the edges, because “unlimited” is often vague. The limits are these: up to 10,000 characters per generation, ordinary personal and business use, and no automated or abusive use that puts an unreasonable load on the service. The full wording is in our [Terms](/terms).",
       ] },
       { h: "Free or Basic: what is the difference?", ul: [
-        "Free: 5,000 characters a week, in as many generations as you like. It resets every Monday and does not include voice cloning.",
+        "Free: 5,000 characters a week, in as many generations as you like, voice cloning included. It resets every Monday.",
         "Basic: unlimited generations of up to 10,000 characters each, voice cloning, the Voice Editor, 40 audio enhancements a month, and your last five generations kept in your browser.",
       ] },
       { h: "Why it can be unlimited", p: [
@@ -351,7 +351,7 @@ module.exports = [
       { q: "Is it really unlimited?", a: "Yes for the number of generations: there is no monthly character, minute or credit allowance on the Basic plan. Each generation can be up to 10,000 characters, and we may limit automated or abusive use. See our Terms for the exact wording." },
       { q: "Is there a daily limit?", a: "No daily cap on how many generations you make. Because the speech is made on your own device, how quickly it is produced depends on your phone or computer." },
       { q: "How long is 10,000 characters?", a: "Roughly 1,600 to 1,800 words, which is about ten minutes of speech. For a longer script, generate it in parts." },
-      { q: "What do I get for free?", a: "One voice: a single generation of up to 5,000 characters with any library voice, once per account. It does not include voice cloning, and it is not saved, so download it as soon as it is ready." },
+      { q: "What do I get for free?", a: "5,000 characters a week, in as many generations as you like, with any library voice or a voice you clone. It resets every Monday. Basic makes it unlimited." },
       { q: "Can I use the audio in my videos and products?", a: "You own what you create as far as the law allows, and you are responsible for how you use it. The models and voices are shared under their own licences, which are listed on our Credits page. Never use a voice to mislead people or to impersonate someone." },
       { q: "What happens if I cancel?", a: "You keep your plan until the end of the period you have already paid for. Then the Studio stops until you subscribe again. Voices you saved stay in your browser." },
     ],
@@ -412,7 +412,7 @@ module.exports = [
     faq: [
       { q: "How long should the sample be?", a: "A clear recording of one speaker, ideally 10 to 30 seconds. Longer is fine if it is clean." },
       { q: "Can I clone any voice?", a: "Only your own voice, or a voice whose owner has clearly agreed. You confirm this every time, and misuse can lead to your account being suspended." },
-      { q: "Is the clone free?", a: "Voice cloning is part of the Basic plan, $10 a month or $100 a year. The free account does not include it." },
+      { q: "Is the clone free?", a: "Yes. A free account can clone a voice and use it within its 5,000 characters a week. Basic, $10 a month or $100 a year, makes it unlimited." },
       { q: "Where is my recording stored?", a: "Nowhere on our side. It is processed in your browser and not uploaded. Only the saved voice is kept, in your browser." },
     ],
     related: ["voice-cloning", "voice-enhancer", "text-to-speech"],
@@ -471,7 +471,7 @@ module.exports = [
     faq: [
       { q: "Can I use text to speech on YouTube?", a: "Yes, many creators narrate videos this way. Check YouTube’s current rules on AI-generated and synthetic content, and make sure you are allowed to use the voice and the audio you publish." },
       { q: "How do I get the audio into my video?", a: "Download it as a WAV file and import it into your editor like any other audio clip." },
-      { q: "What if I want it to sound like me?", a: "Clone your own voice from a short recording. Voice cloning is part of the Basic plan." },
+      { q: "What if I want it to sound like me?", a: "Clone your own voice from a short recording. It works on a free account too." },
     ],
     related: ["text-to-speech", "unlimited-text-to-speech", "voices"],
     updated: "2026-10-24",

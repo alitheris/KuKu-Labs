@@ -49,17 +49,21 @@ export const overlay = {
     show(
       `<div class="ovl-title">Your model is loading,<br> please wait.</div>
        <div class="ovl-sub" id="ovlSub">${Math.round(pct * 100)}%</div>
-       <div class="ovl-track"><div class="ovl-fill" id="ovlFill" style="width:${Math.max(2, pct * 100)}%"></div></div>`,
+       <div class="ovl-track"><div class="ovl-fill" id="ovlFill" style="width:${Math.max(2, pct * 100)}%"></div></div>
+       <div class="ovl-note" id="ovlNote">Your model is loading…</div>`,
       "loading"
     );
   },
 
-  progress(pct) {
+  /** Moves the bar; `label` (optional) says what is happening, e.g. "Downloading the voice model… 12.4 MB". */
+  progress(pct, label) {
     if (kind !== "loading") return;
     const fill = document.getElementById("ovlFill");
     const sub = document.getElementById("ovlSub");
     if (fill) fill.style.width = `${Math.max(2, Math.min(100, pct * 100))}%`;
     if (sub) sub.textContent = `${Math.min(100, Math.round(pct * 100))}%`;
+    const note = document.getElementById("ovlNote");
+    if (note && label !== undefined) note.textContent = label || "";
   },
 
   /** Shows "Loading complete", holds for a moment, then fades out. */

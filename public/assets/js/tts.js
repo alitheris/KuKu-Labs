@@ -6,7 +6,7 @@ import { SR, splitText, calmSettings, calmLabel, stretch, toInt16, wavBlob, peak
 import { api, esc, toast } from "./api.js";
 import { deleteVoice } from "./voice-store.js";
 import { ctx, contactHref, payEnabled } from "./ctx.js";
-import { phonon, friendlyError } from "./phonon.js";
+import { phonon, friendlyError, loadProgress } from "./phonon.js";
 import { ENGINE_PHONON, ENGINE_POCKET, engineOf, buildSections, stillOffered, defaultSelection, phononTemperature, describeVoice, phononLang, matchesVoice } from "./voices.js";
 import { allVoices, loadVoices, voiceById, voiceFileUrl } from "./voice-catalog.js";
 import { getMine, removeVoice } from "./my-voices.js";
@@ -32,7 +32,7 @@ const fmtWeekday = (ms) => new Date(ms).toLocaleDateString(undefined, { weekday:
 export function mountTts(body, host) {
   // Without a plan: as many generations as you like, up to 5,000 characters a week in all (a bar shows what is left). With a plan: unlimited.
   const isFree = () => !(ctx.plan && ctx.plan.active);
-  const trial = isFree(); // (free accounts don't see the cloned-voice parts: cloning needs a plan)
+  const trial = isFree(); // a free account: the weekly bar is shown (cloned voices work too, within the same characters)
   const MAX = isFree() ? FREE_WEEKLY : MAX_CHARS;
   body.innerHTML = `
   <div class="sgrid">
@@ -51,8 +51,8 @@ export function mountTts(body, host) {
       <div class="card" id="voicesCard">
         <div class="vc-head"><div class="lbl" style="font-size:15px">Voices</div><a class="btn-ghost vc-browse" href="#/voices">Browse all 102 voices</a></div>
         <div class="vc-err" id="fastErr" role="alert" hidden></div>
-        ${trial ? "" : `<div class="vsec-h">My cloned voices</div>
-        <div id="cloned" class="vgrid"></div>`}
+        <div class="vsec-h">My cloned voices</div>
+        <div id="cloned" class="vgrid"></div>
         <div class="vsec-h"><span id="biTitle">My voices</span> <span id="biNote" class="vnote"></span></div>
         <div id="mineTools"></div>
         <div id="voices" class="vgrid"></div>
@@ -99,7 +99,7 @@ export function mountTts(body, host) {
 
   function sectionsNow() {
     const classicReady = engine.ready && engine.language === S.language;
-    return buildSections({ cloned: S.cloned, mine: mineVoices(), mode: mode(), classicNames: mode() === "classic" && classicReady ? engine.voices : [], language: S.language, canClone: !trial });
+    return buildSections({ cloned: S.cloned, mine: mineVoices(), mode: mode(), classicNames: mode() === "classic" && classicReady ? engine.voices : [], language: S.language, canClone: true });
   }
   function ensureVoice() {
     if (mode() === "fast" && catalogState !== "ready") return; // the list is still loading: keep what was chosen
@@ -108,7 +108,7 @@ export function mountTts(body, host) {
   }
 
   const mb = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0);
-  const progressText = (p) => (!p ? "Getting ready…" : p.cached ? "Getting ready…" : `Loading… ${mb(p.loaded)}${p.total ? ` of ${mb(p.total)}` : ""} MB`);
+  const progressText = (p) => loadProgress(p).text;
   function paintEngNote(state, info) {
     const el = $("#engNote");
     if (!el) return;
