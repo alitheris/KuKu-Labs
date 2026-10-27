@@ -377,7 +377,7 @@ function paintStatus() {
   const end = projectEnd(P);
   $("#stProj").textContent = `${P.tracks.length} track${P.tracks.length === 1 ? "" : "s"} · ${P.clips.length} clip${P.clips.length === 1 ? "" : "s"} · ${fmtDur(end)}`;
   const e = ctx.enhance, a = allowance();
-  $("#stQuota").textContent = `${a.unlimited ? "Generation: unlimited" : a.ok ? "Generation: 1 free voice" : "Generation: Basic plan"}${e ? ` · Enhancements left: ${e.editorRemaining}` : ""}`;
+  $("#stQuota").textContent = `${a.unlimited ? "Generation: unlimited" : `Free characters left this week: ${(ctx.free ? ctx.free.remaining : 0).toLocaleString()}`}${e ? ` · Enhancements left: ${e.editorRemaining}` : ""}`;
 }
 function paintTransport() {
   $("#tPlay").innerHTML = player.playing ? I.pause : I.play;
@@ -588,7 +588,6 @@ function paintGen() {
     const pick = $("#gVoice").value;
     const voice = pick.startsWith("cl:") ? { kind: "cloned", saved: clonedVoices.find((v) => `cl:${v.id}` === pick) } : { kind: "library", lv: voiceById(pick.slice(4)) };
     if ((voice.kind === "library" && !voice.lv) || (voice.kind === "cloned" && !voice.saved)) return toast("Choose a voice first.");
-    if (a.free && !confirm("This uses your one free voice (it can only be made once). Continue?")) return;
     const go = $("#gGo"); go.disabled = true; $("#gProg").hidden = false;
     try {
       const r = await generateSpeech({ text: txt.value, voice, speed: +$("#gSpeed").value, calm: +$("#gCalm").value, onStatus: (m, p) => { $("#gMsg").textContent = m; $("#gBar").style.transform = `scaleX(${clamp(p, 0.02, 1)})`; } });

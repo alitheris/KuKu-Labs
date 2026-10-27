@@ -43,6 +43,7 @@ for (const pg of pages) if (!BLURBS[pg.slug]) BLURBS[pg.slug] = pg.blurb || pg.d
 function headTags({ title, description, p, ld, robots = "index,follow,max-image-preview:large", extra = "" }) {
   const url = BASE + p;
   return `<meta charset="utf-8">
+<script src="/assets/js/gtag.js" async></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
@@ -191,7 +192,7 @@ ${headTags({ title: homeTitle, description: homeDesc, p: "/", ld: homeLd, extra:
   ${section("", `<div class="mk-note"><h2>${esc(pg.note.t)}</h2><p>${esc(pg.note.d)}</p></div>`)}
   ${section("", `<h2>Questions</h2><div class="mk-faq">${pg.faq.map((f) => `<div class="mk-q"><h3>${esc(f.q)}</h3><p>${esc(f.a)}</p></div>`).join("")}</div>`)}
   ${section("", `<h2>More from ${SITE}</h2><div class="mk-grid">${pg.related.map((s) => `<a class="mk-card mk-link" href="/${s}"><h3>${esc(NAMES[s])}</h3><p>${esc(BLURBS[s])}</p></a>`).join("")}</div>`)}
-  ${section("mk-final", `<h2>${pg.slug === "thumbnail-generator" ? "Be first to know." : "Ready when you are."}</h2><p>${pg.slug === "thumbnail-generator" ? "Sign in and keep update emails on." : "Sign in with Google. Your first voice and five voice enhancements a month are free."}</p><a class="btn-dark" href="${esc(pg.cta.href)}" style="padding:15px 30px">${esc(pg.cta.label)}</a>`)}
+  ${section("mk-final", `<h2>${pg.slug === "thumbnail-generator" ? "Be first to know." : "Ready when you are."}</h2><p>${pg.slug === "thumbnail-generator" ? "Sign in and keep update emails on." : "Sign in with Google. 5,000 characters a week and five voice enhancements a month are free."}</p><a class="btn-dark" href="${esc(pg.cta.href)}" style="padding:15px 30px">${esc(pg.cta.label)}</a>`)}
 </main>
 <footer id="foot" style="${FOOT_STYLE}">${FOOT_STATIC}</footer>
 </div>`;
@@ -221,7 +222,7 @@ ${body}
     const intro = `${v.name} is ${/^[aeiou]/i.test(kind) ? "an" : "a"} ${kind}${gender && v.locale !== "characters" ? " " + gender : ""} AI voice.`;
     const description = [`${intro} ${v.about} Hear the sample, then use it for text to speech.`, `${intro} ${v.about}`, `${intro} ${V.clip(v.about, 158 - intro.length - 1)}`].find((t) => t.length <= 158);
     const faq = [
-      { q: `Is the ${v.name} voice free to try?`, a: `Yes. Your first voice is free: one generation of up to 5,000 characters, with ${v.name} or any other voice in the library, once per account. After that, the Basic plan is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.` },
+      { q: `Is the ${v.name} voice free to try?`, a: `Yes. Every account gets 5,000 free characters a week, with ${v.name} or any other voice in the library, in as many generations as you like. The Basic plan is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.` },
       { q: `Can I use ${v.name} in my videos and projects?`, a: `You own what you create as far as the law allows, and you are responsible for how you use it. The voice is shared under an open licence; see our Credits page. Never use a voice to mislead people or to impersonate someone.` },
     ];
     const more = V.similar(v, VOICES);
@@ -241,7 +242,7 @@ ${body}
     <div class="mk-cta"><button type="button" class="btn-dark mk-play mk-play-big" data-sample="${esc(v.sampleUrl)}" data-voice="${esc(v.id)}" aria-label="Hear a sample of ${esc(v.name)}" style="padding:15px 30px">▶ Hear sample</button><a class="btn-ghost" href="/#/voices/${esc(v.id)}" style="padding:15px 30px">Use this voice</a></div>
     <p class="mk-fine"><a href="${esc(v.sampleUrl)}" rel="nofollow">Download the sample file</a></p>
   </div></section>
-  ${section("", `<h2>About ${esc(v.name)}</h2><dl class="mk-dl"><div><dt>Language</dt><dd>${esc(v.localeLabel)}</dd></div>${gender ? `<div><dt>Gender</dt><dd>${esc(gender[0].toUpperCase() + gender.slice(1))}</dd></div>` : ""}${v.age ? `<div><dt>Age</dt><dd>${esc(v.age)}</dd></div>` : ""}<div><dt>Your first voice</dt><dd>Free</dd></div></dl><p class="mk-pr">${esc(v.about)} Use ${esc(v.name)} for videos, podcasts, lessons and anything you would like read aloud. Hear the sample, then paste your text in the app: how your own text sounds can vary from voice to voice.</p>`)}
+  ${section("", `<h2>About ${esc(v.name)}</h2><dl class="mk-dl"><div><dt>Language</dt><dd>${esc(v.localeLabel)}</dd></div>${gender ? `<div><dt>Gender</dt><dd>${esc(gender[0].toUpperCase() + gender.slice(1))}</dd></div>` : ""}${v.age ? `<div><dt>Age</dt><dd>${esc(v.age)}</dd></div>` : ""}<div><dt>Free each week</dt><dd>5,000 characters</dd></div></dl><p class="mk-pr">${esc(v.about)} Use ${esc(v.name)} for videos, podcasts, lessons and anything you would like read aloud. Hear the sample, then paste your text in the app: how your own text sounds can vary from voice to voice.</p>`)}
   ${section("", `<h2>More voices like ${esc(v.name)}</h2><div class="mk-voices">${more.map(voiceCard).join("")}</div><p class="mk-fine" style="margin-top:18px"><a href="/${v.hub}">All ${esc(hubName.toLowerCase())} voices</a> · <a href="/voices">The whole voice library</a></p>`)}
   ${section("", `<h2>Questions</h2><div class="mk-faq">${faq.map((f) => `<div class="mk-q"><h3>${esc(f.q)}</h3><p>${esc(f.a)}</p></div>`).join("")}</div>`)}
 </main>
@@ -297,12 +298,12 @@ ${urls.map((u) => `  <url>\n    <loc>${BASE}${u.p}</loc>\n    <lastmod>${u.lastm
     name: SITE, url: BASE, updated: "2026-10-24",
     description: "A web studio for text to speech, voice cloning and voice enhancing. The voice engine runs in the visitor's own browser: what they type and the recordings they use are not uploaded to our servers.",
     capabilities: [
-      { id: "text-to-speech", url: `${BASE}/text-to-speech`, summary: "Turns text into natural speech with a library of ready-made voices; downloads as WAV.", limits: "One generation up to 10,000 characters on the Basic plan (unlimited generations); the free voice is one generation up to 5,000 characters." },
+      { id: "text-to-speech", url: `${BASE}/text-to-speech`, summary: "Turns text into natural speech with a library of ready-made voices; downloads as WAV.", limits: "One generation up to 10,000 characters on the Basic plan (unlimited generations); a free account gets 5,000 characters a week, in as many generations as it likes." },
       { id: "voice-cloning", url: `${BASE}/voice-cloning`, summary: "Learns a voice from a short, clear recording of 10 to 30 seconds; only for voices the user owns or has permission to use.", languages: ["English", "German", "Italian", "Portuguese", "Spanish"], plan: "Basic" },
       { id: "voice-enhancer", url: `${BASE}/voice-enhancer`, summary: "Removes noise and echo from speech recordings, evens out the volume and sets the loudness.", limits: "5 a month (up to 10 minutes each) free; 30 a month (up to 30 minutes each) on Basic." },
     ],
     voices: { count: VOICES.length, library: `${BASE}/voices`, languages: ["English (US and UK)", "French", "German", "Spanish (Spain and Mexico)", "Portuguese (Brazil)"], note: "Every voice has a sample; cloning is separate from the library." },
-    pricing: { currency: "USD", free: "One free voice: a single generation of up to 5,000 characters.", plans: [{ name: "Basic", monthly: PLANS.monthly.amountCents / 100, yearly: PLANS.yearly.amountCents / 100, renews: "automatically until cancelled; cancel any time" }] },
+    pricing: { currency: "USD", free: "5,000 free characters every week, in as many generations as you like.", plans: [{ name: "Basic", monthly: PLANS.monthly.amountCents / 100, yearly: PLANS.yearly.amountCents / 100, renews: "automatically until cancelled; cancel any time" }] },
     affiliateProgram: `${BASE}/affiliate-program`,
     pages: pages.map((x) => ({ url: `${BASE}/${x.slug}`, title: x.title.replace(/ \| ${SITE}$/, ""), description: x.description })),
     legal: { terms: `${BASE}/terms`, privacy: `${BASE}/privacy`, credits: `${BASE}/credits` },
@@ -316,7 +317,7 @@ ${urls.map((u) => `  <url>\n    <loc>${BASE}${u.p}</loc>\n    <lastmod>${u.lastm
 
 ## Facts
 - Voice library: ${VOICES.length} ready-made voices: English (US and UK), French, German, Spanish and Portuguese, plus English character voices. Every voice has a sample.
-- Price: one free voice (a single generation of up to 5,000 characters), then the Basic plan at $10 a month or $100 a year. Basic has unlimited generations of up to 10,000 characters each, voice cloning, the Voice Editor and 40 audio enhancements a month. It renews until cancelled.
+- Price: free up to 5,000 characters a week (as many generations as you like), then the Basic plan at $10 a month or $100 a year. Basic has unlimited generations of up to 10,000 characters each, voice cloning, the Voice Editor and 40 audio enhancements a month. It renews until cancelled.
 - Voice cloning supports English, German, Italian, Portuguese and Spanish, and only for voices the user owns or has permission to use.
 
 ## Pages

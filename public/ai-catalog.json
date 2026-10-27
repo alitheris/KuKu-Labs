@@ -8,7 +8,7 @@
       "id": "text-to-speech",
       "url": "https://kukulabs.online/text-to-speech",
       "summary": "Turns text into natural speech with a library of ready-made voices; downloads as WAV.",
-      "limits": "One generation up to 10,000 characters on the Basic plan (unlimited generations); the free voice is one generation up to 5,000 characters."
+      "limits": "One generation up to 10,000 characters on the Basic plan (unlimited generations); a free account gets 5,000 characters a week, in as many generations as it likes."
     },
     {
       "id": "voice-cloning",
@@ -44,7 +44,7 @@
   },
   "pricing": {
     "currency": "USD",
-    "free": "One free voice: a single generation of up to 5,000 characters.",
+    "free": "5,000 free characters every week, in as many generations as you like.",
     "plans": [
       {
         "name": "Basic",
@@ -59,7 +59,7 @@
     {
       "url": "https://kukulabs.online/text-to-speech",
       "title": "Text to Speech Online: 102 Natural AI Voices | KUKU Labs",
-      "description": "Turn text into natural speech with 102 voices in five languages. Hear a sample of every voice before you choose. Your first voice is free."
+      "description": "Turn text into natural speech with 102 voices in five languages. Hear a sample of every voice before you choose. 5,000 characters a week are free."
     },
     {
       "url": "https://kukulabs.online/voice-cloning",
@@ -94,7 +94,7 @@
     {
       "url": "https://kukulabs.online/unlimited-text-to-speech",
       "title": "Unlimited Text to Speech: No Credits, No Monthly Quota",
-      "description": "Unlimited text to speech for $10 a month: make as many voiceovers as you like, up to 10,000 characters each. No credits to buy. Your first voice is free."
+      "description": "Unlimited text to speech for $10 a month: as many voiceovers as you like, up to 10,000 characters each. No credits to buy. 5,000 characters a week free."
     },
     {
       "url": "https://kukulabs.online/how-to-clone-a-voice",
@@ -109,7 +109,7 @@
     {
       "url": "https://kukulabs.online/voices",
       "title": "AI Voice Library: 102 Natural Voices | KUKU Labs",
-      "description": "Browse 102 AI voices in five languages. Hear a sample of every voice, then use it for text to speech. Your first voice is free."
+      "description": "Browse 102 AI voices in five languages. Hear a sample of every voice, then use it for text to speech. 5,000 characters a week are free."
     },
     {
       "url": "https://kukulabs.online/english-text-to-speech",
@@ -119,27 +119,27 @@
     {
       "url": "https://kukulabs.online/french-text-to-speech",
       "title": "French Text to Speech Online: AI Voices | KUKU Labs",
-      "description": "French text to speech with 15 AI voices from France. Hear the sample of each voice first, then paste your script. Your first voice is free."
+      "description": "French text to speech with 15 AI voices from France. Hear the sample of each voice first, then paste your script. 5,000 characters a week are free."
     },
     {
       "url": "https://kukulabs.online/german-text-to-speech",
       "title": "German Text to Speech Online: AI Voices | KUKU Labs",
-      "description": "German text to speech with 13 AI voices. Hear the sample of each voice first, then paste your script. Your first voice is free."
+      "description": "German text to speech with 13 AI voices. Hear the sample of each voice first, then paste your script. 5,000 characters a week are free."
     },
     {
       "url": "https://kukulabs.online/spanish-text-to-speech",
       "title": "Spanish Text to Speech: Spain and Mexico Voices | KUKU Labs",
-      "description": "Spanish text to speech with 25 AI voices from Spain and Mexico. Hear a sample of each voice, then paste your script. Your first voice is free."
+      "description": "Spanish text to speech with 25 AI voices from Spain and Mexico. Hear a sample of each voice, then paste your script. 5,000 characters a week are free."
     },
     {
       "url": "https://kukulabs.online/portuguese-text-to-speech",
       "title": "Portuguese Text to Speech: Brazilian AI Voices | KUKU Labs",
-      "description": "Portuguese text to speech with 12 Brazilian AI voices. Hear the sample of each voice first, then paste your script. Your first voice is free."
+      "description": "Portuguese text to speech with 12 Brazilian AI voices. Hear the sample of each voice first, then paste your script. 5,000 characters a week are free."
     },
     {
       "url": "https://kukulabs.online/character-voices",
       "title": "AI Character Voices for Games and Videos | KUKU Labs",
-      "description": "12 English AI character voices for games, videos and stories. Hear each sample, then use it for text to speech. Your first voice is free."
+      "description": "12 English AI character voices for games, videos and stories. Hear each sample, then use it for text to speech. 5,000 characters a week are free."
     },
     {
       "url": "https://kukulabs.online/remove-background-noise-from-audio",

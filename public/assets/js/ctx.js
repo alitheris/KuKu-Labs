@@ -5,7 +5,7 @@ export const ctx = {
   user: null,
   plan: null,
   enhance: null, // the Voice Enhancer's monthly allowance: { tier, limit, used, remaining, maxSeconds, resetsAt }
-  trial: null, // the free voice: { state: available | started | used | unavailable | n/a, maxChars }
+  free: null, // the free weekly allowance: { weekly, used, remaining, resetsAt } (null with a plan: unlimited)
   config: {},
   loaded: false,
   pending: null, // the first sign-in check, while it is still running
@@ -22,7 +22,7 @@ export const ctx = {
       const j = await api.get("/api/me");
       ctx.user = j.user;
       ctx.plan = j.plan || null;
-      ctx.trial = j.trial || null;
+      ctx.free = j.free || null;
       ctx.enhance = j.enhance || null;
       ctx.config = j.config || {};
       ctx.setHint(!!j.user);

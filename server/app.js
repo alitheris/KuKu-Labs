@@ -24,7 +24,6 @@ const affiliateAdmin = require("./routes/affiliate-admin");
 const couponsAdmin = require("./routes/coupons-admin");
 const unsubscribe = require("./routes/unsubscribe");
 const account = require("./routes/account");
-const trial = require("./routes/trial");
 const enhance = require("./routes/enhance");
 const usage = require("./routes/usage");
 const stripeRoutes = require("./routes/stripe");
@@ -120,7 +119,6 @@ app.use(legal); // /privacy and /terms (real pages, readable without JavaScript)
 app.use(unsubscribe); // the link at the bottom of every update email
 app.get("/api/me", auth.me);
 app.use("/api/account", account);
-app.use("/api/trial", trial);
 app.use("/api/enhance", enhance);
 app.use("/api/usage", usage);
 app.use("/api/stripe", limiter(40, 60 * 60 * 1000), stripeRoutes.router);

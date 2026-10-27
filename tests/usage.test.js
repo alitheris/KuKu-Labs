@@ -58,7 +58,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
     }
     assert.strictEqual((await (await get("/api/usage", paid)).json()).device.total.generations, 2);
   });
-  await test("without access to the engine (no plan, no free voice started) nothing is recorded", async () => {
+  await test("a free account can't record usage it didn't reserve from its weekly allowance", async () => {
     const r = await post("/api/usage/device", free, { id: "free-gen-0001", chars: 100, seconds: 5 });
     assert.strictEqual(r.status, 403);
     assert.strictEqual((await db.get("SELECT COUNT(*) AS n FROM tts_usage WHERE user_id = ?", [await idOf("u-free@example.com")])).n, 0);
@@ -86,7 +86,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
   });
   await test("what is stored is only a count: no text, no audio, no voice", async () => {
     const cols = (await db.all("PRAGMA table_info(tts_usage)")).map((c) => c.name).sort();
-    assert.deepStrictEqual(cols, ["chars", "created_at", "id", "seconds", "user_id"]);
+    assert.deepStrictEqual(cols, ["chars", "created_at", "free", "id", "seconds", "user_id"]); // (free: counted against the free weekly allowance)
   });
   await test("deleting the account removes its usage records", async () => {
     const who = await signIn("u-gone@example.com"); await paidUntil("u-gone@example.com"); const id = await idOf("u-gone@example.com");

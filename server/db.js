@@ -226,6 +226,8 @@ function ensureSchema() {
       for (const [col, type] of [["trial_claimed_at", "INTEGER"], ["trial_used_at", "INTEGER"], ["email_opt_out", "INTEGER DEFAULT 0"], ["unsub_token", "TEXT"], ["stripe_customer_id", "TEXT"], ["stripe_subscription_id", "TEXT"], ["sub_status", "TEXT"], ["sub_plan", "TEXT"], ["sub_cancel_at_period_end", "INTEGER DEFAULT 0"], ["sub_renews_at", "INTEGER"], ["referred_by", "TEXT"], ["referred_via", "TEXT"], ["referred_at", "INTEGER"], ["banned_at", "INTEGER"]]) {
         if (!have.includes(col)) await client.execute(`ALTER TABLE users ADD COLUMN ${col} ${type}`);
       }
+      const tts = (await client.execute(`SELECT name FROM pragma_table_info('tts_usage')`)).rows.map((r) => r.name);
+      if (!tts.includes("free")) await client.execute(`ALTER TABLE tts_usage ADD COLUMN free INTEGER NOT NULL DEFAULT 0`); // 1 = counted against the free weekly allowance
       const enh = (await client.execute(`SELECT name FROM pragma_table_info('enhance_usage')`)).rows.map((r) => r.name);
       if (!enh.includes("source")) await client.execute(`ALTER TABLE enhance_usage ADD COLUMN source TEXT NOT NULL DEFAULT 'enhancer'`); // 'enhancer' or 'editor'
       await client.execute(`CREATE INDEX IF NOT EXISTS idx_users_sub ON users(stripe_subscription_id)`);

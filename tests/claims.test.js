@@ -25,7 +25,7 @@ const usd = (c) => (c % 100 === 0 ? `${c / 100}` : (c / 100).toFixed(2));
 
 console.log("\nClaims audit\n");
 test("the Terms state the real plan prices, the free-voice size, the per-generation limit and the Voice Enhancer allowances", () => {
-  const { PLANS, TRIAL_CHARS } = cfgmod;
+  const { PLANS, FREE_WEEKLY_CHARS: TRIAL_CHARS } = cfgmod;
   assert.ok(TERMS.includes(`US$${usd(PLANS.monthly.amountCents)} a month`), "monthly price");
   assert.ok(TERMS.includes(`US$${usd(PLANS.yearly.amountCents)} a year`), "yearly price");
   assert.ok(TERMS.includes(`${TRIAL_CHARS.toLocaleString("en-US")} characters`), "free voice length");

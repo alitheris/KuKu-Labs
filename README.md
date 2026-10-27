@@ -292,6 +292,19 @@ The security policy and Netlify headers needed **no change** (WebAssembly, same-
 
 A generation can be up to **10,000 characters** with a plan (`MAX_CHARS` in `public/assets/js/state.js`, `DEVICE_MAX_CHARS` in `server/utils/config.js`) and **5,000** for the free voice (`TRIAL_CHARS`). Generations are unlimited. The browser reports each finished generation to `/api/usage/device` (a count and a length, never the text) so the Account page can show usage. The Account page's **Usage** card shows Text to Speech (today, this month, all time) and the Voice Enhancer. There is no Cloud generation: it was removed from the whole site.
 
+## Free accounts: 5,000 characters a week
+
+Without a plan, an account can generate Text to Speech as often as it likes, up to **5,000 characters a week** in all (Monday 00:00 UTC to the next Monday).
+Before each free generation the browser reserves its characters at `POST /api/usage/free/reserve` (one atomic step, so several tabs can't go over);
+a generation that fails or is cancelled gives them back (`/free/release`). The Studio shows free accounts a bar with what is left; paid accounts see no bar.
+Change the amount with `FREE_WEEKLY_CHARS` in `server/utils/config.js`. Voice cloning still needs a plan.
+
+## Google Analytics
+
+The Google tag (`G-EE4X9K6FWG`) is in `public/assets/js/gtag.js`, loaded on every page except the legal and unsubscribe pages (kept script-free).
+It is Google's own snippet in a file, because the security policy runs no inline scripts; the policy allows Google's analytics hosts
+(`server/utils/csp.js`, and the same in `netlify.toml`). The Privacy Policy lists Google Analytics and its `_ga` cookies.
+
 ## The Voice Editor (/editor)
 
 A multitrack audio editor that opens in its own tab (Studio → Voice Editor → **Launch my studio**). Desktop only: on a phone it shows a message.

@@ -107,9 +107,9 @@ async function test(name, fn) {
     assert.strictEqual(JSON.parse(act.body).user.active, true);
   });
 
-  await test("the engine is refused before activation and delivered after, with its own policy", async () => {
+  await test("the engine is delivered to signed-in accounts, with its own policy", async () => {
     const stranger = await signIn({ sub: "g-new", email: "newcomer@example.com", name: "New" });
-    assert.strictEqual((await call("GET", "/api/engine/worker.js", { cookie: stranger.session })).status, 403);
+    assert.strictEqual((await call("GET", "/api/engine/worker.js", { cookie: stranger.session })).status, 200); // a signed-in free account gets the engine (its weekly allowance is kept by the server)
     const eng = await call("GET", "/api/engine/worker.js", { cookie: user.session });
     assert.strictEqual(eng.status, 200);
     assert.ok(eng.header("content-security-policy").includes("'unsafe-eval'"), "worker policy allows the tokenizer");

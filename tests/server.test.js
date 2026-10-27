@@ -162,9 +162,9 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     assert.ok(rows.every((r) => r.token_hash !== token && r.token_hash.length === 64));
   });
 
-  await test("the voice engine is not served to anonymous or inactive accounts", async () => {
+  await test("the voice engine is not served to anonymous visitors (signed-in free accounts get it)", async () => {
     assert.strictEqual((await req("/api/engine/worker.js")).status, 401);
-    assert.strictEqual((await req("/api/engine/worker.js", { cookie: userCookie })).status, 403);
+    assert.strictEqual((await req("/api/engine/worker.js", { cookie: userCookie })).status, 200); // (a free account can use the engine: its weekly allowance is kept by the server)
   });
 
   await test("non-admins cannot use the admin API", async () => {
@@ -219,7 +219,7 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     const mine = await me(userCookie);
     assert.strictEqual(mine.plan.active, false);
     assert.strictEqual(mine.plan.everActive, true);
-    assert.strictEqual((await req("/api/engine/worker.js", { cookie: userCookie })).status, 403);
+    assert.strictEqual((await req("/api/engine/worker.js", { cookie: userCookie })).status, 200); // (a free account can use the engine: its weekly allowance is kept by the server)
   });
 
   await test("after expiry, 'continue' restarts from today, not from the old date", async () => {
@@ -234,7 +234,7 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     const m = await me(userCookie);
     assert.strictEqual(m.plan.active, false);
     assert.strictEqual(m.plan.everActive, true, "shows as ended, not as never-activated");
-    assert.strictEqual((await req("/api/engine/worker.js", { cookie: userCookie })).status, 403);
+    assert.strictEqual((await req("/api/engine/worker.js", { cookie: userCookie })).status, 200); // (a free account can use the engine: its weekly allowance is kept by the server)
   });
 
   await test("an admin can activate by email before the person has ever signed in", async () => {
@@ -353,7 +353,7 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     // the policy lists exactly what the users table keeps (no picture, no password, nothing hidden)
     const cols = (await db.all(`PRAGMA table_info(users)`)).map((r) => r.name).sort();
     assert.deepStrictEqual(cols, ["banned_at", "created_at", "email", "email_opt_out", "google_id", "id", "last_login", "name", "plan_expires_at", "referred_at", "referred_by", "referred_via", "stripe_customer_id", "stripe_subscription_id", "sub_cancel_at_period_end", "sub_plan", "sub_renews_at", "sub_status", "trial_claimed_at", "trial_used_at", "unsub_token"], "users columns changed — update the Privacy Policy");
-    assert.ok(priv.includes("free voice"), "the policy says we record free-voice use");
+    assert.ok(priv.includes("free text-to-speech characters"), "the policy says we count free characters");
     assert.ok(priv.includes("subscription references") && priv.includes("next renews"), "the policy discloses the subscription details we keep");
     const usageCols = (await db.all(`PRAGMA table_info(enhance_usage)`)).map((r) => r.name).sort();
     assert.deepStrictEqual(usageCols, ["created_at", "id", "seconds", "source", "user_id"], "enhance_usage columns changed — update the Privacy Policy");
@@ -399,94 +399,62 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
     adminCookie = await signIn({ sub: "g-admin3", email: "admin@example.com", name: "Owner" }); // later tests still need an admin
   });
 
-  // -------------------------------------------------------------- the free voice
-  const trialOf = async (c) => (await me(c)).trial;
+  // -------------------------------------------------------------- the free weekly allowance (5,000 characters, Monday to Monday)
+  const freeOf = async (c) => (await me(c)).free;
   const post = (p, cookie, body) => req(p, { cookie, method: "POST", body: body || {} });
 
-  await test("a brand-new account is offered one free voice of 5,000 characters, but gets no engine yet", async () => {
+  await test("a free account has 5,000 characters a week and the engine straight away; a plan has no weekly limit", async () => {
     const c = await signIn({ sub: "g-free1", email: "free1@example.com", name: "Free One" });
-    const t = await trialOf(c);
-    assert.strictEqual(t.state, "available");
-    assert.strictEqual(t.maxChars, 5000);
-    assert.strictEqual((await req("/api/engine/worker.js", { cookie: c })).status, 403, "no engine until the voice is claimed");
-    assert.strictEqual((await post("/api/trial/claim")).status, 401, "claiming needs a signed-in account");
-  });
-
-  await test("claiming opens a one-hour window with the engine; claiming again grants nothing more", async () => {
-    const c = await signIn({ sub: "g-free2", email: "free2@example.com", name: "Free Two" });
-    const claim = await post("/api/trial/claim", c);
-    assert.strictEqual(claim.status, 200);
-    const t = (await claim.json()).trial;
-    assert.strictEqual(t.state, "started");
-    const mins = (t.expiresAt - Date.now()) / 60000;
-    assert.ok(mins > 58 && mins <= 60, `about an hour, got ${mins.toFixed(1)} min`);
-    const eng = await req("/api/engine/worker.js", { cookie: c });
-    assert.strictEqual(eng.status, 200);
+    const f = await freeOf(c);
+    assert.deepStrictEqual([f.weekly, f.used, f.remaining], [5000, 0, 5000]);
+    const reset = new Date(f.resetsAt); assert.deepStrictEqual([reset.getUTCDay(), reset.getUTCHours(), reset.getUTCMinutes()], [1, 0, 0], "resets on Monday 00:00 UTC");
+    assert.ok(f.resetsAt > Date.now() && f.resetsAt <= Date.now() + 7 * 864e5);
+    const eng = await req("/api/engine/worker.js", { cookie: c }); assert.strictEqual(eng.status, 200, "signed in = the engine");
     assert.ok((await eng.text()).includes("KUKU Labs build of the VoiceForge inference worker"));
-    const before = (await db.get(`SELECT trial_claimed_at AS t FROM users WHERE email = 'free2@example.com'`)).t;
-    assert.strictEqual((await post("/api/trial/claim", c)).status, 200, "resuming is fine");
-    assert.strictEqual((await db.get(`SELECT trial_claimed_at AS t FROM users WHERE email = 'free2@example.com'`)).t, before, "…but the clock never restarts");
-  });
-
-  await test("two simultaneous claims can never grant two free voices", async () => {
-    const c = await signIn({ sub: "g-free3", email: "free3@example.com", name: "Free Three" });
-    const rs = await Promise.all([post("/api/trial/claim", c), post("/api/trial/claim", c), post("/api/trial/claim", c)]);
-    assert.ok(rs.every((r) => [200, 409].includes(r.status)), rs.map((r) => r.status).join());
-    assert.ok(rs.some((r) => r.status === 200));
-    const rows = await db.all(`SELECT trial_claimed_at AS t FROM users WHERE email = 'free3@example.com'`);
-    assert.strictEqual(rows.length, 1);
-    assert.ok(rows[0].t > 0);
-  });
-
-  await test("finishing closes the free voice for good: no engine, no second claim", async () => {
-    const c = await signIn({ sub: "g-free4", email: "free4@example.com", name: "Free Four" });
-    await post("/api/trial/claim", c);
-    assert.strictEqual((await post("/api/trial/finish", c)).status, 200);
-    assert.strictEqual((await trialOf(c)).state, "used");
-    assert.strictEqual((await req("/api/engine/worker.js", { cookie: c })).status, 403);
-    assert.strictEqual((await post("/api/trial/claim", c)).status, 403, "can't claim again");
-    assert.strictEqual((await post("/api/trial/finish", c)).status, 200, "finishing twice is harmless");
-    assert.strictEqual((await trialOf(c)).state, "used");
-  });
-
-  await test("a free voice that is never finished still ends when its hour runs out", async () => {
-    const c = await signIn({ sub: "g-free5", email: "free5@example.com", name: "Free Five" });
-    await post("/api/trial/claim", c);
-    await db.run(`UPDATE users SET trial_claimed_at = ? WHERE email = 'free5@example.com'`, [Date.now() - 2 * 60 * 60 * 1000]);
-    assert.strictEqual((await trialOf(c)).state, "used");
-    assert.strictEqual((await req("/api/engine/worker.js", { cookie: c })).status, 403);
-    assert.strictEqual((await post("/api/trial/claim", c)).status, 403, "can't restart it by waiting");
-  });
-
-  await test("finishing with nothing in progress is refused", async () => {
-    const c = await signIn({ sub: "g-free6", email: "free6@example.com", name: "Free Six" });
-    assert.strictEqual((await post("/api/trial/finish", c)).status, 400);
-  });
-
-  await test("accounts that have already had a plan don't get a free voice; paying accounts don't need one", async () => {
-    const c = await signIn({ sub: "g-free7", email: "free7@example.com", name: "Free Seven" });
-    const id = (await me(c)).user.id;
-    await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { userId: id } });
-    assert.strictEqual((await trialOf(c)).state, "n/a", "an active plan makes it irrelevant");
-    assert.strictEqual((await post("/api/trial/claim", c)).status, 400);
-    await req("/api/admin/users/revoke", { cookie: adminCookie, method: "POST", body: { userId: id } });
-    assert.strictEqual((await trialOf(c)).state, "unavailable", "ended customers are not 'new accounts'");
-    assert.strictEqual((await post("/api/trial/claim", c)).status, 403);
-    assert.strictEqual((await req("/api/engine/worker.js", { cookie: c })).status, 403);
-  });
-
-  await test("an admin activating someone mid-way keeps their engine working (plan takes over)", async () => {
-    const c = await signIn({ sub: "g-free8", email: "free8@example.com", name: "Free Eight" });
-    await post("/api/trial/claim", c);
+    assert.strictEqual((await req("/api/engine/worker.js")).status, 401, "…but not signed out");
+    assert.strictEqual((await post("/api/usage/free/reserve", null, { chars: 10 })).status, 401);
     await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { userId: (await me(c)).user.id } });
-    assert.strictEqual((await req("/api/engine/worker.js", { cookie: c })).status, 200);
+    assert.strictEqual(await freeOf(c), null, "a plan: no weekly limit");
+    assert.deepStrictEqual(await (await post("/api/usage/free/reserve", c, { chars: 9000 })).json(), { ok: true, unlimited: true, free: null });
   });
 
-  await test("cross-site requests can't claim or finish a free voice", async () => {
+  await test("free generations: as many as you like, until the week's 5,000 characters are used; a failed one gives them back", async () => {
+    const c = await signIn({ sub: "g-free2", email: "free2@example.com", name: "Free Two" });
+    const a = await (await post("/api/usage/free/reserve", c, { chars: 1200 })).json(); assert.ok(a.ok && /^fr[a-f0-9]{24}$/.test(a.id)); assert.strictEqual(a.free.remaining, 3800);
+    const b = await (await post("/api/usage/free/reserve", c, { chars: 2000 })).json(); assert.strictEqual(b.free.remaining, 1800);
+    const tooMuch = await post("/api/usage/free/reserve", c, { chars: 1801 }); assert.strictEqual(tooMuch.status, 429);
+    const tj = await tooMuch.json(); assert.ok(/1,800 left this week/.test(tj.error), tj.error); assert.strictEqual(tj.free.remaining, 1800);
+    assert.strictEqual((await post("/api/usage/free/release", c, { id: b.id })).status, 200); assert.strictEqual((await freeOf(c)).remaining, 3800, "a failed generation gives its characters back");
+    const other = await signIn({ sub: "g-free3", email: "free3@example.com", name: "Free Three" });
+    await post("/api/usage/free/release", other, { id: a.id }); assert.strictEqual((await freeOf(c)).remaining, 3800, "nobody can give back someone else's");
+    await post("/api/usage/device", c, { id: a.id, chars: 1200, seconds: 70 });
+    await post("/api/usage/free/release", c, { id: a.id }); assert.strictEqual((await freeOf(c)).remaining, 3800, "a finished generation stays counted");
+    assert.strictEqual(Number((await db.get("SELECT seconds FROM tts_usage WHERE id = ?", [a.id])).seconds), 70, "and its length is recorded");
+    for (const bad of [0, -5, 5001, "lots"]) assert.strictEqual((await post("/api/usage/free/reserve", c, { chars: bad })).status, 400, String(bad));
+    assert.strictEqual((await post("/api/usage/free/reserve", c, { chars: 3800 })).status, 200);
+    const done = await (await post("/api/usage/free/reserve", c, { chars: 1 })).json(); assert.ok(/used this week’s 5,000 free characters/.test(done.error), done.error);
+  });
+
+  await test("ten simultaneous reservations can never go over the week's allowance", async () => {
+    const c = await signIn({ sub: "g-free4", email: "free4@example.com", name: "Free Four" });
+    const rs = await Promise.all(Array.from({ length: 10 }, () => post("/api/usage/free/reserve", c, { chars: 1000 })));
+    assert.strictEqual(rs.filter((r) => r.status === 200).length, 5, rs.map((r) => r.status).join());
+    assert.strictEqual((await freeOf(c)).remaining, 0);
+  });
+
+  await test("last week's characters don't count; a paid generation never touches the free allowance", async () => {
+    const c = await signIn({ sub: "g-free5", email: "free5@example.com", name: "Free Five" });
+    const id = (await me(c)).user.id, lastWeek = (await freeOf(c)).resetsAt - 8 * 864e5;
+    await db.run(`INSERT INTO tts_usage (id, user_id, created_at, chars, seconds, free) VALUES (?, ?, ?, 5000, 60, 1)`, ["old" + id, id, lastWeek]);
+    await db.run(`INSERT INTO tts_usage (id, user_id, created_at, chars, seconds, free) VALUES (?, ?, ?, 9000, 60, 0)`, ["paid" + id, id, Date.now()]);
+    assert.strictEqual((await freeOf(c)).remaining, 5000);
+  });
+
+  await test("cross-site requests can't spend or give back free characters", async () => {
     const c = await signIn({ sub: "g-free9", email: "free9@example.com", name: "Free Nine" });
-    const evil = await req("/api/trial/claim", { cookie: c, method: "POST", body: {}, headers: { origin: "https://evil.example" } });
+    const evil = await req("/api/usage/free/reserve", { cookie: c, method: "POST", body: { chars: 100 }, headers: { origin: "https://evil.example" } });
     assert.strictEqual(evil.status, 403);
-    assert.strictEqual((await trialOf(c)).state, "available");
+    assert.strictEqual((await freeOf(c)).remaining, 5000);
   });
 
   await test("/api/setup-check tells the owner what to register with Google, and leaks no secrets", async () => {

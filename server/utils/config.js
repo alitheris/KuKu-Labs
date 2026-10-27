@@ -97,30 +97,26 @@ function planInfo(user) {
   };
 }
 
-// ---- The free voice -------------------------------------------------------------------
-// An account that has never had a plan can claim ONE free voice: a single Text to Speech
-// generation of up to TRIAL_CHARS characters. Claiming opens a TRIAL_WINDOW_MS window in which
-// the voice engine is delivered; finishing (or the window running out) closes it for good.
-const TRIAL_CHARS = 5000;
-const TRIAL_WINDOW_MS = 60 * 60 * 1000;
+/** May this account be handed the voice engine right now? (see below) */
+// Every signed-in account may load the voice engines (they run on the person's own device). What a FREE account may generate is limited by its
+// weekly allowance, which the server keeps: each generation reserves its characters first (see /api/usage/free/reserve).
+const hasEngineAccess = (user) => !!user;
 
-function trialInfo(user) {
-  const claimed = Number(user?.trial_claimed_at) || 0;
-  const used = Number(user?.trial_used_at) || 0;
-  const plan = planInfo(user);
-  const base = { maxChars: TRIAL_CHARS };
-  if (plan.active) return { ...base, state: "n/a" }; // paying customers don't need it
-  if (used) return { ...base, state: "used" };
-  if (claimed) {
-    const expiresAt = claimed + TRIAL_WINDOW_MS;
-    return Date.now() < expiresAt ? { ...base, state: "started", expiresAt } : { ...base, state: "used" };
-  }
-  if (plan.everActive) return { ...base, state: "unavailable" }; // had a plan before: not a new account
-  return { ...base, state: "available" };
+// ---- The free weekly allowance -------------------------------------------------------------
+// Without a plan, an account can generate as many voices as it likes, up to FREE_WEEKLY_CHARS characters a week in all.
+// The week runs from Monday 00:00 UTC to the next Monday, then it starts again.
+const FREE_WEEKLY_CHARS = 5000;
+function weekBounds(now = Date.now()) {
+  const d = new Date(now), day = (d.getUTCDay() + 6) % 7; // Monday = 0
+  const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day);
+  return { start, end: start + 7 * 86400000 };
 }
-
-/** May this account be handed the voice engine right now? A plan, or a free voice in progress. */
-const hasEngineAccess = (user) => planInfo(user).active || trialInfo(user).state === "started";
+/** The free allowance for an account, given the characters it has used this week. null for an active plan (no limit). */
+function freeInfo(user, used, now = Date.now()) {
+  if (planInfo(user).active) return null;
+  const u = Math.max(0, Number(used) || 0);
+  return { weekly: FREE_WEEKLY_CHARS, used: Math.min(u, FREE_WEEKLY_CHARS), remaining: Math.max(0, FREE_WEEKLY_CHARS - u), resetsAt: weekBounds(now).end };
+}
 
 // ---- The Voice Enhancer's monthly allowance ----------------------------------------------
 // Everyone who is signed in gets a free allowance; an active plan gets a bigger one. It is counted per
@@ -149,7 +145,7 @@ function enhanceInfo(user, used, now = Date.now()) {
 }
 
 // ---------------------------------------------------------------------------------------------
-const DEVICE_MAX_CHARS = 10000; // per generation with a plan (the free voice is limited to TRIAL_CHARS)
+const DEVICE_MAX_CHARS = 10000; // per generation with a plan (a free account: FREE_WEEKLY_CHARS a week in all)
 
 function dayBounds(now = Date.now()) {
   const d = new Date(now);
@@ -223,4 +219,4 @@ function nodePatched(version = process.versions.node) {
 }
 
 module.exports = {
-  nodePatched, PLAN, PLANS, SUB_GRACE_MS, subscriptionInfo, stripeSettings, TRIAL_CHARS, emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, trialInfo, hasEngineAccess, ENHANCE_LIMITS, monthBounds, enhanceInfo, DEVICE_MAX_CHARS, dayBounds, TRIAL_CHARS, TRIAL_WINDOW_MS, addMonths, publicConfig, DAY };
+  nodePatched, PLAN, PLANS, SUB_GRACE_MS, subscriptionInfo, stripeSettings, emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, hasEngineAccess, FREE_WEEKLY_CHARS, weekBounds, freeInfo, ENHANCE_LIMITS, monthBounds, enhanceInfo, DEVICE_MAX_CHARS, dayBounds, addMonths, publicConfig, DAY };

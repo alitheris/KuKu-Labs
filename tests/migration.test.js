@@ -21,7 +21,7 @@ delete process.env.TURSO_DATABASE_URL;
   old.close();
 
   const db = require("../server/db");
-  const { trialInfo } = require("../server/utils/config");
+  const { freeInfo } = require("../server/utils/config");
   let passed = 0;
   const test = async (name, fn) => { try { await fn(); passed++; console.log(`  ✓ ${name}`); } catch (e) { console.error(`  ✗ ${name}\n    ${e.message}`); process.exitCode = 1; } };
 
@@ -34,10 +34,10 @@ delete process.env.TURSO_DATABASE_URL;
     const u = await db.get(`SELECT * FROM users WHERE id = 'u-paying'`);
     assert.strictEqual(u.email, "paying@example.com");
     assert.strictEqual(Number(u.plan_expires_at) > Date.now(), true);
-    assert.strictEqual(trialInfo(u).state, "n/a");
+    assert.strictEqual(freeInfo(u, 0), null, "a plan: no weekly limit");
   });
-  await test("an existing account with no plan is offered the free voice", async () => {
-    assert.strictEqual(trialInfo(await db.get(`SELECT * FROM users WHERE id = 'u-new'`)).state, "available");
+  await test("an existing account with no plan gets the free weekly allowance", async () => {
+    assert.strictEqual(freeInfo(await db.get(`SELECT * FROM users WHERE id = 'u-new'`), 0).remaining, 5000);
   });
   await test("upgrading is repeatable (a second start-up changes nothing and doesn't fail)", async () => {
     const before = (await db.all(`SELECT name FROM pragma_table_info('users')`)).length;

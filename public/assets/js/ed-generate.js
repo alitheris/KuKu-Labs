@@ -1,6 +1,6 @@
 // ed-generate.js — speech made inside the Voice Editor, with the same engines as Text to Speech, on this device:
 // the library voices with Phonon (fast), and cloned voices with the classic engine (Pocket TTS; it needs an active plan).
-// Free accounts use their one free voice here (the same one as in Text to Speech: claimed, used once, then gone).
+// Free accounts use their weekly allowance here (the same 5,000 characters a week as in Text to Speech, kept by the server).
 import { api } from "./api.js";
 import { ctx } from "./ctx.js";
 import { phonon, friendlyError } from "./phonon.js";
@@ -13,12 +13,12 @@ import { toProjectRate } from "./ed-audio.js";
 export const MAX_CHARS = 10000;
 const planActive = () => !!(ctx.plan && ctx.plan.active);
 
-/** What this account can generate here right now: { ok, max, note } (note explains a "no", or what a free voice means). */
+/** What this account can generate here right now: { ok, max, note } (note explains a "no", or the free allowance). */
 export function allowance() {
   if (planActive()) return { ok: true, max: MAX_CHARS, unlimited: true, note: "Unlimited with your plan · up to 10,000 characters each" };
-  const t = ctx.trial || {};
-  if (t.state === "available" || t.state === "started") return { ok: true, max: t.maxChars || 5000, free: true, note: `Your one free voice · up to ${(t.maxChars || 5000).toLocaleString()} characters` };
-  return { ok: false, max: 0, note: "You’ve used your free voice. Basic makes generation unlimited, here and in Text to Speech." };
+  const f = ctx.free || { remaining: 5000, weekly: 5000 };
+  if (f.remaining > 0) return { ok: true, max: f.remaining, free: true, note: `Free: ${f.remaining.toLocaleString()} of ${f.weekly.toLocaleString()} characters left this week` };
+  return { ok: false, max: 0, note: "You’ve used this week’s free characters. They come back on Monday, or Basic makes generation unlimited." };
 }
 
 let running = null; // { cancel }
@@ -33,11 +33,12 @@ export async function generate({ text, voice, speed = 1, calm = 40, onStatus = (
   if (!a.ok) throw new Error(a.note);
   text = String(text || "").trim();
   if (!text) throw new Error("Write something to generate first.");
-  if (text.length > a.max) throw new Error(`That is ${text.length.toLocaleString()} characters. ${a.free ? "Your free voice" : "One generation"} can be up to ${a.max.toLocaleString()}.`);
+  if (text.length > a.max) throw new Error(a.free ? `That is ${text.length.toLocaleString()} characters; you have ${a.max.toLocaleString()} free characters left this week.` : `That is ${text.length.toLocaleString()} characters. One generation can be up to ${a.max.toLocaleString()}.`);
   if (voice.kind === "cloned" && !planActive()) throw new Error("Cloned voices need an active plan.");
-  if (a.free && ctx.trial.state === "available") { // the free voice starts now (the server decides, once)
-    const r = await api.post("/api/trial/claim", {});
-    ctx.trial = r.trial;
+  let reservation = null; // a free account takes the characters from this week's allowance first (the server decides)
+  if (a.free) {
+    try { const r = await api.post("/api/usage/free/reserve", { chars: text.length }); ctx.free = r.free; reservation = r.id; }
+    catch (e) { if (e.data && e.data.free) ctx.free = e.data.free; throw e; }
   }
 
   let cancelled = false;
@@ -79,10 +80,13 @@ export async function generate({ text, voice, speed = 1, calm = 40, onStatus = (
     let o = 0; for (const p of parts) { pcm.set(p, o); o += p.length; }
     const channels = await toProjectRate([pcm], SR);
     const seconds = n / SR;
-    api.post("/api/usage/device", { id: `ed${Date.now()}${Math.random().toString(36).slice(2, 6)}`, chars: text.length, seconds: Math.round(seconds) }).catch(() => {}); // a count, never the text
-    if (a.free) { try { const r = await api.post("/api/trial/finish", {}); ctx.trial = r.trial; } catch (e) { /* the window closes by itself */ } }
+    api.post("/api/usage/device", { id: reservation || `ed${Date.now()}${Math.random().toString(36).slice(2, 6)}`, chars: text.length, seconds: Math.round(seconds) }).catch(() => {}); // a count, never the text
+    reservation = null;
     onStatus("Done", 1);
     return { channels, seconds };
+  } catch (e) {
+    if (reservation) api.post("/api/usage/free/release", { id: reservation }).then((r) => { ctx.free = r.free; }).catch(() => {}); // nothing was made: the characters come back
+    throw e;
   } finally {
     running = null;
   }

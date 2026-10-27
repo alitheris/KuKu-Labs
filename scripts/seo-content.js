@@ -12,14 +12,14 @@ module.exports = [
   {
     slug: "text-to-speech",
     title: "Text to Speech Online: {{VOICES}} Natural AI Voices | KUKU Labs",
-    description: "Turn text into natural speech with {{VOICES}} voices in five languages. Hear a sample of every voice before you choose. Your first voice is free.",
+    description: "Turn text into natural speech with {{VOICES}} voices in five languages. Hear a sample of every voice before you choose. 5,000 characters a week are free.",
     kicker: "Text to Speech",
     h1: "Text to speech that sounds human.",
-    lead: "Paste your script, pick a voice and get natural speech. Browse {{VOICES}} voices, hear a sample of each and add your favourites to your studio. Your last five generations are kept in your browser. Your first voice is free.",
-    answer: "KUKU Labs is an online text to speech studio. Paste your text, choose one of {{VOICES}} voices and download natural-sounding audio as a WAV file. It runs in your browser, so your text is not uploaded. Your first voice is free; Basic is $10 a month.",
-    cta: { label: "Make your free voice", href: "/#/login" },
+    lead: "Paste your script, pick a voice and get natural speech. Browse {{VOICES}} voices, hear a sample of each and add your favourites to your studio. Your last five generations are kept in your browser. 5,000 characters a week are free.",
+    answer: "KUKU Labs is an online text to speech studio. Paste your text, choose one of {{VOICES}} voices and download natural-sounding audio as a WAV file. It runs in your browser, so your text is not uploaded. 5,000 characters a week are free; Basic is $10 a month.",
+    cta: { label: "Start free", href: "/#/login" },
     steps: [
-      { t: "Write or paste your text", d: "Up to 10,000 characters per generation with the Basic plan (about ten minutes of speech). Your first free voice is up to 5,000 characters." },
+      { t: "Write or paste your text", d: "Up to 10,000 characters per generation with the Basic plan (about ten minutes of speech). Without a plan you get 5,000 free characters every week." },
       { t: "Choose a voice", d: "Browse {{VOICES}} voices in five languages, hear a short sample of each, and add your favourites to your studio. Or clone your own voice." },
       { t: "Generate, download, come back", d: "Watch the audio build up, play it back and download a WAV file. Your last five generations stay in your browser, so a reload won’t lose them." },
     ],
@@ -32,11 +32,11 @@ module.exports = [
     ],
     note: { t: "Your text stays with you.", d: "What you type is processed in your browser and isn’t uploaded to our servers. See our Privacy Policy for the details." },
     faq: [
-      { q: "Is text to speech on KUKU Labs free?", a: "Every account can make one free voice: a single generation of up to 5,000 characters. The Basic plan ($10 a month, or $100 a year, renewing until you cancel) adds unlimited generations of up to 10,000 characters each." },
+      { q: "Is text to speech on KUKU Labs free?", a: "Yes, up to a point: every account gets 5,000 free characters every week, to use in as many generations as you like. The Basic plan ($10 a month, or $100 a year, renewing until you cancel) adds unlimited generations of up to 10,000 characters each." },
       { q: "Which languages and voices are available?", a: "The Voice Library has {{VOICES}} voices: English (US and UK), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus 12 English character voices, each with a sample you can hear first. Italian is available through the classic voices. You can also clone your own voice." },
       { q: "Is my text uploaded anywhere?", a: "No. What you type is processed in your browser and isn’t sent to our servers." },
-      { q: "How long can the text be?", a: "Up to 10,000 characters per generation with the Basic plan (about ten minutes of speech), and up to 5,000 for the free voice." },
-      { q: "Are my generations saved?", a: "Your last five generations are kept in your own browser, so a reload won’t lose them. They’re never uploaded. Making a sixth removes the oldest, you can delete any of them, and signing out clears them. The free voice is not saved." },
+      { q: "How long can the text be?", a: "Up to 10,000 characters per generation with the Basic plan (about ten minutes of speech), and up to 5,000 characters a week in all on the free account." },
+      { q: "Are my generations saved?", a: "Your last five generations are kept in your own browser, so a reload won’t lose them. They’re never uploaded. Making a sixth removes the oldest, you can delete any of them, and signing out clears them." },
       { q: "Can I use the audio in my videos or podcasts?", a: "You own what you create, as far as the law allows, and you are responsible for how you use it. The voices are provided by third parties under their own licences, so check that your use fits them. See our Terms for details." },
     ],
     sections: [
@@ -52,7 +52,7 @@ module.exports = [
         "Reading text aloud when you would rather listen than read",
       ] },
       { h: "How much text can you generate?", p: [
-        "With a plan, one generation can be up to 10,000 characters, which is about ten minutes of speech, and you can make as many as you like. Longer scripts are easy to do in parts. The free voice is one generation of up to 5,000 characters. Read more about [unlimited text to speech](/unlimited-text-to-speech).",
+        "With a plan, one generation can be up to 10,000 characters, which is about ten minutes of speech, and you can make as many as you like. Longer scripts are easy to do in parts. Without a plan you get 5,000 free characters a week, in as many generations as you like. Read more about [unlimited text to speech](/unlimited-text-to-speech).",
       ] },
       { h: "Voices and languages", p: [
         "The library has {{VOICES}} ready-made voices: English (American and British), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus a set of English character voices. Browse them all in the [voice library](/voices), or start from a language: [English](/english-text-to-speech), [French](/french-text-to-speech), [German](/german-text-to-speech), [Spanish](/spanish-text-to-speech) or [Portuguese](/portuguese-text-to-speech).",
@@ -89,7 +89,7 @@ module.exports = [
       { q: "How long should the sample be?", a: "A clear recording of a single speaker, ideally 10–30 seconds. KUKU Labs automatically selects the clearest stretch, so a longer clean recording is fine." },
       { q: "Can I clone someone else’s voice?", a: "Only with their clear permission. You must confirm that you have it before cloning, and you must not use a cloned voice to mislead people or to commit fraud. Our Terms explain the rules." },
       { q: "Is my recording stored?", a: "No. It is processed in your browser, and only the saved voice (a set of numbers, not audio) stays in your browser." },
-      { q: "Do I need a plan?", a: "Voice cloning is part of the Basic plan ($10 a month, or $100 a year, renewing until you cancel). The free account includes one free text-to-speech voice and the free Voice Enhancer." },
+      { q: "Do I need a plan?", a: "Voice cloning is part of the Basic plan ($10 a month, or $100 a year, renewing until you cancel). The free account includes 5,000 text-to-speech characters a week and the free Voice Enhancer." },
       { q: "Why does cloning take longer than the built-in voices?", a: "Cloning has more to do: it studies your recording, builds the voice, and then speaks with it, which takes more time than using a built-in voice. If you want a quick result, use one of the {{VOICES}} built-in voices in Text to Speech." },
       { q: "What if I clear my browser data?", a: "Saved voices live in your browser, so clearing site data removes them. You can clone the voice again from a sample." },
     ],
@@ -100,7 +100,7 @@ module.exports = [
       { h: "What you need", ul: [
         "A clear recording of one speaker, ideally 10 to 30 seconds, in a quiet room with no music behind it",
         "The right to use that voice: it is your own, or the speaker has clearly agreed",
-        "An active plan (the free voice does not include cloning)",
+        "An active plan (the free account does not include cloning)",
       ] },
       { h: "How good will it sound?", p: [
         "The clone can only be as good as the recording it learns from. A clean, steady recording gives the best result; background noise, echo and music are copied too. If your recording is noisy, clean it first with the free [Voice Enhancer](/voice-enhancer). Cloning usually takes more time than using a built-in voice, so if you want a quick result, use one of the [{{VOICES}} built-in voices](/voices).",
@@ -178,7 +178,7 @@ module.exports = [
     ],
     note: { t: "Your projects stay on your computer.", d: "The editor works in your browser. Your audio and projects are kept in your browser’s storage: nothing is uploaded to us." },
     faq: [
-      { q: "Is the Voice Editor free?", a: "Yes. Opening it, editing and exporting are free with a KUKU Labs account. Generating speech inside it uses your text-to-speech allowance (one free voice, or unlimited with Basic), and enhancing a clip uses your monthly enhancements (5 free, or 40 with Basic)." },
+      { q: "Is the Voice Editor free?", a: "Yes. Opening it, editing and exporting are free with a KUKU Labs account. Generating speech inside it uses your text-to-speech allowance (5,000 free characters a week, or unlimited with Basic), and enhancing a clip uses your monthly enhancements (5 free, or 40 with Basic)." },
       { q: "Can I use it on my phone?", a: "No. The Voice Editor needs a larger screen and a mouse or trackpad for precise editing, so it opens on laptops and desktop computers. Text to Speech, Voice Cloning and the Voice Enhancer work on phones." },
       { q: "Which formats can I export?", a: "MP3 at 128, 192, 256 or 320 kbps, and WAV at 16-bit, 24-bit or 32-bit float. You choose the sample rate (22.05 to 96 kHz) and mono or stereo." },
       { q: "Where are my projects saved?", a: "In your browser, on your computer. They are there the next time you open the editor in the same browser. Export anything you want to keep elsewhere." },
@@ -211,7 +211,7 @@ module.exports = [
     faq: [
       { q: "When will the thumbnail generator launch?", a: "We don’t have a date yet. Sign in and keep update emails switched on in your Account, and we’ll email you when it’s ready." },
       { q: "Will it be free?", a: "We haven’t decided the pricing. We’ll announce it at launch." },
-      { q: "What can I use today?", a: "Text to speech with a free first voice, voice cloning, and a voice enhancer with five free runs a month." },
+      { q: "What can I use today?", a: "Text to speech with 5,000 free characters a week, voice cloning, and a voice enhancer with five free runs a month." },
     ],
     related: ["voice-enhancer", "text-to-speech", "pricing"],
     updated: "2026-10-16",
@@ -228,7 +228,7 @@ module.exports = [
     cta2: { label: "Try free", href: "/#/login" },
     plansTitle: "Choose your plan",
     plans: [
-      { key: "free", name: "Free", price: { monthly: "$0", yearly: "$0" }, per: { monthly: "forever", yearly: "forever" }, alt: { monthly: "With a Google sign-in", yearly: "With a Google sign-in" }, items: ["1 free voice: a text-to-speech generation of up to 5,000 characters", "5 audio enhancements a month, up to 10 minutes each", "The Voice Editor: a multitrack studio, free to open", "Hear a sample of all {{VOICES}} voices in the Voice Library"], button: { label: "Try it free", href: "/#/login" } },
+      { key: "free", name: "Free", price: { monthly: "$0", yearly: "$0" }, per: { monthly: "forever", yearly: "forever" }, alt: { monthly: "With a Google sign-in", yearly: "With a Google sign-in" }, items: ["5,000 free text-to-speech characters every week, as many generations as you like", "5 audio enhancements a month, up to 10 minutes each", "The Voice Editor: a multitrack studio, free to open", "Hear a sample of all {{VOICES}} voices in the Voice Library"], button: { label: "Try it free", href: "/#/login" } },
       { key: "basic", name: "Basic", featured: true, price: { monthly: "$10", yearly: "$100" }, per: { monthly: "a month", yearly: "a year" }, alt: { monthly: "or $100 a year: save $20", yearly: "about $8.33 a month · save $20" }, items: ["Unlimited text to speech, up to 10,000 characters each", "{{VOICES}} voices in five languages, each with a sample", "Voice cloning", "The Voice Editor, with unlimited voice generation inside it", "40 audio enhancements a month: 30 in the Voice Enhancer, 10 more in the Voice Editor", "MP3 and WAV downloads", "Your last 5 generations kept in your browser", "Renews automatically · cancel any time"], button: { label: { monthly: "Subscribe · $10 a month", yearly: "Subscribe · $100 a year" }, href: { monthly: "/#/buy?plan=monthly", yearly: "/#/buy?plan=yearly" } } },
       { key: "pro", name: "Pro", soon: true, price: { monthly: "$20", yearly: "$200" }, per: { monthly: "a month", yearly: "a year" }, alt: { monthly: "or $200 a year: save $40", yearly: "about $16.67 a month · save $40" }, items: ["Everything in Basic", "Unlimited Voice Enhancer", "Script Writer: 10 scripts a month, about 15–18 minutes each", "Thumbnail Generator: 10 professional YouTube thumbnails a month"], button: { label: "Coming soon" } },
     ],
@@ -240,7 +240,7 @@ module.exports = [
     features: [],
     note: { t: "You always see the price first.", d: "You pay on Stripe’s secure page and your plan switches on automatically. We never see your card details. Your subscription renews until you cancel, and you can cancel any time from your Account page. See our Terms for payment and refunds." },
     faq: [
-      { q: "What do I get for free?", a: "One free voice (a text-to-speech generation of up to 5,000 characters) and 5 voice enhancements every month, each up to 10 minutes. You can also hear a sample of every voice in the Voice Library." },
+      { q: "What do I get for free?", a: "5,000 text-to-speech characters every week (as many generations as you like) and 5 voice enhancements every month, each up to 10 minutes. You can also hear a sample of every voice in the Voice Library." },
       { q: "What does Basic include?", a: "Unlimited text to speech (up to 10,000 characters each), {{VOICES}} voices in five languages, voice cloning, 40 audio enhancements a month (up to 30 minutes each), the Voice Editor and your last 5 generations kept in your browser." },
       { q: "Is there a yearly plan?", a: "Yes. Basic is $100 a year, about $8.33 a month. That saves $20 compared with paying $10 twelve times. It renews automatically each year until you cancel." },
       { q: "What is Pro?", a: "Pro is coming soon, at $20 a month or $200 a year (saving $40). It will include everything in Basic plus unlimited voice enhancing, 10 scripts a month of about 15–18 minutes and 10 professional YouTube thumbnails a month. It can’t be bought yet, and details may change before it launches." },
@@ -293,16 +293,16 @@ module.exports = [
   {
     slug: "unlimited-text-to-speech",
     title: "Unlimited Text to Speech: No Credits, No Monthly Quota",
-    description: "Unlimited text to speech for $10 a month: make as many voiceovers as you like, up to 10,000 characters each. No credits to buy. Your first voice is free.",
+    description: "Unlimited text to speech for $10 a month: as many voiceovers as you like, up to 10,000 characters each. No credits to buy. 5,000 characters a week free.",
     kicker: "Unlimited text to speech",
     blurb: "As many voiceovers as you like, for one flat price.",
     h1: "Unlimited text to speech. No credits to run out of.",
-    lead: "Write, generate and download as many voiceovers as you like. Each one can be up to 10,000 characters, about ten minutes of speech. One flat price, no credits and no monthly character quota. Your first voice is free.",
-    answer: "Unlimited text to speech here means no limit on how many voiceovers you generate: no credits and no monthly character quota. Each generation can be up to 10,000 characters, about ten minutes. Basic costs $10 a month or $100 a year, and your first voice is free.",
-    cta: { label: "Make your free voice", href: "/#/login" },
+    lead: "Write, generate and download as many voiceovers as you like. Each one can be up to 10,000 characters, about ten minutes of speech. One flat price, no credits and no monthly character quota. 5,000 characters a week are free.",
+    answer: "Unlimited text to speech here means no limit on how many voiceovers you generate: no credits and no monthly character quota. Each generation can be up to 10,000 characters, about ten minutes. Basic costs $10 a month or $100 a year, and 5,000 characters a week are free.",
+    cta: { label: "Start free", href: "/#/login" },
     cta2: { label: "See pricing", href: "/pricing" },
     steps: [
-      { t: "Try your free voice", d: "Sign in with Google and make one voice for free: a single generation of up to 5,000 characters with any voice in the library." },
+      { t: "Try it free", d: "Sign in with Google and make one voice for free: a single generation of up to 5,000 characters with any voice in the library." },
       { t: "Subscribe when you want more", d: "Basic is $10 a month, or $100 a year. It renews until you cancel, and you can cancel any time from your Account page." },
       { t: "Generate as much as you like", d: "Paste your text, pick a voice and generate. There is no cap on how many times you do it, and each result downloads as a WAV file." },
     ],
@@ -326,9 +326,9 @@ module.exports = [
         "On the Basic plan there is no limit on the number of generations. You will not run out of credits, characters or minutes part-way through the month. Each single generation can contain up to 10,000 characters, which is roughly 1,600 to 1,800 words, or about ten minutes of speech. For a longer script, generate it in parts and join the audio in your editor.",
         "We want to be clear about the edges, because “unlimited” is often vague. The limits are these: up to 10,000 characters per generation, ordinary personal and business use, and no automated or abusive use that puts an unreasonable load on the service. The full wording is in our [Terms](/terms).",
       ] },
-      { h: "Free voice or Basic: what is the difference?", ul: [
-        "Free voice: one generation of up to 5,000 characters, once per account. It does not include voice cloning and it is not saved, so download it straight away.",
-        "Basic: unlimited generations of up to 10,000 characters each, voice cloning, 30 Voice Enhancer runs a month, and your last five generations kept in your browser.",
+      { h: "Free or Basic: what is the difference?", ul: [
+        "Free: 5,000 characters a week, in as many generations as you like. It resets every Monday and does not include voice cloning.",
+        "Basic: unlimited generations of up to 10,000 characters each, voice cloning, the Voice Editor, 40 audio enhancements a month, and your last five generations kept in your browser.",
       ] },
       { h: "Why it can be unlimited", p: [
         "The voice model runs on your own device, in your browser, instead of on a server we have to pay for every time you press the button. That is why we can charge one flat price and not bill you by the character. The first time you use it your browser downloads the model and keeps it, and how fast it speaks depends on your device.",
@@ -346,7 +346,7 @@ module.exports = [
         "Teams that make training and explainer videos",
       ] },
     ],
-    note: { t: "Honest about the limits.", d: "Unlimited means no cap on how many times you generate. A single generation is up to 10,000 characters, and the free voice is one generation of up to 5,000. See the Terms for the fair-use wording." },
+    note: { t: "Honest about the limits.", d: "Unlimited means no cap on how many times you generate. A single generation is up to 10,000 characters, and a free account can use 5,000 characters a week. See the Terms for the fair-use wording." },
     faq: [
       { q: "Is it really unlimited?", a: "Yes for the number of generations: there is no monthly character, minute or credit allowance on the Basic plan. Each generation can be up to 10,000 characters, and we may limit automated or abusive use. See our Terms for the exact wording." },
       { q: "Is there a daily limit?", a: "No daily cap on how many generations you make. Because the speech is made on your own device, how quickly it is produced depends on your phone or computer." },
@@ -412,7 +412,7 @@ module.exports = [
     faq: [
       { q: "How long should the sample be?", a: "A clear recording of one speaker, ideally 10 to 30 seconds. Longer is fine if it is clean." },
       { q: "Can I clone any voice?", a: "Only your own voice, or a voice whose owner has clearly agreed. You confirm this every time, and misuse can lead to your account being suspended." },
-      { q: "Is the clone free?", a: "Voice cloning is part of the Basic plan, $10 a month or $100 a year. The free voice does not include it." },
+      { q: "Is the clone free?", a: "Voice cloning is part of the Basic plan, $10 a month or $100 a year. The free account does not include it." },
       { q: "Where is my recording stored?", a: "Nowhere on our side. It is processed in your browser and not uploaded. Only the saved voice is kept, in your browser." },
     ],
     related: ["voice-cloning", "voice-enhancer", "text-to-speech"],
@@ -428,7 +428,7 @@ module.exports = [
     article: true,
     h1: "Text to speech for YouTube, from script to export.",
     lead: "You do not need a studio or a microphone to narrate a video. Here is a simple workflow for making a voiceover with text to speech, and the small choices that make it sound natural.",
-    cta: { label: "Make your free voice", href: "/#/login" },
+    cta: { label: "Start free", href: "/#/login" },
     cta2: { label: "Unlimited text to speech", href: "/unlimited-text-to-speech" },
     steps: [
       { t: "Write for the ear", d: "Short sentences, plain words, and punctuation where you want a pause." },
@@ -467,7 +467,7 @@ module.exports = [
         "Platforms have rules about AI-generated and synthetic content, and some ask you to label realistic synthetic audio. Check the current rules of the platform you publish on. Never use a cloned voice of a real person without their permission.",
       ] },
     ],
-    note: { t: "Free to try.", d: "Your first voice is free: one generation of up to 5,000 characters. Basic is $10 a month for unlimited generations of up to 10,000 characters each." },
+    note: { t: "Free to try.", d: "5,000 characters a week are free. Basic is $10 a month for unlimited generations of up to 10,000 characters each." },
     faq: [
       { q: "Can I use text to speech on YouTube?", a: "Yes, many creators narrate videos this way. Check YouTube’s current rules on AI-generated and synthetic content, and make sure you are allowed to use the voice and the audio you publish." },
       { q: "How do I get the audio into my video?", a: "Download it as a WAV file and import it into your editor like any other audio clip." },
@@ -480,23 +480,23 @@ module.exports = [
   {
     slug: "voices",
     title: "AI Voice Library: {{VOICES}} Natural Voices | KUKU Labs",
-    description: "Browse {{VOICES}} AI voices in five languages. Hear a sample of every voice, then use it for text to speech. Your first voice is free.",
+    description: "Browse {{VOICES}} AI voices in five languages. Hear a sample of every voice, then use it for text to speech. 5,000 characters a week are free.",
     kicker: "Voice library",
     blurb: "Hear every voice before you choose.",
     h1: "{{VOICES}} AI voices. Hear each one before you choose.",
     lead: "English voices (American and British), French, German, Spanish and Portuguese voices, plus English character voices. Press play to hear a sample, open a voice for details, then use it for text to speech.",
     cta: { label: "Open the voice library", href: "/#/voices" },
-    cta2: { label: "Try your free voice", href: "/#/login" },
+    cta2: { label: "Try it free", href: "/#/login" },
     voices: { all: true },
     steps: [
       { t: "Browse by language", d: "Pick a language below, or search the whole library in the app by name or by what a voice is like." },
       { t: "Hear the sample", d: "Every voice has a short sample, so you know how it sounds before you use it." },
-      { t: "Add it to your studio", d: "Choose the voices you like and use them for any text. Your first voice is free." },
+      { t: "Add it to your studio", d: "Choose the voices you like and use them for any text. 5,000 characters a week are free." },
     ],
     features: [],
     sections: [
       { h: "How the library works", p: [
-        "The voice library is open to everyone: you can listen to any voice without signing in. When you sign in you can add voices to your studio, and your first voice is free. Want a voice that nobody else has? [Clone your own](/voice-cloning) from a short recording.",
+        "The voice library is open to everyone: you can listen to any voice without signing in. When you sign in you can add voices to your studio, and 5,000 characters a week are free. Want a voice that nobody else has? [Clone your own](/voice-cloning) from a short recording.",
         "Every voice has its own page with a sample and similar voices. The voices and samples come from Gradium and are shared under an open licence; see [Credits](/credits).",
       ] },
     ],
@@ -504,7 +504,7 @@ module.exports = [
     faq: [
       { q: "Which languages are in the library?", a: "English (US and UK), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus a set of English character voices. Italian is available through the classic voices." },
       { q: "Can I hear a voice before I use it?", a: "Yes. Every voice has a sample you can play here or in the app, without signing in." },
-      { q: "Is the library free?", a: "Listening is free for everyone. Your first voice is free too, and the Basic plan ($10 a month or $100 a year) gives you unlimited generations." },
+      { q: "Is the library free?", a: "Listening is free for everyone. You also get 5,000 free characters a week to generate with, and the Basic plan ($10 a month or $100 a year) gives you unlimited generations." },
     ],
     related: ["text-to-speech", "unlimited-text-to-speech", "voice-cloning"],
     updated: "2026-10-24",
@@ -518,12 +518,12 @@ module.exports = [
     blurb: "American and British voices.",
     h1: "English text to speech, with {{N}} voices.",
     lead: "American and British voices, from calm narrators to upbeat presenters. Hear each one, then paste your script and download the audio.",
-    cta: { label: "Try your free voice", href: "/#/login" },
+    cta: { label: "Try it free", href: "/#/login" },
     cta2: { label: "See pricing", href: "/pricing" },
     voices: { locales: ["en-us", "en-gb", "en-open"] },
     steps: [
       { t: "Hear the voices", d: "Press play on any voice below to hear its sample." },
-      { t: "Try your first voice free", d: "Sign in with Google and make one voice for free: a single generation of up to 5,000 characters." },
+      { t: "Try it free", d: "Sign in with Google and make one voice for free: a single generation of up to 5,000 characters." },
       { t: "Generate and download", d: "Paste your text, generate, and download the audio as a WAV file." },
     ],
     features: [],
@@ -541,7 +541,7 @@ module.exports = [
     faq: [
       { q: "How many English voices are there?", a: "The library has {{N}} English voices: American and British, in a range of ages and styles." },
       { q: "Can I clone a voice in English?", a: "Voice cloning supports English, German, Italian, Portuguese and Spanish." },
-      { q: "Is it free to try?", a: "Your first voice is free: one generation of up to 5,000 characters with any voice in the library, once per account. After that, Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each." }
+      { q: "Is it free to try?", a: "Yes. Every account gets 5,000 free characters a week, with any voice in the library, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each." }
     ],
     related: ["voices", "unlimited-text-to-speech", "text-to-speech-for-youtube"],
     updated: "2026-10-24",
@@ -550,23 +550,23 @@ module.exports = [
   {
     slug: "french-text-to-speech",
     title: "French Text to Speech Online: AI Voices | KUKU Labs",
-    description: "French text to speech with {{N}} AI voices from France. Hear the sample of each voice first, then paste your script. Your first voice is free.",
+    description: "French text to speech with {{N}} AI voices from France. Hear the sample of each voice first, then paste your script. 5,000 characters a week are free.",
     kicker: "French text to speech",
     blurb: "Voices from France.",
     h1: "French text to speech, with {{N}} voices.",
-    lead: "French voices from France. Hear the sample of each voice first: how your own text sounds can vary, so try the free voice before you decide.",
-    cta: { label: "Try your free voice", href: "/#/login" },
+    lead: "French voices from France. Hear the sample of each voice first: how your own text sounds can vary, so try it free before you decide.",
+    cta: { label: "Try it free", href: "/#/login" },
     cta2: { label: "See pricing", href: "/pricing" },
     voices: { locales: ["fr-fr"] },
     steps: [
       { t: "Hear the voices", d: "Press play on any voice below to hear its sample." },
-      { t: "Try your first voice free", d: "Sign in with Google and make one voice for free: a single generation of up to 5,000 characters." },
+      { t: "Try it free", d: "Sign in with Google and make one voice for free: a single generation of up to 5,000 characters." },
       { t: "Generate and download", d: "Paste your text, generate, and download the audio as a WAV file." },
     ],
     features: [],
     sections: [
       { h: "French text to speech, with {{N}} voices: what to expect", p: [
-        "The French library has voices from France in different ages and styles. Hear each sample, then try a short sentence of your own text with the free voice. How well your text comes out can vary from voice to voice, so listening first is the best way to choose.",
+        "The French library has voices from France in different ages and styles. Hear each sample, then try a short sentence of your own text with your free characters. How well your text comes out can vary from voice to voice, so listening first is the best way to choose.",
       ] },
       { h: "Tips for better results", ul: [
         "Write your French with its normal accents and punctuation (é, è, ç, œ and so on).",
@@ -578,7 +578,7 @@ module.exports = [
     faq: [
       { q: "How many French voices are there?", a: "The library has {{N}} French voices from France, in a range of ages and styles." },
       { q: "Can I clone a voice in French?", a: "Voice cloning does not support French yet. It supports English, German, Italian, Portuguese and Spanish." },
-      { q: "Is it free to try?", a: "Your first voice is free: one generation of up to 5,000 characters with any voice in the library, once per account. After that, Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each." }
+      { q: "Is it free to try?", a: "Yes. Every account gets 5,000 free characters a week, with any voice in the library, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each." }
     ],
     related: ["voices", "english-text-to-speech", "unlimited-text-to-speech"],
     updated: "2026-10-24",
@@ -587,23 +587,23 @@ module.exports = [
   {
     slug: "german-text-to-speech",
     title: "German Text to Speech Online: AI Voices | KUKU Labs",
-    description: "German text to speech with {{N}} AI voices. Hear the sample of each voice first, then paste your script. Your first voice is free.",
+    description: "German text to speech with {{N}} AI voices. Hear the sample of each voice first, then paste your script. 5,000 characters a week are free.",
     kicker: "German text to speech",
     blurb: "Voices in different ages and styles.",
     h1: "German text to speech, with {{N}} voices.",
-    lead: "German voices in different ages and styles. Hear the sample of each voice first, then try a short sentence of your own text with the free voice.",
-    cta: { label: "Try your free voice", href: "/#/login" },
+    lead: "German voices in different ages and styles. Hear the sample of each voice first, then try a short sentence of your own text with your free characters.",
+    cta: { label: "Try it free", href: "/#/login" },
     cta2: { label: "See pricing", href: "/pricing" },
     voices: { locales: ["de-de"] },
     steps: [
       { t: "Hear the voices", d: "Press play on any voice below to hear its sample." },
-      { t: "Try your first voice free", d: "Sign in with Google and make one voice for free: a single generation of up to 5,000 characters." },
+      { t: "Try it free", d: "Sign in with Google and make one voice for free: a single generation of up to 5,000 characters." },
       { t: "Generate and download", d: "Paste your text, generate, and download the audio as a WAV file." },
     ],
     features: [],
     sections: [
       { h: "German text to speech, with {{N}} voices: what to expect", p: [
-        "The German library has voices in different ages and styles. Hear each sample, then try a short sentence of your own text with the free voice. How well your text comes out can vary from voice to voice, so listening first is the best way to choose.",
+        "The German library has voices in different ages and styles. Hear each sample, then try a short sentence of your own text with your free characters. How well your text comes out can vary from voice to voice, so listening first is the best way to choose.",
       ] },
       { h: "Tips for better results", ul: [
         "Write your German with its normal umlauts and ß (ä, ö, ü, ß).",
@@ -615,7 +615,7 @@ module.exports = [
     faq: [
       { q: "How many German voices are there?", a: "The library has {{N}} German voices, in a range of ages and styles." },
       { q: "Can I clone a voice in German?", a: "Voice cloning supports English, German, Italian, Portuguese and Spanish." },
-      { q: "Is it free to try?", a: "Your first voice is free: one generation of up to 5,000 characters with any voice in the library, once per account. After that, Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each." }
+      { q: "Is it free to try?", a: "Yes. Every account gets 5,000 free characters a week, with any voice in the library, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each." }
     ],
     related: ["voices", "english-text-to-speech", "unlimited-text-to-speech"],
     updated: "2026-10-24",
@@ -624,23 +624,23 @@ module.exports = [
   {
     slug: "spanish-text-to-speech",
     title: "Spanish Text to Speech: Spain and Mexico Voices | KUKU Labs",
-    description: "Spanish text to speech with {{N}} AI voices from Spain and Mexico. Hear a sample of each voice, then paste your script. Your first voice is free.",
+    description: "Spanish text to speech with {{N}} AI voices from Spain and Mexico. Hear a sample of each voice, then paste your script. 5,000 characters a week are free.",
     kicker: "Spanish text to speech",
     blurb: "Voices from Spain and Mexico.",
     h1: "Spanish text to speech, with {{N}} voices.",
-    lead: "Voices from Spain and from Mexico. Hear the sample of each voice first, then try a short sentence of your own text with the free voice.",
-    cta: { label: "Try your free voice", href: "/#/login" },
+    lead: "Voices from Spain and from Mexico. Hear the sample of each voice first, then try a short sentence of your own text with your free characters.",
+    cta: { label: "Try it free", href: "/#/login" },
     cta2: { label: "See pricing", href: "/pricing" },
     voices: { locales: ["es-es", "es-mx"] },
     steps: [
       { t: "Hear the voices", d: "Press play on any voice below to hear its sample." },
-      { t: "Try your first voice free", d: "Sign in with Google and make one voice for free: a single generation of up to 5,000 characters." },
+      { t: "Try it free", d: "Sign in with Google and make one voice for free: a single generation of up to 5,000 characters." },
       { t: "Generate and download", d: "Paste your text, generate, and download the audio as a WAV file." },
     ],
     features: [],
     sections: [
       { h: "Spanish text to speech, with {{N}} voices: what to expect", p: [
-        "The Spanish library has voices with a Castilian (Spain) accent and voices with a Mexican accent, in different ages and styles. Hear each sample, then try a short sentence of your own text with the free voice. How well your text comes out can vary from voice to voice, so listening first is the best way to choose.",
+        "The Spanish library has voices with a Castilian (Spain) accent and voices with a Mexican accent, in different ages and styles. Hear each sample, then try a short sentence of your own text with your free characters. How well your text comes out can vary from voice to voice, so listening first is the best way to choose.",
       ] },
       { h: "Tips for better results", ul: [
         "Write your Spanish with its normal accents and punctuation, including ¿ and ¡.",
@@ -652,7 +652,7 @@ module.exports = [
     faq: [
       { q: "How many Spanish voices are there?", a: "The library has {{N}} Spanish voices: some from Spain and some from Mexico." },
       { q: "Can I clone a voice in Spanish?", a: "Voice cloning supports English, German, Italian, Portuguese and Spanish." },
-      { q: "Is it free to try?", a: "Your first voice is free: one generation of up to 5,000 characters with any voice in the library, once per account. After that, Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each." }
+      { q: "Is it free to try?", a: "Yes. Every account gets 5,000 free characters a week, with any voice in the library, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each." }
     ],
     related: ["voices", "english-text-to-speech", "unlimited-text-to-speech"],
     updated: "2026-10-24",
@@ -661,23 +661,23 @@ module.exports = [
   {
     slug: "portuguese-text-to-speech",
     title: "Portuguese Text to Speech: Brazilian AI Voices | KUKU Labs",
-    description: "Portuguese text to speech with {{N}} Brazilian AI voices. Hear the sample of each voice first, then paste your script. Your first voice is free.",
+    description: "Portuguese text to speech with {{N}} Brazilian AI voices. Hear the sample of each voice first, then paste your script. 5,000 characters a week are free.",
     kicker: "Portuguese text to speech",
     blurb: "Brazilian Portuguese voices.",
     h1: "Portuguese text to speech, with {{N}} voices.",
-    lead: "Brazilian Portuguese voices. Hear the sample of each voice first, then try a short sentence of your own text with the free voice.",
-    cta: { label: "Try your free voice", href: "/#/login" },
+    lead: "Brazilian Portuguese voices. Hear the sample of each voice first, then try a short sentence of your own text with your free characters.",
+    cta: { label: "Try it free", href: "/#/login" },
     cta2: { label: "See pricing", href: "/pricing" },
     voices: { locales: ["pt-br"] },
     steps: [
       { t: "Hear the voices", d: "Press play on any voice below to hear its sample." },
-      { t: "Try your first voice free", d: "Sign in with Google and make one voice for free: a single generation of up to 5,000 characters." },
+      { t: "Try it free", d: "Sign in with Google and make one voice for free: a single generation of up to 5,000 characters." },
       { t: "Generate and download", d: "Paste your text, generate, and download the audio as a WAV file." },
     ],
     features: [],
     sections: [
       { h: "Portuguese text to speech, with {{N}} voices: what to expect", p: [
-        "The Portuguese library has Brazilian voices in different ages and styles. Hear each sample, then try a short sentence of your own text with the free voice. How well your text comes out can vary from voice to voice, so listening first is the best way to choose.",
+        "The Portuguese library has Brazilian voices in different ages and styles. Hear each sample, then try a short sentence of your own text with your free characters. How well your text comes out can vary from voice to voice, so listening first is the best way to choose.",
       ] },
       { h: "Tips for better results", ul: [
         "Write your Portuguese with its normal accents and cedilla (á, ã, ç, é and so on).",
@@ -689,7 +689,7 @@ module.exports = [
     faq: [
       { q: "How many Portuguese voices are there?", a: "The library has {{N}} Portuguese voices from Brazil, in a range of ages and styles." },
       { q: "Can I clone a voice in Portuguese?", a: "Voice cloning supports English, German, Italian, Portuguese and Spanish." },
-      { q: "Is it free to try?", a: "Your first voice is free: one generation of up to 5,000 characters with any voice in the library, once per account. After that, Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each." }
+      { q: "Is it free to try?", a: "Yes. Every account gets 5,000 free characters a week, with any voice in the library, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each." }
     ],
     related: ["voices", "english-text-to-speech", "unlimited-text-to-speech"],
     updated: "2026-10-24",
@@ -698,23 +698,23 @@ module.exports = [
   {
     slug: "character-voices",
     title: "AI Character Voices for Games and Videos | KUKU Labs",
-    description: "{{N}} English AI character voices for games, videos and stories. Hear each sample, then use it for text to speech. Your first voice is free.",
+    description: "{{N}} English AI character voices for games, videos and stories. Hear each sample, then use it for text to speech. 5,000 characters a week are free.",
     kicker: "Character voices",
     blurb: "Voices with personality.",
     h1: "{{N}} English character voices.",
     lead: "Voices with personality, for games, stories, animation and videos. Hear each sample, then give your characters a voice.",
-    cta: { label: "Try your free voice", href: "/#/login" },
+    cta: { label: "Try it free", href: "/#/login" },
     cta2: { label: "See pricing", href: "/pricing" },
     voices: { locales: ["characters"] },
     steps: [
       { t: "Hear the voices", d: "Press play on any voice below to hear its sample." },
-      { t: "Try your first voice free", d: "Sign in with Google and make one voice for free: a single generation of up to 5,000 characters." },
+      { t: "Try it free", d: "Sign in with Google and make one voice for free: a single generation of up to 5,000 characters." },
       { t: "Generate and download", d: "Paste your text, generate, and download the audio as a WAV file." },
     ],
     features: [],
     sections: [
       { h: "{{N}} English character voices: what to expect", p: [
-        "The character voices are English voices with a distinct personality, which makes them a good fit for stories, games, animation and videos. Hear each sample, then try a short line of dialogue with the free voice.",
+        "The character voices are English voices with a distinct personality, which makes them a good fit for stories, games, animation and videos. Hear each sample, then try a short line of dialogue with your free characters.",
       ] },
       { h: "Tips for better results", ul: [
         "Give each character a different voice, and keep them the same from scene to scene.",
@@ -726,7 +726,7 @@ module.exports = [
     faq: [
       { q: "How many character voices are there?", a: "The library has {{N}} English character voices." },
       { q: "Can I clone a voice in character?", a: "Voice cloning supports English, German, Italian, Portuguese and Spanish." },
-      { q: "Is it free to try?", a: "Your first voice is free: one generation of up to 5,000 characters with any voice in the library, once per account. After that, Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each." }
+      { q: "Is it free to try?", a: "Yes. Every account gets 5,000 free characters a week, with any voice in the library, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each." }
     ],
     related: ["voices", "english-text-to-speech", "voice-cloning"],
     updated: "2026-10-24",
