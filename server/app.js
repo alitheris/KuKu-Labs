@@ -185,6 +185,8 @@ app.use((err, req, res, next) => {
 // ---------------------------------------------------- static site (local dev only)
 const PUBLIC_DIR = path.join(__dirname, "..", "public");
 // pretty addresses, as on Netlify: /pricing serves pricing.html
+// express skips dot-folders: Chrome's prefetch proxy asks for this one (Netlify serves it from public/.well-known)
+app.get("/.well-known/traffic-advice", (req, res) => res.type("application/trafficadvice+json").sendFile(path.join(PUBLIC_DIR, ".well-known", "traffic-advice")));
 app.use(express.static(PUBLIC_DIR, { extensions: ["html"] }));
 app.use((req, res) => res.status(404).sendFile(path.join(PUBLIC_DIR, "404.html")));
 

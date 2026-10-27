@@ -57,20 +57,17 @@
   to = "/voices"
 
 # the unsubscribe link in update emails (GET shows the page, POST does it)
-
-# A voice page that no longer exists (for example a voice removed from the library) goes to the library instead of a 404.
-# Not forced, so the 102 real /voice/<name> pages are always served first.
-[[redirects]]
-  from = "/voice/*"
-  status = 301
-  to = "/voices"
-
-# the unsubscribe link in update emails (GET shows the page, POST does it)
 [[redirects]]
   force = true
   from = "/unsubscribe"
   status = 200
   to = "/.netlify/functions/api/unsubscribe"
+
+# Chrome's private prefetch proxy asks this file whether it may preload pages for faster opening from Google search: yes.
+[[headers]]
+  for = "/.well-known/traffic-advice"
+  [headers.values]
+    Content-Type = "application/trafficadvice+json"
 
 # Security headers for every static file (the API sets its own via helmet).
 [[headers]]
