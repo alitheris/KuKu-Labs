@@ -12,7 +12,7 @@ const WHSEC = ["whsec", "thisisafakewebhooksecretfortests0123456789"].join("_");
 const DB_FILE = path.join(os.tmpdir(), `kuku-stripe-${Date.now()}.db`);
 Object.assign(process.env, { PORT: String(PORT), APP_URL: `http://localhost:${PORT}`, DB_FILE, GOOGLE_CLIENT_ID: "x.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "s", CONTACT_EMAIL: "hello@kukulabs.test", ADMIN_EMAILS: "owner@example.com" });
 const realFetch = global.fetch; let profile = null;
-const calls = []; const subs = new Map(); const sessionsById = new Map(); let seq = 0; let mode = "ok";
+const calls = []; const coupons = new Map(); const subs = new Map(); const sessionsById = new Map(); let seq = 0; let mode = "ok";
 global.fetch = async (url, o = {}) => {
   const u = String(url);
   if (u.startsWith("https://oauth2.googleapis.com/token")) return new Response(JSON.stringify({ access_token: "t" }));
@@ -37,6 +37,9 @@ global.fetch = async (url, o = {}) => {
     if (o.method === "POST") { sub.cancel_at_period_end = form.cancel_at_period_end === "true"; return json(sub); }
     return json(sub);
   }
+  if (o.method === "POST" && /\/v1\/coupons$/.test(u)) { const id = `cp_owner${++seq}`; coupons.set(id, form); return json({ id, object: "coupon", ...form }); }
+  m = /\/v1\/coupons\/([A-Za-z0-9_]+)/.exec(u);
+  if (m && o.method === "DELETE") { if (!coupons.has(m[1])) return json({ error: { type: "invalid_request_error", code: "resource_missing", message: "No such coupon" } }, 404); coupons.delete(m[1]); return json({ id: m[1], object: "coupon", deleted: true }); }
   if (/\/v1\/invoice_payments/.test(u)) return json({ object: "list", has_more: false, data: [{ object: "invoice_payment", invoice: calls.invoiceForRefund || "in_unknown", status: "paid" }] });
   return json({ error: { type: "invalid_request_error", message: "unexpected call " + u } }, 404);
 };
@@ -339,6 +342,66 @@ async function test(name, fn) { try { await fn(); passed++; out(`  ✓ ${name}`)
     assert.strictEqual(refused.status, 502); assert.ok(/not been deleted/.test((await refused.json()).error)); assert.ok(await userOf("leaving@example.com"), "still there");
     calls.length = 0; const ok = await post("/api/account/delete", del, { confirm: "DELETE" }); assert.strictEqual(ok.status, 200);
     assert.ok(calls.some((c) => c.method === "DELETE" && /sub_leaving/.test(c.url)), "Stripe was told to end it"); assert.strictEqual(subs.get("sub_leaving").status, "canceled"); assert.strictEqual(await userOf("leaving@example.com"), null);
+  });
+
+  // ---------------------------------------------------------------------------------------------- the owner's coupon codes
+  // (the owner is already signed in above)
+  await test("OWNER COUPONS: only the owner can see or make them; the form is checked on the server", async () => {
+    assert.strictEqual((await get("/api/admin/coupons", sam)).status, 403);
+    assert.strictEqual((await post("/api/admin/coupons", sam, { plan: "monthly", priceCents: 0, duration: "forever" })).status, 403);
+    const bad = async (body, re) => { const r = await post("/api/admin/coupons", owner, body); assert.strictEqual(r.status, 400, JSON.stringify(body)); assert.ok(re.test((await r.json()).error)); };
+    await bad({ plan: "monthly", priceCents: 1000, duration: "once" }, /less than the full price/);
+    await bad({ plan: "monthly", priceCents: -1, duration: "once" }, /at least \$0/);
+    await bad({ plan: "yearly", priceCents: 0, duration: "repeating", months: 3 }, /first year or every year/);
+    await bad({ code: "no spaces!", plan: "monthly", priceCents: 0, duration: "once" }, /letters and numbers/);
+    await bad({ plan: "monthly", priceCents: 0, duration: "repeating", months: 1 }, /between 2 and 36/);
+    const d = await (await get("/api/admin/coupons", owner)).json(); assert.deepStrictEqual([d.payments, d.coupons.length], [true, 0]);
+  });
+  let freeId, fiveId;
+  await test("a FREE coupon (every month, one person) becomes a 100%-off coupon in Stripe; a $5 one is $5 off the first month", async () => {
+    calls.length = 0;
+    const r = await (await post("/api/admin/coupons", owner, { code: "freepass", plan: "monthly", priceCents: 0, duration: "forever", maxUses: 1, note: "for Sara" })).json();
+    assert.deepStrictEqual([r.coupon.code, r.coupon.text, r.coupon.uses, r.coupon.maxUses], ["FREEPASS", "free every month", 0, 1]); freeId = r.coupon.id;
+    const c = calls.find((x) => /\/v1\/coupons$/.test(x.url)).form;
+    assert.deepStrictEqual([c.percent_off, c.duration, c.max_redemptions, c.amount_off], ["100", "forever", "1", undefined]);
+    const five = await (await post("/api/admin/coupons", owner, { code: "FIVEOFF", plan: "monthly", priceCents: 500, duration: "once" })).json(); fiveId = five.coupon.id;
+    const c5 = calls.filter((x) => /\/v1\/coupons$/.test(x.url))[1].form; assert.deepStrictEqual([c5.amount_off, c5.currency, c5.duration], ["500", "usd", "once"]);
+    assert.strictEqual(five.coupon.text, "$5 for your first month");
+    assert.strictEqual((await post("/api/admin/coupons", owner, { code: "FREEPASS", plan: "monthly", priceCents: 0, duration: "once" })).status, 409, "one code, one meaning");
+  });
+  await test("a buyer's code check shows the custom price; checkout applies the Stripe coupon (no card needed when it is free for good) and pays no affiliate", async () => {
+    const buyer = await signIn("gift@example.com"), idGift = (await userOf("gift@example.com")).id;
+    const v = await (await post("/api/affiliate/validate", buyer, { code: "freepass" })).json();
+    assert.deepStrictEqual([v.valid, v.custom.text, v.custom.priceCents], [true, "free every month", 0]);
+    const wrong = await post("/api/stripe/checkout", buyer, { plan: "yearly", code: "FREEPASS" }); assert.strictEqual(wrong.status, 400); assert.ok(/monthly plan/.test((await wrong.json()).error));
+    calls.length = 0;
+    assert.strictEqual((await post("/api/stripe/checkout", buyer, { plan: "monthly", code: "FREEPASS" })).status, 200);
+    const f = calls.find((x) => /checkout\/sessions$/.test(x.url)).form;
+    assert.strictEqual(f["discounts[0][coupon]"], coupons.has(f["discounts[0][coupon]"]) ? f["discounts[0][coupon]"] : "missing");
+    assert.deepStrictEqual([f.payment_method_collection, f["subscription_data[metadata][owner_coupon]"], f["subscription_data[metadata][affiliate_id]"]], ["if_required", freeId, undefined]);
+    // Stripe confirms the $0 first invoice: the plan switches on, and the coupon has been used once
+    const m0 = { ...meta({ user: idGift }), owner_coupon: freeId };
+    assert.strictEqual((await hook(evt("invoice.paid", invoice({ user: idGift, sub: "sub_gift", paid: 0, subtotal: 1000, meta: m0, email: "gift@example.com" })))).status, 200);
+    const u = await userOf("gift@example.com"); assert.ok(u.plan_expires_at > Date.now() + 25 * 864e5, "free plan on");
+    assert.strictEqual(Number((await db.get("SELECT uses FROM owner_coupons WHERE id = ?", [freeId])).uses), 1);
+    await hook(evt("invoice.paid", invoice({ user: idGift, sub: "sub_gift", paid: 0, subtotal: 1000, meta: m0, reason: "subscription_cycle" })));
+    assert.ok((await userOf("gift@example.com")).plan_expires_at > u.plan_expires_at + 25 * 864e5, "and it renews for free"); assert.strictEqual(Number((await db.get("SELECT uses FROM owner_coupons WHERE id = ?", [freeId])).uses), 1, "a renewal is not a new use");
+    const again = await (await post("/api/affiliate/validate", sam, { code: "FREEPASS" })).json(); assert.deepStrictEqual([again.valid, again.message], [false, "That code has already been used."]);
+  });
+  await test("a $0 invoice that isn't from the owner's coupon switches nothing on", async () => {
+    const z = await signIn("zero@example.com"), idZero = (await userOf("zero@example.com")).id;
+    await hook(evt("invoice.paid", invoice({ user: idZero, sub: "sub_zero", paid: 0, subtotal: 1000 })));
+    assert.strictEqual(Number((await userOf("zero@example.com")).plan_expires_at) || 0, 0);
+  });
+  await test("DELETING a coupon deletes it in Stripe too, and the code stops working at once", async () => {
+    calls.length = 0;
+    assert.strictEqual((await post(`/api/admin/coupons/${fiveId}/delete`, sam, {})).status, 403);
+    assert.strictEqual((await post(`/api/admin/coupons/${fiveId}/delete`, owner, {})).status, 200);
+    assert.ok(calls.some((c) => c.method === "DELETE" && /\/v1\/coupons\//.test(c.url)), "Stripe was told");
+    const v = await (await post("/api/affiliate/validate", sam, { code: "FIVEOFF" })).json(); assert.strictEqual(v.valid, false);
+    const fresh = await signIn("late@example.com"); const late = await post("/api/stripe/checkout", fresh, { plan: "monthly", code: "FIVEOFF" });
+    assert.strictEqual(late.status, 400); assert.ok(/isn’t valid/.test((await late.json()).error));
+    const d = await (await get("/api/admin/coupons", owner)).json(); assert.deepStrictEqual(d.coupons.map((c) => c.code), ["FREEPASS"]);
   });
 
   server.close(); setTimeout(() => { out(`\n${passed} passed${passed < n ? `, ${n - passed} FAILED` : ""}\n`); try { fs.unlinkSync(DB_FILE); } catch (e) { /* fine */ } process.exit(process.exitCode || 0); }, 200);

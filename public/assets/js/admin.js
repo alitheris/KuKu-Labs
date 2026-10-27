@@ -27,6 +27,11 @@ export function mountAdmin(body) {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="lbl" style="font-size:15px">Payments</div><span id="payMode"></span></div>
       <div id="payBody"><div class="empty">Loading…</div></div>
     </div>
+    <div class="card" id="cpCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="lbl" style="font-size:15px">Coupon codes <span style="color:#86868b;font-weight:500">· only you can see this</span></div></div>
+      <p class="adm-p">Make a code with your own price for the Basic plan, from full price down to free. Give it to someone; they type it on the payment page. Delete it when you’re done and it stops working at once (anyone who already used it keeps their price).</p>
+      <div id="cpBody"><div class="empty">Loading…</div></div>
+    </div>
     <div class="card" id="affCard">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="lbl" style="font-size:15px">Affiliates</div><input class="inp" id="affQ" type="search" placeholder="Search email, code or request ID" style="max-width:280px;padding:8px 12px" aria-label="Search affiliates"></div>
       <div id="affBody"><div class="empty">Loading…</div></div>
@@ -134,6 +139,7 @@ export function mountAdmin(body) {
   loadLog();
   loadPayments();
   loadAffiliates();
+  mountCoupons(document.querySelector("#cpBody"));
   const email = mountEmail($("#emBody"));
   return { destroy: () => { clearTimeout(timer); email.destroy(); } };
 }
@@ -156,6 +162,86 @@ async function loadPayments() {
       <div class="adm-p" style="margin:10px 0 4px"><b>Live:</b> ${sum(d.totals.live)}<br><b>Test:</b> ${sum(d.totals.test)}</div>
       <div class="adm-log">${d.payments.length ? d.payments.map((p) => `<div class="adm-logrow"><span><b>${esc(p.email || "—")}</b> · ${money(p.amount || 0, p.currency)} for ${p.months} month${p.months === 1 ? "" : "s"} ${p.live ? "" : `<span class="us-pill off" style="font-size:11px;padding:1px 7px">TEST</span> `}<span class="us-pill ${p.status === "paid" ? "" : "off"}" style="font-size:11px;padding:1px 7px">${esc(label[p.status] || p.status)}</span></span><span>${esc(fmtDate(p.at))}</span></div>`).join("") : `<div class="empty">No payments yet.</div>`}</div>`;
   } catch (e) { box.innerHTML = `<div class="empty">Couldn’t load payments.</div>`; }
+}
+
+// ---------------------------------------------------------------------------- the owner's coupon codes
+function mountCoupons(box) {
+  if (!box) return;
+  const full = { monthly: 10, yearly: 100 };
+  const form = () => `
+    <form class="cp-form" id="cpForm">
+      <label class="cp-f"><span>Code</span><input class="inp" id="cpCode" maxlength="20" placeholder="Leave empty for a random one" autocomplete="off" spellcheck="false"></label>
+      <label class="cp-f"><span>Plan</span><select class="inp" id="cpPlan"><option value="monthly">Monthly ($10)</option><option value="yearly">Yearly ($100)</option></select></label>
+      <label class="cp-f"><span>Their price</span><div class="cp-price"><b>$</b><input class="inp" id="cpPrice" type="number" min="0" max="9.99" step="0.01" value="0" required></div><i id="cpPriceHint">$0 = free · up to $9.99</i></label>
+      <label class="cp-f"><span>For how long</span><select class="inp" id="cpDur"><option value="once">The first month</option><option value="repeating">A number of months</option><option value="forever">Every month, for as long as they stay</option></select></label>
+      <label class="cp-f" id="cpMonthsF" hidden><span>Months</span><input class="inp" id="cpMonths" type="number" min="2" max="36" value="3"></label>
+      <label class="cp-f"><span>How many people can use it</span><input class="inp" id="cpMax" type="number" min="1" max="10000" value="1" placeholder="No limit"></label>
+      <label class="cp-f"><span>Ends on (optional)</span><input class="inp" id="cpEnd" type="date"></label>
+      <label class="cp-f"><span>Note for yourself (optional)</span><input class="inp" id="cpNote" maxlength="120" placeholder="e.g. for Sara"></label>
+      <div class="cp-go"><span id="cpSum"></span><button class="act" style="width:auto;padding:12px 22px" type="submit">Create coupon</button></div>
+    </form>
+    <div id="cpList" class="adm-log" style="margin-top:14px"></div>`;
+  let ready = false;
+  const summary = () => {
+    const plan = box.querySelector("#cpPlan").value, price = Math.max(0, +box.querySelector("#cpPrice").value || 0), dur = box.querySelector("#cpDur").value, m = +box.querySelector("#cpMonths").value || 3;
+    const unit = plan === "yearly" ? "year" : "month";
+    box.querySelector("#cpPriceHint").textContent = `$0 = free · up to $${(full[plan] - 0.01).toFixed(2)}`;
+    box.querySelector("#cpPrice").max = String(full[plan] - 0.01);
+    box.querySelector("#cpMonthsF").hidden = dur !== "repeating";
+    const durSel = box.querySelector("#cpDur");
+    durSel.options[0].textContent = `The first ${unit}`; durSel.options[2].textContent = `Every ${unit}, for as long as they stay`;
+    durSel.options[1].disabled = plan === "yearly"; if (plan === "yearly" && dur === "repeating") durSel.value = "once";
+    const p = price === 0 ? "free" : `$${price.toFixed(2).replace(/\.00$/, "")}`;
+    const span = durSel.value === "once" ? `for the first ${unit}, then $${full[plan]}` : durSel.value === "forever" ? `every ${unit}` : `for ${m} months, then $${full[plan]}`;
+    box.querySelector("#cpSum").textContent = `They pay ${p} ${span}.`;
+  };
+  async function load() {
+    let d;
+    try { d = await api.get("/api/admin/coupons"); } catch (e) { box.innerHTML = `<div class="empty">Couldn’t load coupons.</div>`; return; }
+    if (!d.payments) { box.innerHTML = `<div class="empty">Online payment isn’t set up, so coupons can’t be made. To give someone a plan for free, use “Activate 1 month” above.</div>`; return; }
+    if (!ready) { box.innerHTML = form(); ready = true; wire(); summary(); }
+    const list = box.querySelector("#cpList");
+    list.innerHTML = d.coupons.length ? d.coupons.map((c) => `<div class="adm-logrow cp-row">
+      <span><b class="cp-code">${esc(c.code)}</b> · ${esc(c.text)} · ${c.plan}${c.mode === "test" ? ` <span class="us-pill off" style="font-size:11px;padding:1px 7px">TEST</span>` : ""}
+        <span class="us-pill ${c.unusable ? "off" : ""}" style="font-size:11px;padding:1px 7px">${c.unusable ? esc(c.unusable.replace(/^That code (has )?/, "").replace(/\.$/, "")) : "Active"}</span><br>
+        <span style="color:#86868b">Used ${c.uses}${c.maxUses ? ` of ${c.maxUses}` : ""} · made ${esc(fmtDate(c.createdAt))}${c.expiresAt ? ` · ends ${esc(fmtDate(c.expiresAt))}` : ""}${c.note ? ` · ${esc(c.note)}` : ""}</span></span>
+      <span class="cp-acts"><button class="pillbtn" data-cp-copy="${esc(c.code)}">Copy</button><button class="pillbtn" data-cp-del="${esc(c.id)}" data-code="${esc(c.code)}" style="color:#c4302b">Delete</button></span>
+    </div>`).join("") : `<div class="empty">No coupons yet.</div>`;
+  }
+  function wire() {
+    const f = box.querySelector("#cpForm");
+    f.addEventListener("input", (e) => { if (e.target.id === "cpCode") e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); summary(); });
+    f.addEventListener("change", summary);
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const b = f.querySelector('button[type="submit"]');
+      const end = f.querySelector("#cpEnd").value;
+      const body = {
+        code: f.querySelector("#cpCode").value.trim(), plan: f.querySelector("#cpPlan").value,
+        priceCents: Math.round((+f.querySelector("#cpPrice").value || 0) * 100), duration: f.querySelector("#cpDur").value,
+        months: +f.querySelector("#cpMonths").value || null, maxUses: f.querySelector("#cpMax").value === "" ? null : +f.querySelector("#cpMax").value,
+        expiresAt: end ? new Date(end + "T23:59:59").getTime() : null, note: f.querySelector("#cpNote").value.trim(),
+      };
+      b.disabled = true;
+      try {
+        const r = await api.post("/api/admin/coupons", body);
+        f.querySelector("#cpCode").value = ""; f.querySelector("#cpNote").value = "";
+        try { await navigator.clipboard.writeText(r.coupon.code); toast(`Coupon ${r.coupon.code} made and copied.`); } catch (er) { toast(`Coupon ${r.coupon.code} made.`); }
+        await load();
+      } catch (er) { toast(er.message); }
+      b.disabled = false;
+    });
+    box.addEventListener("click", async (e) => {
+      const cp = e.target.closest("[data-cp-copy]"), del = e.target.closest("[data-cp-del]");
+      if (cp) { try { await navigator.clipboard.writeText(cp.dataset.cpCopy); toast("Code copied."); } catch (er) { toast(cp.dataset.cpCopy); } }
+      if (del) {
+        if (!confirm(`Delete the coupon ${del.dataset.code}? It stops working at once. People who already used it keep their price.`)) return;
+        del.disabled = true;
+        try { await api.post(`/api/admin/coupons/${encodeURIComponent(del.dataset.cpDel)}/delete`, {}); toast("Coupon deleted."); await load(); } catch (er) { toast(er.message); del.disabled = false; }
+      }
+    });
+  }
+  load();
 }
 
 // ---------------------------------------------------------------------------- affiliates

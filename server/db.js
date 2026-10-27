@@ -185,6 +185,24 @@ const SCHEMA = [
     created_at INTEGER NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS idx_aff_events_aff ON affiliate_events(affiliate_id, created_at)`,
+  // ---- the owner's own coupon codes (made in the admin page): a custom price for the Basic plan, from full price down to free.
+  // Each one is also a coupon in Stripe; deleting it here deletes it there, so it stops working at once.
+  `CREATE TABLE IF NOT EXISTS owner_coupons (
+    id TEXT PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    plan TEXT NOT NULL,
+    price_cents INTEGER NOT NULL,
+    duration TEXT NOT NULL,
+    months INTEGER,
+    max_uses INTEGER,
+    uses INTEGER NOT NULL DEFAULT 0,
+    expires_at INTEGER,
+    stripe_coupon_id TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    note TEXT,
+    created_by TEXT,
+    created_at INTEGER NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS banned_emails (
     email_norm TEXT PRIMARY KEY,
     reason TEXT,

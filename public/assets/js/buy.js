@@ -71,17 +71,29 @@ export function mount(view, { params } = {}) {
     $("#per").textContent = p.per;
     $("#save").textContent = p.save;
     $("#save").hidden = !p.save;
-    if (referral && typeof say === "function") say(`${referral.via === "link" ? "Referral" : "Code"} applied: ${p.off} off ${p.firstFor}.`, true); // follows the plan you are looking at
-    $("#note").innerHTML = referral ? `You’ll pay <b>${p.first}</b> for ${p.firstFor}, then <b>${p.then}</b> until you cancel.` : `You’ll be charged <b>${p.renew}</b> until you cancel. You can cancel at any time from your Account page, and you keep your plan until the end of the period you’ve paid for.`;
+    const c = referral && referral.custom; // one of the owner's coupons: its own price
+    const cPrice = c ? (c.priceCents === 0 ? "$0" : `$${(c.priceCents / 100).toFixed(2).replace(/\.00$/, "")}`) : "";
+    if (referral && typeof say === "function") say(c ? `Code applied: ${c.text}.` : `${referral.via === "link" ? "Referral" : "Code"} applied: ${p.off} off ${p.firstFor}.`, true); // follows the plan you are looking at
+    $("#note").innerHTML = c
+      ? (c.duration === "forever" ? `You’ll pay <b>${cPrice}</b> ${plan === "yearly" ? "a year" : "a month"} until you cancel.${c.priceCents === 0 ? " No card is needed." : ""}`
+        : c.duration === "once" ? `You’ll pay <b>${cPrice}</b> for ${p.firstFor}, then <b>${p.then}</b> until you cancel.`
+        : `You’ll pay <b>${cPrice}</b> a month for ${c.months} months, then <b>${p.then}</b> until you cancel.`)
+      : referral ? `You’ll pay <b>${p.first}</b> for ${p.firstFor}, then <b>${p.then}</b> until you cancel.` : `You’ll be charged <b>${p.renew}</b> until you cancel. You can cancel at any time from your Account page, and you keep your plan until the end of the period you’ve paid for.`;
     $("#fine").innerHTML = `You’ll pay on Stripe’s secure page. We never see or store your card details. By subscribing you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>. Looking for more? <a href="/pricing#plans">Pro is coming soon</a>.`;
-    if (!btn.disabled) btn.textContent = referral ? `Subscribe · ${p.first} today` : p.pay;
+    if (!btn.disabled) btn.textContent = payLabel();
     view.querySelectorAll("#period [data-plan]").forEach((b) => { const sel = b.dataset.plan === plan; b.classList.toggle("on", sel); b.setAttribute("aria-selected", String(sel)); });
   }
-  const reset = () => { btn.disabled = false; btn.textContent = referral ? `Subscribe · ${PLANS[plan].first} today` : PLANS[plan].pay; };
+  function payLabel() {
+    const c = referral && referral.custom;
+    if (c) return c.priceCents === 0 ? "Subscribe · free today" : `Subscribe · $${(c.priceCents / 100).toFixed(2).replace(/\.00$/, "")} today`;
+    return referral ? `Subscribe · ${PLANS[plan].first} today` : PLANS[plan].pay;
+  }
+  const reset = () => { btn.disabled = false; btn.textContent = payLabel(); };
   $("#period").addEventListener("click", (e) => {
     const b = e.target.closest("[data-plan]");
     if (!b || b.dataset.plan === plan) return;
     plan = b.dataset.plan;
+    if (referral && referral.custom && referral.custom.plan !== plan) { referral = null; say(`That code is for the ${plan === "yearly" ? "monthly" : "yearly"} plan only.`, false); }
     try { history.replaceState(null, "", `#/buy?plan=${plan}`); } catch (er) { /* not important */ }
     paint();
   });
@@ -110,7 +122,10 @@ export function mount(view, { params } = {}) {
     const raw = codeIn.value.trim();
     if (!raw) { referral = null; say("", false); return paint(); }
     const r = await check({ code: raw });
-    if (r.valid) { referral = { via: "coupon", code: raw }; }
+    if (r.valid) {
+      referral = { via: "coupon", code: raw, custom: r.custom || null };
+      if (r.custom && r.custom.plan !== plan) { plan = r.custom.plan; try { history.replaceState(null, "", `#/buy?plan=${plan}`); } catch (er) { /* fine */ } } // the code is for the other plan: show that one
+    }
     else { referral = null; say(r.message || "That code isn’t valid.", false); }
     paint();
   });
