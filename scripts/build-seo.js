@@ -252,26 +252,9 @@ ${body}
   }
 
   // ---------------------------------------------------------------- robots.txt and sitemap.xml
-  fs.writeFileSync(path.join(OUT, "robots.txt"), `# ${SITE}
+  // One group for everyone (search engines and AI assistants alike): read every public page, skip the API and the unsubscribe link.
+  fs.writeFileSync(path.join(OUT, "robots.txt"), `# ${SITE}: search engines and AI assistants are welcome to read and cite every public page.
 User-agent: *
-Allow: /
-Disallow: /api/
-Disallow: /unsubscribe
-
-# Search engines and AI assistants are welcome to read and cite the public pages.
-User-agent: Googlebot
-User-agent: Bingbot
-User-agent: Google-Extended
-User-agent: GPTBot
-User-agent: OAI-SearchBot
-User-agent: ChatGPT-User
-User-agent: PerplexityBot
-User-agent: Perplexity-User
-User-agent: ClaudeBot
-User-agent: Claude-SearchBot
-User-agent: Claude-User
-User-agent: Applebot
-User-agent: DuckDuckBot
 Allow: /
 Disallow: /api/
 Disallow: /unsubscribe
