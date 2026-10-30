@@ -44,7 +44,7 @@ function editorLaunchCard() {
       </div>
     </div>
     <div class="ed-launch-feats">${feats.map(([t, d]) => `<div><b>${t}</b><span>${d}</span></div>`).join("")}</div>
-    <p class="acct-note" style="margin:16px 0 0">${ctx.plan && ctx.plan.active ? "Your plan: unlimited voice generation, and up to 40 enhancements a month (the ones you don’t use in the Voice Enhancer can be used here)." : "Free: edit and export as much as you like. Generating and enhancing use your free allowance (your one free voice, and 5 enhancements a month). <a href=\"#/buy\">Basic</a> makes generation unlimited."}</p>
+    <p class="acct-note" style="margin:16px 0 0">${ctx.plan && ctx.plan.active ? "Your plan: unlimited voice generation. Enhancing is free and unlimited for everyone." : "Free: edit and export as much as you like. Enhancing is free and unlimited. Generating uses your 5,000 free characters a week. <a href=\"#/buy\">Basic</a> makes generation unlimited."}</p>
   </div>`;
 }
 /** Opens the Voice Editor in a new tab. The logo sound plays here, from the click (a new tab may not play sound by itself). */
@@ -118,7 +118,7 @@ export function mount(view) {
     const lead = ended ? "Your subscription has ended." : "Your account is ready.";
     return `<div class="card locked">
       <div style="font-size:24px;font-weight:600;letter-spacing:-.03em">Your plan isn’t active</div>
-      <p>${lead} ${payEnabled() ? (ended ? "Subscribe again to continue" : "Subscribe to the Basic plan") : `Contact us to ${ended ? "continue" : "activate"} your plan`} — $10 a month, or $100 a year, for unlimited text to speech and voice cloning and 40 audio enhancements a month.</p>
+      <p>${lead} ${payEnabled() ? (ended ? "Subscribe again to continue" : "Subscribe to the Basic plan") : `Contact us to ${ended ? "continue" : "activate"} your plan`} — $10 a month, or $100 a year, for unlimited text to speech. The Voice Enhancer is free for everyone.</p>
       <div style="margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
         ${payEnabled() ? `<a class="btn-dark" href="#/buy">${ended ? "Subscribe again" : "Subscribe to the Basic plan"}</a>` : ""}
         ${href ? `<a class="${payEnabled() ? "btn-ghost" : "btn-dark"}" href="${esc(href)}" target="_blank" rel="noopener">${payEnabled() ? "Questions? Contact us" : "Contact us"}</a>` : ""}

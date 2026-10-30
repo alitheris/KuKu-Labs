@@ -265,15 +265,15 @@ const KEYS_SECRET = ["bonus", "recurring", "strikes", "recurring_months", "sig",
     assert.ok(!(await db.all("SELECT visitor FROM affiliate_clicks")).some((r) => /^[a-f0-9]{32}$/.test(r.visitor) && jar.endsWith(r.visitor)), "the cookie itself is never stored, only a keyed hash of it");
   });
 
-  await test("PAYOUT REQUEST: only from $20 payable; it returns the ready-written WhatsApp message (with their email, code and a request ID); asking again gives the same request", async () => {
+  await test("PAYOUT REQUEST: only from $20 payable; it returns the ready-written email (to the owner's address, with their email, code and a request ID); asking again gives the same request", async () => {
     const e = await signIn("payee@example.com"); await make(e, "PAYEE20"); const a = await affOf("payee@example.com");
     let r = await post("/api/affiliate/payout-request", e, {}); assert.deepStrictEqual([r.status, (await json(r)).code], [400, "below_minimum"]); assert.strictEqual((await dash(e)).canRequest, false);
     for (let i = 0; i < 10; i++) await sale({ email: buyer("pay"), aff: a.id });
     let d = await dash(e); assert.deepStrictEqual([d.stats.payableCents, d.canRequest], [2000, true]);
     r = await post("/api/affiliate/payout-request", e, {}); const j = await json(r); assert.strictEqual(r.status, 200);
     assert.ok(/^KP-[A-HJKMNP-TV-Z2-9]{6}$/.test(j.request.code)); assert.strictEqual(j.request.amountCents, 2000);
-    assert.ok(j.whatsapp.url.startsWith("https://wa.me/923368877992?text=")); const text = decodeURIComponent(j.whatsapp.url.split("?text=")[1]);
-    assert.strictEqual(text, j.whatsapp.message); for (const piece of ["payee@example.com", "PAYEE20", j.request.code, "$20.00", "Name: payee"]) assert.ok(text.includes(piece), piece);
+    assert.strictEqual(j.email.to, "hello@kukulabs.test"); assert.ok(j.email.url.startsWith("mailto:hello@kukulabs.test?subject=")); const text = decodeURIComponent(j.email.url.split("&body=")[1]);
+    assert.strictEqual(text, j.email.message); assert.ok(!/wa\.me|whatsapp/i.test(JSON.stringify(j)), "no WhatsApp anywhere"); for (const piece of ["payee@example.com", "PAYEE20", j.request.code, "$20.00", "Name: payee"]) assert.ok(text.includes(piece), piece);
     const again = await json(await post("/api/affiliate/payout-request", e, {})); assert.strictEqual(again.request.code, j.request.code); assert.strictEqual((await db.all("SELECT * FROM affiliate_requests WHERE affiliate_id = ?", [a.id])).length, 1);
     d = await dash(e); assert.deepStrictEqual([d.request.code, d.canRequest], [j.request.code, false]);
     const list = await json(await get("/api/admin/affiliates", owner)), row = list.affiliates.find((x) => x.email === "payee@example.com");

@@ -1,7 +1,7 @@
 // editor.js — the KUKU Labs Voice Editor (/editor): a multitrack audio editor that runs entirely in the browser.
 //
-// Free to open for anyone signed in. Generating speech and enhancing audio inside it use the same allowances as the rest of the Studio
-// (see ed-generate.js and /api/enhance with source "editor"); editing and exporting are free and unlimited.
+// Free to open for anyone signed in. Generating speech inside it uses the same allowance as the rest of the Studio (see ed-generate.js);
+// enhancing, editing and exporting are free and unlimited.
 // Desktop only (a large screen and a mouse or trackpad). Projects and their audio are kept in this browser (ed-store.js).
 import { api, esc, toast } from "./api.js";
 import { ctx } from "./ctx.js";
@@ -227,8 +227,7 @@ async function enhanceClip(c, presetKey) {
   const a = assetOf(c);
   if (!a || busyMsg) return;
   const info = ctx.enhance;
-  if (info && info.editorRemaining <= 0) return toast("You’ve used this month’s enhancements. They reset on the 1st.");
-  if (info && c.duration > info.maxSeconds + 2) return toast(`Clips up to ${Math.round(info.maxSeconds / 60)} minutes can be enhanced${info.tier === "free" ? " on the free allowance" : ""}. Split it first.`);
+  if (info && c.duration > info.maxSeconds + 2) return toast(`Clips up to ${Math.round(info.maxSeconds / 60)} minutes can be enhanced. Split it first.`);
   // the clip's audio, mono, 48 kHz (what the enhancer works on)
   const from = Math.floor(c.offset * RATE), n = Math.max(1, Math.floor(c.duration * RATE)), pcm = new Float32Array(n);
   for (const ch of a.channels) for (let i = 0; i < n; i++) pcm[i] += (ch[from + i] || 0) / a.channels.length;
@@ -377,7 +376,7 @@ function paintStatus() {
   const end = projectEnd(P);
   $("#stProj").textContent = `${P.tracks.length} track${P.tracks.length === 1 ? "" : "s"} · ${P.clips.length} clip${P.clips.length === 1 ? "" : "s"} · ${fmtDur(end)}`;
   const e = ctx.enhance, a = allowance();
-  $("#stQuota").textContent = `${a.unlimited ? "Generation: unlimited" : `Free characters left this week: ${(ctx.free ? ctx.free.remaining : 0).toLocaleString()}`}${e ? ` · Enhancements left: ${e.editorRemaining}` : ""}`;
+  $("#stQuota").textContent = `${a.unlimited ? "Generation: unlimited" : `Free characters left this week: ${(ctx.free ? ctx.free.remaining : 0).toLocaleString()}`}${e ? " · Enhancing: free and unlimited" : ""}`;
 }
 function paintTransport() {
   $("#tPlay").innerHTML = player.playing ? I.pause : I.play;
@@ -507,7 +506,7 @@ function paintInspector() {
     mv.addEventListener("change", () => { const v = +mv.value; if (view.__mo !== undefined) P.masterDb = view.__mo; view.__mo = undefined; change(() => { P.masterDb = v; }); });
     return;
   }
-  const a = assetOf(c), maxFade = Math.max(0.05, Math.min(10, c.duration / 2)), info = ctx.enhance;
+  const a = assetOf(c), maxFade = Math.max(0.05, Math.min(10, c.duration / 2));
   el.innerHTML = `<div class="in-h">Clip</div>
     <label class="in-f"><span>Name</span><input class="ed-inp" id="iName" value="${esc(c.name)}" maxlength="80"></label>
     <div class="in-two"><div><span>Starts</span><b>${fmtClock(c.start)}</b></div><div><span>Length</span><b>${fmtClock(c.duration)}</b></div></div>
@@ -521,10 +520,10 @@ function paintInspector() {
     <div class="in-f"><span>Pauses longer than <em id="iMinV">0.40 s</em></span><input type="range" id="iMin" min="0.15" max="2" step="0.05" value="0.4"></div>
     <button class="ed-btn ed-wide" id="iSil">${I.silence}Remove silences <em id="iSilN"></em></button>
 
-    <div class="in-h">Enhance <span class="in-q">${info ? `${info.editorRemaining} left this month` : ""}</span></div>
+    <div class="in-h">Enhance <span class="in-q">Free</span></div>
     <select class="ed-inp" id="iPreset">${Object.entries(PRESETS).map(([k, p]) => `<option value="${k}">${esc(p.label)}</option>`).join("")}</select>
-    <button class="ed-btn ed-wide ed-primary" id="iEnh" ${info && info.editorRemaining <= 0 ? "disabled" : ""}>${I.wand}Enhance this clip</button>
-    <p class="in-note">${info && info.editorRemaining <= 0 ? "You’ve used this month’s enhancements. They reset on the 1st." : "Removes noise and echo and evens out the volume, on your device. Uses one enhancement."}${a ? "" : " (This clip’s audio is missing.)"}</p>`;
+    <button class="ed-btn ed-wide ed-primary" id="iEnh">${I.wand}Enhance this clip</button>
+    <p class="in-note">Removes noise and echo and evens out the volume, on your device. Free and unlimited.${a ? "" : " (This clip’s audio is missing.)"}</p>`;
   $("#iName").addEventListener("change", (e) => change(() => { c.name = e.target.value.trim() || "Clip"; }));
   const live = (id, vid, f, fmt) => { const s = $(id); s.addEventListener("input", () => { $(vid).textContent = fmt(+s.value); f(+s.value, false); }); s.addEventListener("change", () => f(+s.value, true)); };
   const setLive = (key) => (v, commit) => { if (commit) { const old = view.__orig; c[key] = old; change(() => { c[key] = v; }); view.__orig = undefined; } else { if (view.__orig === undefined) view.__orig = c[key]; c[key] = v; drawCanvases(); } };

@@ -192,7 +192,7 @@ ${headTags({ title: homeTitle, description: homeDesc, p: "/", ld: homeLd, extra:
   ${section("", `<div class="mk-note"><h2>${esc(pg.note.t)}</h2><p>${esc(pg.note.d)}</p></div>`)}
   ${section("", `<h2>Questions</h2><div class="mk-faq">${pg.faq.map((f) => `<div class="mk-q"><h3>${esc(f.q)}</h3><p>${esc(f.a)}</p></div>`).join("")}</div>`)}
   ${section("", `<h2>More from ${SITE}</h2><div class="mk-grid">${pg.related.map((s) => `<a class="mk-card mk-link" href="/${s}"><h3>${esc(NAMES[s])}</h3><p>${esc(BLURBS[s])}</p></a>`).join("")}</div>`)}
-  ${section("mk-final", `<h2>${pg.slug === "thumbnail-generator" ? "Be first to know." : "Ready when you are."}</h2><p>${pg.slug === "thumbnail-generator" ? "Sign in and keep update emails on." : "Sign in with Google. 5,000 characters a week and five voice enhancements a month are free."}</p><a class="btn-dark" href="${esc(pg.cta.href)}" style="padding:15px 30px">${esc(pg.cta.label)}</a>`)}
+  ${section("mk-final", `<h2>${pg.slug === "thumbnail-generator" ? "Be first to know." : "Ready when you are."}</h2><p>${pg.slug === "thumbnail-generator" ? "Sign in and keep update emails on." : "Sign in with Google. 5,000 characters a week and unlimited voice enhancing are free."}</p><a class="btn-dark" href="${esc(pg.cta.href)}" style="padding:15px 30px">${esc(pg.cta.label)}</a>`)}
 </main>
 <footer id="foot" style="${FOOT_STYLE}">${FOOT_STATIC}</footer>
 </div>`;
@@ -317,7 +317,7 @@ ${urls.map((u) => `  <url>\n    <loc>${BASE}${u.p}</loc>\n    <lastmod>${u.lastm
 
 ## Facts
 - Voice library: ${VOICES.length} ready-made voices: English (US and UK), French, German, Spanish and Portuguese, plus English character voices. Every voice has a sample.
-- Price: free up to 5,000 characters a week (as many generations as you like), then the Basic plan at $10 a month or $100 a year. Basic has unlimited generations of up to 10,000 characters each, voice cloning, the Voice Editor and 40 audio enhancements a month. It renews until cancelled.
+- Price: free up to 5,000 characters a week (as many generations as you like), then the Basic plan at $10 a month or $100 a year. Basic has unlimited generations of up to 10,000 characters each, voice cloning and the Voice Editor. The Voice Enhancer is free and unlimited for everyone. It renews until cancelled.
 - Voice cloning supports English, German, Italian, Portuguese and Spanish, and only for voices the user owns or has permission to use.
 
 ## Pages

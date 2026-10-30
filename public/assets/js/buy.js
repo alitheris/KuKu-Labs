@@ -39,7 +39,7 @@ export function mount(view, { params } = {}) {
       <ul class="buy-list">
         <li>Unlimited text to speech, up to 10,000 characters each</li>
         <li>Voice cloning</li>
-        <li>40 audio enhancements a month (30 in the Voice Enhancer, 10 more in the Voice Editor), up to 30 minutes each</li>
+        <li>The Voice Enhancer, free and unlimited for everyone, up to 30 minutes each</li>
         <li>The Voice Editor: a multitrack studio with unlimited voice generation</li>
         <li>Your last 5 generations kept in your browser</li>
       </ul>

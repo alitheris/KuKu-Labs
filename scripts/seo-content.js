@@ -126,8 +126,8 @@ module.exports = [
     description: "Clean up voice recordings: remove noise, hum and echo, even out the volume and set broadcast loudness. Runs in your browser, nothing uploaded. 5 free a month.",
     kicker: "Voice Enhancer",
     h1: "Studio-grade clean-up for any voice.",
-    lead: "Drop in a podcast, interview, voice-over or video recording and get back clear, even, correctly loud speech. Your audio is never uploaded. Five enhancements a month are free.",
-    answer: "The Voice Enhancer cleans up speech recordings: it removes background noise and echo, evens out the volume and sets the loudness. It runs in your browser, so the recording is not uploaded. Everyone gets 5 enhancements a month free, and Basic gives you 30.",
+    lead: "Drop in a podcast, interview, voice-over or video recording and get back clear, even, correctly loud speech. Your audio is never uploaded. Free and unlimited for everyone.",
+    answer: "The Voice Enhancer cleans up speech recordings: it removes background noise and echo, evens out the volume and sets the loudness. It runs in your browser, so the recording is not uploaded. It is free and unlimited for everyone, with or without a plan.",
     cta: { label: "Enhance a recording free", href: "/#/login" },
     steps: [
       { t: "Drop in your recording", d: "WAV, MP3, M4A, FLAC, OGG, or a video with sound. Free accounts can enhance audio up to 10 minutes long; the Basic plan allows up to 30 minutes." },
@@ -178,7 +178,7 @@ module.exports = [
     ],
     note: { t: "Your projects stay on your computer.", d: "The editor works in your browser. Your audio and projects are kept in your browser’s storage: nothing is uploaded to us." },
     faq: [
-      { q: "Is the Voice Editor free?", a: "Yes. Opening it, editing and exporting are free with a KUKU Labs account. Generating speech inside it uses your text-to-speech allowance (5,000 free characters a week, or unlimited with Basic), and enhancing a clip uses your monthly enhancements (5 free, or 40 with Basic)." },
+      { q: "Is the Voice Editor free?", a: "Yes. Opening it, editing and exporting are free with a KUKU Labs account. Generating speech inside it uses your text-to-speech allowance (5,000 free characters a week, or unlimited with Basic), and enhancing a clip is free and unlimited." },
       { q: "Can I use it on my phone?", a: "No. The Voice Editor needs a larger screen and a mouse or trackpad for precise editing, so it opens on laptops and desktop computers. Text to Speech, Voice Cloning and the Voice Enhancer work on phones." },
       { q: "Which formats can I export?", a: "MP3 at 128, 192, 256 or 320 kbps, and WAV at 16-bit, 24-bit or 32-bit float. You choose the sample rate (22.05 to 96 kHz) and mono or stereo." },
       { q: "Where are my projects saved?", a: "In your browser, on your computer. They are there the next time you open the editor in the same browser. Export anything you want to keep elsewhere." },
@@ -211,7 +211,7 @@ module.exports = [
     faq: [
       { q: "When will the thumbnail generator launch?", a: "We don’t have a date yet. Sign in and keep update emails switched on in your Account, and we’ll email you when it’s ready." },
       { q: "Will it be free?", a: "We haven’t decided the pricing. We’ll announce it at launch." },
-      { q: "What can I use today?", a: "Text to speech with 5,000 free characters a week, voice cloning, and a voice enhancer with five free runs a month." },
+      { q: "What can I use today?", a: "Text to speech with 5,000 free characters a week, voice cloning, and a voice enhancer that is free and unlimited." },
     ],
     related: ["voice-enhancer", "text-to-speech", "pricing"],
     updated: "2026-10-16",
@@ -223,13 +223,13 @@ module.exports = [
     description: "Free to try. Basic is $10 a month or $100 a year, renewing until you cancel. Pro, with scripts and thumbnails, is coming soon.",
     kicker: "Pricing",
     h1: "Free to try. Simple plans after that.",
-    lead: "Sign in with Google and use the free tools straight away. When you want more, Basic gives you unlimited text to speech, voice cloning and 40 audio enhancements a month for $10 a month, or $100 a year. It renews automatically, and you can cancel any time.",
+    lead: "Sign in with Google and use the free tools straight away. When you want more, Basic gives you unlimited text to speech and voice cloning for $10 a month, or $100 a year. It renews automatically, and you can cancel any time.",
     cta: { label: "Buy plan", href: "#plans" },
     cta2: { label: "Try free", href: "/#/login" },
     plansTitle: "Choose your plan",
     plans: [
-      { key: "free", name: "Free", price: { monthly: "$0", yearly: "$0" }, per: { monthly: "forever", yearly: "forever" }, alt: { monthly: "With a Google sign-in", yearly: "With a Google sign-in" }, items: ["5,000 free text-to-speech characters every week, as many generations as you like", "5 audio enhancements a month, up to 10 minutes each", "The Voice Editor: a multitrack studio, free to open", "Hear a sample of all {{VOICES}} voices in the Voice Library"], button: { label: "Try it free", href: "/#/login" } },
-      { key: "basic", name: "Basic", featured: true, price: { monthly: "$10", yearly: "$100" }, per: { monthly: "a month", yearly: "a year" }, alt: { monthly: "or $100 a year: save $20", yearly: "about $8.33 a month · save $20" }, items: ["Unlimited text to speech, up to 10,000 characters each", "{{VOICES}} voices in five languages, each with a sample", "Voice cloning", "The Voice Editor, with unlimited voice generation inside it", "40 audio enhancements a month: 30 in the Voice Enhancer, 10 more in the Voice Editor", "MP3 and WAV downloads", "Your last 5 generations kept in your browser", "Renews automatically · cancel any time"], button: { label: { monthly: "Subscribe · $10 a month", yearly: "Subscribe · $100 a year" }, href: { monthly: "/#/buy?plan=monthly", yearly: "/#/buy?plan=yearly" } } },
+      { key: "free", name: "Free", price: { monthly: "$0", yearly: "$0" }, per: { monthly: "forever", yearly: "forever" }, alt: { monthly: "With a Google sign-in", yearly: "With a Google sign-in" }, items: ["5,000 free text-to-speech characters every week, as many generations as you like", "Unlimited voice enhancing, up to 30 minutes each", "The Voice Editor: a multitrack studio, free to open", "Hear a sample of all {{VOICES}} voices in the Voice Library"], button: { label: "Try it free", href: "/#/login" } },
+      { key: "basic", name: "Basic", featured: true, price: { monthly: "$10", yearly: "$100" }, per: { monthly: "a month", yearly: "a year" }, alt: { monthly: "or $100 a year: save $20", yearly: "about $8.33 a month · save $20" }, items: ["Unlimited text to speech, up to 10,000 characters each", "{{VOICES}} voices in five languages, each with a sample", "Voice cloning", "The Voice Editor, with unlimited voice generation inside it", "Unlimited voice enhancing (free for everyone)", "MP3 and WAV downloads", "Your last 5 generations kept in your browser", "Renews automatically · cancel any time"], button: { label: { monthly: "Subscribe · $10 a month", yearly: "Subscribe · $100 a year" }, href: { monthly: "/#/buy?plan=monthly", yearly: "/#/buy?plan=yearly" } } },
       { key: "pro", name: "Pro", soon: true, price: { monthly: "$20", yearly: "$200" }, per: { monthly: "a month", yearly: "a year" }, alt: { monthly: "or $200 a year: save $40", yearly: "about $16.67 a month · save $40" }, items: ["Everything in Basic", "Unlimited Voice Enhancer", "Script Writer: 10 scripts a month, about 15–18 minutes each", "Thumbnail Generator: 10 professional YouTube thumbnails a month"], button: { label: "Coming soon" } },
     ],
     steps: [
@@ -240,8 +240,8 @@ module.exports = [
     features: [],
     note: { t: "You always see the price first.", d: "You pay on Stripe’s secure page and your plan switches on automatically. We never see your card details. Your subscription renews until you cancel, and you can cancel any time from your Account page. See our Terms for payment and refunds." },
     faq: [
-      { q: "What do I get for free?", a: "5,000 text-to-speech characters every week (as many generations as you like) and 5 voice enhancements every month, each up to 10 minutes. You can also hear a sample of every voice in the Voice Library." },
-      { q: "What does Basic include?", a: "Unlimited text to speech (up to 10,000 characters each), {{VOICES}} voices in five languages, voice cloning, 40 audio enhancements a month (up to 30 minutes each), the Voice Editor and your last 5 generations kept in your browser." },
+      { q: "What do I get for free?", a: "5,000 text-to-speech characters every week (as many generations as you like) and unlimited voice enhancing, each recording up to 30 minutes. You can also hear a sample of every voice in the Voice Library." },
+      { q: "What does Basic include?", a: "Unlimited text to speech (up to 10,000 characters each), {{VOICES}} voices in five languages, voice cloning, the Voice Editor and your last 5 generations kept in your browser." },
       { q: "Is there a yearly plan?", a: "Yes. Basic is $100 a year, about $8.33 a month. That saves $20 compared with paying $10 twelve times. It renews automatically each year until you cancel." },
       { q: "What is Pro?", a: "Pro is coming soon, at $20 a month or $200 a year (saving $40). It will include everything in Basic plus unlimited voice enhancing, 10 scripts a month of about 15–18 minutes and 10 professional YouTube thumbnails a month. It can’t be bought yet, and details may change before it launches." },
       { q: "How do I pay?", a: "You pay by card, or another method Stripe offers where you live, on Stripe’s secure checkout page. Your plan switches on automatically within moments, and we never see your card details. Prefer another way to pay? Contact us." },
@@ -278,7 +278,7 @@ module.exports = [
     faq: [
       { q: "How much can I earn?", a: "You earn $2 for every new subscriber who pays for the first time through your link or coupon code. There is no limit to how many people you can refer." },
       { q: "What does my audience get?", a: "A discount on their first payment: the Basic plan costs $8 instead of $10 for the first month, or $90 instead of $100 for the first year. After that it renews at the normal price, until they cancel." },
-      { q: "When and how do I get paid?", a: "A sale becomes payable after a short holding period (7 days) so refunds can be dealt with. When $20 or more is payable, the Request payout button becomes available. It records your request and opens a ready-written WhatsApp message to us. We then pay you and mark it as paid." },
+      { q: "When and how do I get paid?", a: "A sale becomes payable after a short holding period (7 days) so refunds can be dealt with. When $20 or more is payable, the Request payout button becomes available. It records your request and gives you a ready-written email to send us. We then pay you and mark it as paid." },
       { q: "What is the 6-month program?", a: "Make 50 sales in one calendar month and you are moved to the 6-month program automatically, with nothing to apply for. From then on you earn $2 for every month a customer you referred keeps paying, for up to 6 months from their first payment. A customer who stays for six months earns you $12 instead of $2." },
       { q: "What happens if a customer cancels?", a: "Their payments stop, and so do yours for that customer. For example, a customer who cancels after paying for 3 months earns you $6 (3 × $2). Everything already earned stays yours." },
       { q: "How are the 50 sales counted?", a: "Each new subscriber who pays for the first time through your code or link is one sale. The count runs from the 1st to the last day of each month and starts again on the 1st, so any month can be the one. Refunded sales don’t count. Your dashboard shows your progress, for example “23 of 50 sales this month”." },
@@ -328,7 +328,7 @@ module.exports = [
       ] },
       { h: "Free or Basic: what is the difference?", ul: [
         "Free: 5,000 characters a week, in as many generations as you like, voice cloning included. It resets every Monday.",
-        "Basic: unlimited generations of up to 10,000 characters each, voice cloning, the Voice Editor, 40 audio enhancements a month, and your last five generations kept in your browser.",
+        "Basic: unlimited generations of up to 10,000 characters each, voice cloning, the Voice Editor and your last five generations kept in your browser.",
       ] },
       { h: "Why it can be unlimited", p: [
         "The voice model runs on your own device, in your browser, instead of on a server we have to pay for every time you press the button. That is why we can charge one flat price and not bill you by the character. The first time you use it your browser downloads the model and keeps it, and how fast it speaks depends on your device.",
@@ -741,7 +741,7 @@ module.exports = [
     article: true,
     h1: "How to remove background noise from audio.",
     lead: "Noise, echo and uneven volume are the most common reasons a recording sounds amateur. Some of it you can prevent while you record; the rest you can clean up in a minute, in your browser, without uploading your audio.",
-    answer: "To remove background noise from a speech recording, run it through a speech enhancer: it takes out steady noise and echo, evens out the volume and sets the loudness. KUKU Labs does this in your browser, so the recording is not uploaded. Five enhancements a month are free.",
+    answer: "To remove background noise from a speech recording, run it through a speech enhancer: it takes out steady noise and echo, evens out the volume and sets the loudness. KUKU Labs does this in your browser, so the recording is not uploaded. It is free and unlimited.",
     cta: { label: "Try the Voice Enhancer", href: "/voice-enhancer" },
     cta2: { label: "Sign in with Google", href: "/#/login" },
     steps: [
@@ -766,7 +766,7 @@ module.exports = [
       ] },
       { h: "Clean it up in your browser", p: [
         "Open the [Voice Enhancer](/voice-enhancer), add your recording and press enhance. It removes background noise and echo, evens out the volume and sets the loudness, then you can listen to the result and download it. It runs in your own browser, so the recording is not uploaded to our servers.",
-        "Everyone with an account gets 5 enhancements a month for free, each up to 10 minutes long. The Basic plan gives 40 a month (30 in the Voice Enhancer and 10 more in the Voice Editor), each up to 30 minutes.",
+        "The Voice Enhancer is free and unlimited for everyone with an account, with or without a plan. Each recording can be up to 30 minutes long.",
       ] },
       { h: "What it cannot do", p: [
         "A cleaning tool improves a recording; it cannot rescue every one. A very noisy recording, speech that was never clear, or noise that sounds like a voice may still be audible afterwards. If the result sounds odd, compare it with the original and, if you can, record again with the fixes above.",
@@ -777,7 +777,7 @@ module.exports = [
     ],
     note: { t: "Your audio stays with you.", d: "The Voice Enhancer works in your browser. The recording is not uploaded to our servers." },
     faq: [
-      { q: "Is the Voice Enhancer free?", a: "Yes, within a monthly allowance: 5 enhancements a month, each up to 10 minutes. The Basic plan ($10 a month or $100 a year) gives 40 a month (30 in the Voice Enhancer and 10 more in the Voice Editor), each up to 30 minutes." },
+      { q: "Is the Voice Enhancer free?", a: "Yes, completely. It is free and unlimited for everyone with an account, with or without a plan. Each recording can be up to 30 minutes long." },
       { q: "Is my recording uploaded?", a: "No. It is processed in your browser." },
       { q: "Can it remove music or other voices?", a: "It is made for cleaning up speech: noise, echo and uneven volume. It does not separate music or other speakers from a recording." },
     ],

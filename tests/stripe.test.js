@@ -46,7 +46,7 @@ global.fetch = async (url, o = {}) => {
 const errors = []; console.error = (...a) => { errors.push(a.join(" ")); };
 const origLog = console.log; const out = (...a) => origLog(...a); console.log = () => {};
 
-const app = require("../server/app"); const db = require("../server/db"); const { addMonths, SUB_GRACE_MS } = require("../server/utils/config");
+const app = require("../server/app"); const db = require("../server/db"); const { addMonths } = require("../server/utils/config");
 const B = `http://localhost:${PORT}`; let n = 0, passed = 0;
 async function signIn(email) {
   profile = { sub: "g-" + email, email, name: "Tester", email_verified: true };
@@ -186,23 +186,23 @@ async function test(name, fn) { try { await fn(); passed++; out(`  ✓ ${name}`)
     const u = await userOf("sam@example.com");
     assert.deepStrictEqual([u.stripe_customer_id, u.stripe_subscription_id, u.sub_plan, u.sub_status, u.plan_expires_at || 0], ["cus_test1", "sub_test1", "monthly", "active", 0]);
   });
-  await test("the FIRST paid invoice switches the plan on for a month (plus a few days' slack), once, however often Stripe repeats it", async () => {
+  await test("the FIRST paid invoice switches the plan on to the same date next month (no extra days), once, however often Stripe repeats it", async () => {
     await reset("sam@example.com"); const inv = invoice({ user: idSam, email: "sam@example.com", pi: "pi_first" });
     for (let i = 0; i < 3; i++) assert.strictEqual((await hook(evt("invoice.paid", inv))).status, 200);
-    const u = await userOf("sam@example.com"), want = addMonths(Date.now(), 1) + SUB_GRACE_MS;
-    assert.ok(near(u.plan_expires_at, want), "a month + slack"); assert.deepStrictEqual([u.sub_status, u.sub_plan, u.stripe_subscription_id], ["active", "monthly", "sub_test1"]);
+    const u = await userOf("sam@example.com"), want = addMonths(Date.now(), 1);
+    assert.ok(near(u.plan_expires_at, want), "exactly a month"); assert.deepStrictEqual([u.sub_status, u.sub_plan, u.stripe_subscription_id], ["active", "monthly", "sub_test1"]);
     assert.ok(u.sub_renews_at > Date.now() && near(u.sub_renews_at, addMonths(Date.now(), 1), 20000), "the renewal date is the end of the paid period");
     const rows = await db.all("SELECT * FROM payments WHERE session_id = ?", [inv.id]); assert.strictEqual(rows.length, 1); assert.deepStrictEqual([rows[0].status, rows[0].amount, rows[0].months, rows[0].payment_intent], ["paid", 1000, 1, "pi_first"]);
     const a = await db.all("SELECT action FROM activations WHERE user_id = ?", [idSam]); assert.deepStrictEqual(a.map((x) => x.action), ["stripe_payment"], "one audit line");
     const m = (await me(sam)).plan; assert.ok(m.active && m.subscription && m.subscription.live && m.subscription.plan === "monthly" && m.subscription.cancelAtPeriodEnd === false && m.subscription.renewsAt === u.sub_renews_at);
   });
-  await test("a RENEWAL adds one more period (no extra slack); a yearly one adds twelve months", async () => {
+  await test("a RENEWAL adds one more period from the old date (even when it is paid a little late); a yearly one adds twelve months", async () => {
     const before = (await userOf("sam@example.com")).plan_expires_at;
     await hook(evt("invoice.paid", invoice({ user: idSam, reason: "subscription_cycle" })));
     const after = (await userOf("sam@example.com")).plan_expires_at; assert.ok(near(after, addMonths(before, 1), 2000), "exactly one more month");
     assert.deepStrictEqual((await db.all("SELECT action FROM activations WHERE user_id = ? ORDER BY created_at", [idSam])).map((x) => x.action).slice(-1), ["stripe_renewal"]);
     await reset("sam@example.com"); await hook(evt("invoice.paid", invoice({ user: idSam, plan: "yearly", paid: 10000 })));
-    const y = await userOf("sam@example.com"); assert.ok(near(y.plan_expires_at, addMonths(Date.now(), 12) + SUB_GRACE_MS) && y.sub_plan === "yearly");
+    const y = await userOf("sam@example.com"); assert.ok(near(y.plan_expires_at, addMonths(Date.now(), 12)) && y.sub_plan === "yearly");
   });
   await test("a plan that had already ended starts from today, not from the past", async () => {
     await reset("sam@example.com"); await setPlan("sam@example.com", Date.now() - 40 * 864e5);
@@ -221,9 +221,9 @@ async function test(name, fn) { try { await fn(); passed++; out(`  ✓ ${name}`)
   });
   await test("tax doesn't get in the way (the price is checked before tax), and the length comes from the plan — never from the message", async () => {
     await reset("sam@example.com"); await hook(evt("invoice.paid", invoice({ user: idSam, paid: 1190, subtotal: 1000 })));
-    assert.ok(near((await userOf("sam@example.com")).plan_expires_at, addMonths(Date.now(), 1) + SUB_GRACE_MS), "a taxed monthly payment still gives one month");
+    assert.ok(near((await userOf("sam@example.com")).plan_expires_at, addMonths(Date.now(), 1)), "a taxed monthly payment still gives one month");
     await reset("sam@example.com"); await hook(evt("invoice.paid", invoice({ user: idSam, meta: { app: "kuku-labs", user_id: idSam, plan: "monthly", months: "12" } })));
-    assert.ok(near((await userOf("sam@example.com")).plan_expires_at, addMonths(Date.now(), 1) + SUB_GRACE_MS), "the message claims 12 months for a $10 plan: still one");
+    assert.ok(near((await userOf("sam@example.com")).plan_expires_at, addMonths(Date.now(), 1)), "the message claims 12 months for a $10 plan: still one");
   });
   await test("invoices that aren't ours, free or unpaid are ignored; one without our tag is checked with Stripe first", async () => {
     await reset("sam@example.com"); calls.length = 0;
@@ -251,8 +251,20 @@ async function test(name, fn) { try { await fn(); passed++; out(`  ✓ ${name}`)
     await hook(evt("customer.subscription.updated", subscription({ user: idSam, cancel: false })));
     const s = (await me(sam)).plan.subscription; assert.deepStrictEqual([s.cancelAtPeriodEnd, s.status], [false, "active"]);
   });
-  await test("when the subscription ENDS, access stops right then (the slack is dropped); an OLD subscription ending doesn't touch a newer one", async () => {
-    await reset("sam@example.com"); await hook(evt("invoice.paid", invoice({ user: idSam }))); assert.ok((await userOf("sam@example.com")).plan_expires_at > addMonths(Date.now(), 1));
+  await test("SAME DATE: a renewal paid an hour late keeps the date; while it is on its way the plan keeps working, and a cancelled one stops on its date", async () => {
+    await reset("sam@example.com"); await hook(evt("invoice.paid", invoice({ user: idSam })));
+    const due = Date.now() - 3600 * 1000; // the period ended an hour ago, the renewal is only arriving now
+    await db.run("UPDATE users SET plan_expires_at = ? WHERE email = ?", [due, "sam@example.com"]);
+    assert.strictEqual((await me(sam)).plan.active, true, "still renewing: it keeps working while the payment arrives");
+    await hook(evt("invoice.paid", invoice({ user: idSam, reason: "subscription_cycle", id: "in_late" })));
+    assert.strictEqual((await userOf("sam@example.com")).plan_expires_at, addMonths(due, 1), "continues from the old date, so it never drifts");
+    await db.run("UPDATE users SET plan_expires_at = ?, sub_cancel_at_period_end = 1 WHERE email = ?", [due, "sam@example.com"]);
+    assert.strictEqual((await me(sam)).plan.active, false, "set to end: it stops on its date");
+    await db.run("UPDATE users SET plan_expires_at = ?, sub_cancel_at_period_end = 0 WHERE email = ?", [Date.now() - 4 * 864e5, "sam@example.com"]);
+    assert.strictEqual((await me(sam)).plan.active, false, "never paid after a few days: it stops");
+  });
+  await test("when the subscription ENDS, access stops right then; an OLD subscription ending doesn't touch a newer one", async () => {
+    await reset("sam@example.com"); await hook(evt("invoice.paid", invoice({ user: idSam }))); assert.ok((await userOf("sam@example.com")).plan_expires_at > addMonths(Date.now(), 1) - 60000);
     const endedAt = Math.floor(Date.now() / 1000) - 5;
     await hook(evt("customer.subscription.deleted", { ...subscription({ user: idSam, id: "sub_older" }), status: "canceled", ended_at: endedAt })); // a different (old) subscription
     assert.ok((await userOf("sam@example.com")).plan_expires_at > Date.now(), "the current subscription is untouched");

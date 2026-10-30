@@ -235,7 +235,7 @@ function html() {
     <p style="max-width:620px;margin:18px auto 0;font-size:19px;line-height:1.5;color:#515154">Most voice tools sell credits that run out halfway through the month. KUKU Labs is one flat price, so a retake or a new version never costs extra.</p></div>
   <div class="value-grid" data-r="2">
     <div class="value-col"><div class="value-h">Typical AI voice tools</div><ul><li>Monthly credits or character limits</li><li>Every retake uses up your allowance</li><li>Pay more for longer scripts</li><li>Your text and audio go to their servers</li></ul></div>
-    <div class="value-col on glass"><div class="value-h">KUKU Labs Basic <span>$10 a month</span></div><ul><li>Unlimited text to speech, 10,000 characters each</li><li>102 voices in five languages, plus voice cloning</li><li>The Voice Editor, and 40 enhancements a month</li><li>MP3 and WAV downloads</li><li>Runs on your device: your audio stays with you</li></ul>
+    <div class="value-col on glass"><div class="value-h">KUKU Labs Basic <span>$10 a month</span></div><ul><li>Unlimited text to speech, 10,000 characters each</li><li>102 voices in five languages, plus voice cloning</li><li>The Voice Editor, and unlimited enhancing</li><li>MP3 and WAV downloads</li><li>Runs on your device: your audio stays with you</li></ul>
       <a data-cta href="${signedIn ? "#/buy" : "#/login"}" class="btn-dark" style="margin-top:22px;padding:13px 24px">${signedIn ? "Get Basic" : "Start free"}</a><a href="/pricing" class="value-more">Compare plans</a></div>
   </div>
 </section>

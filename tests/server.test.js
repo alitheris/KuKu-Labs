@@ -498,88 +498,32 @@ const me = async (cookie) => (await req("/api/me", { cookie })).json();
   // ------------------------------------------------------ Voice Enhancer allowance
   const enh = (c, path, body) => req("/api/enhance" + path, { cookie: c, method: body ? "POST" : "GET", body });
 
-  await test("the Voice Enhancer allowance: 5 a month up to 10 minutes for everyone, 30 up to 30 minutes with a plan", async () => {
+  await test("the Voice Enhancer is free and unlimited for everyone, with or without a plan, up to 30 minutes a recording", async () => {
     const free = await signIn({ sub: "g-enh1", email: "enh1@example.com", name: "Enh One" });
-    const m = await me(free);
-    assert.deepStrictEqual({ tier: m.enhance.tier, limit: m.enhance.limit, used: m.enhance.used, remaining: m.enhance.remaining, maxSeconds: m.enhance.maxSeconds }, { tier: "free", limit: 5, used: 0, remaining: 5, maxSeconds: 600 });
-    const d = new Date(); assert.strictEqual(m.enhance.resetsAt, Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1), "resets on the 1st (UTC)");
+    const m = (await me(free)).enhance;
+    assert.deepStrictEqual({ unlimited: m.unlimited, used: m.used, maxSeconds: m.maxSeconds }, { unlimited: true, used: 0, maxSeconds: 1800 });
+    for (let i = 0; i < 50; i++) assert.strictEqual((await enh(free, "/start", { seconds: 120, source: i % 2 ? "editor" : "enhancer" })).status, 200, "run " + (i + 1));
+    assert.strictEqual((await me(free)).enhance.used, 50, "each run is counted, never refused");
     const paid = await signIn({ sub: "g-enh2", email: "enh2@example.com", name: "Enh Two" });
     await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { userId: (await me(paid)).user.id } });
-    const p = (await me(paid)).enhance;
-    assert.deepStrictEqual({ tier: p.tier, limit: p.limit, maxSeconds: p.maxSeconds }, { tier: "paid", limit: 30, maxSeconds: 1800 });
+    assert.deepStrictEqual((await me(paid)).enhance.maxSeconds, 1800, "the same for a plan");
     assert.strictEqual((await enh(null, "/start", { seconds: 60 })).status, 401, "needs a signed-in account");
   });
 
-  await test("a free account is refused audio longer than 10 minutes, and the refusal costs nothing", async () => {
+  await test("audio longer than 30 minutes is refused (and not counted); bad lengths are rejected; a cancelled run is removed, only by its owner", async () => {
     const c = await signIn({ sub: "g-enh3", email: "enh3@example.com", name: "Enh Three" });
-    const long = await enh(c, "/start", { seconds: 601 + 3 });
+    const long = await enh(c, "/start", { seconds: 1800 + 3 });
     assert.strictEqual(long.status, 403);
-    const j = await long.json(); assert.strictEqual(j.code, "too_long"); assert.ok(/10 minutes/.test(j.error), j.error);
+    const j = await long.json(); assert.strictEqual(j.code, "too_long"); assert.ok(/30 minutes/.test(j.error), j.error);
     assert.strictEqual((await me(c)).enhance.used, 0, "nothing was counted");
-    assert.strictEqual((await enh(c, "/start", { seconds: 600 })).status, 200, "exactly 10:00 is allowed");
+    const ok = await enh(c, "/start", { seconds: 1800 }); assert.strictEqual(ok.status, 200, "exactly 30:00 is allowed");
     for (const bad of [0, -5, "abc", null, 99999]) assert.strictEqual((await enh(c, "/start", { seconds: bad })).status, 400, `bad length ${bad}`);
-  });
-
-  await test("the 6th free run in a month is refused; giving a run back frees the slot", async () => {
-    const c = await signIn({ sub: "g-enh4", email: "enh4@example.com", name: "Enh Four" });
-    const ids = [];
-    for (let i = 0; i < 5; i++) { const r = await enh(c, "/start", { seconds: 120 }); assert.strictEqual(r.status, 200, "run " + (i + 1)); ids.push((await r.json()).id); }
-    assert.strictEqual((await me(c)).enhance.remaining, 0);
-    const sixth = await enh(c, "/start", { seconds: 120 }); assert.strictEqual(sixth.status, 429);
-    const sj = await sixth.json(); assert.strictEqual(sj.code, "quota"); assert.ok(/reset on/.test(sj.error), sj.error);
-    await enh(c, "/cancel", { id: ids[0] });
-    assert.strictEqual((await me(c)).enhance.remaining, 1, "the cancelled run was given back");
-    assert.strictEqual((await enh(c, "/start", { seconds: 120 })).status, 200);
+    const { id } = await ok.json();
     const other = await signIn({ sub: "g-enh5", email: "enh5@example.com", name: "Enh Five" });
-    assert.strictEqual((await enh(other, "/cancel", { id: ids[1] })).status, 200);
-    assert.strictEqual((await me(c)).enhance.used, 5, "nobody can give back someone else's run");
-  });
-
-  await test("ten simultaneous starts can never exceed the allowance", async () => {
-    const c = await signIn({ sub: "g-enh6", email: "enh6@example.com", name: "Enh Six" });
-    const rs = await Promise.all(Array.from({ length: 10 }, () => enh(c, "/start", { seconds: 60 })));
-    const okCount = rs.filter((r) => r.status === 200).length;
-    assert.strictEqual(okCount, 5, rs.map((r) => r.status).join());
-    assert.ok(rs.filter((r) => r.status !== 200).every((r) => r.status === 429));
-    assert.strictEqual((await me(c)).enhance.used, 5);
-  });
-
-  await test("last month's runs don't count, and a plan raises both limits", async () => {
-    const c = await signIn({ sub: "g-enh7", email: "enh7@example.com", name: "Enh Seven" });
-    const id = (await me(c)).user.id, d = new Date(), lastMonth = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - 5 * 864e5;
-    for (let i = 0; i < 5; i++) await db.run(`INSERT INTO enhance_usage (id, user_id, created_at, seconds) VALUES (?, ?, ?, 60)`, ["old" + i + id, id, lastMonth]);
-    assert.strictEqual((await me(c)).enhance.used, 0, "last month is forgotten");
-    for (let i = 0; i < 5; i++) assert.strictEqual((await enh(c, "/start", { seconds: 60 })).status, 200);
-    assert.strictEqual((await enh(c, "/start", { seconds: 60 })).status, 429);
-    await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { userId: id } });
-    assert.strictEqual((await enh(c, "/start", { seconds: 1700 })).status, 200, "a plan allows 30 minutes");
-    assert.strictEqual((await me(c)).enhance.remaining, 30 - 6);
-    assert.strictEqual((await enh(c, "/start", { seconds: 1805 })).status, 403, "…but not more than 30");
-  });
-
-  await test("Basic: 40 enhancements a month in all, at most 30 of them in the Voice Enhancer; the Voice Editor can use the rest", async () => {
-    const c = await signIn({ sub: "g-enh40", email: "enh40@example.com", name: "Enh Forty" });
-    const id = (await me(c)).user.id;
-    await req("/api/admin/users/activate", { cookie: adminCookie, method: "POST", body: { userId: id } });
-    let info = (await me(c)).enhance; assert.deepStrictEqual([info.limit, info.remaining, info.total.limit, info.editorRemaining], [30, 30, 40, 40]);
-    for (let i = 0; i < 5; i++) assert.strictEqual((await enh(c, "/start", { seconds: 60, source: "editor" })).status, 200);
-    info = (await me(c)).enhance; assert.deepStrictEqual([info.remaining, info.editorRemaining], [30, 35], "5 used in the Editor: the Enhancer still has its 30");
-    const rs = await Promise.all(Array.from({ length: 34 }, () => enh(c, "/start", { seconds: 60 }))); // more than 30 at once, in the Enhancer tab
-    assert.strictEqual(rs.filter((r) => r.status === 200).length, 30, "never more than 30 in the Enhancer tab");
-    const refused = await (await enh(c, "/start", { seconds: 60 })).json();
-    assert.strictEqual(refused.code, "quota"); assert.ok(/in the Voice Enhancer/.test(refused.error) && /5 to use in the Voice Editor/.test(refused.error), refused.error);
-    for (let i = 0; i < 5; i++) assert.strictEqual((await enh(c, "/start", { seconds: 60, source: "editor" })).status, 200, "the Editor uses what is left");
-    const last = await enh(c, "/start", { seconds: 60, source: "editor" }); assert.strictEqual(last.status, 429, "40 in all");
-    info = (await me(c)).enhance; assert.deepStrictEqual([info.total.used, info.remaining, info.editorRemaining], [40, 0, 0]);
-  });
-
-  await test("free accounts: the 5 a month are shared between the Voice Enhancer and the Voice Editor", async () => {
-    const c = await signIn({ sub: "g-enhfree", email: "enhfree@example.com", name: "Enh Free" });
-    for (let i = 0; i < 3; i++) assert.strictEqual((await enh(c, "/start", { seconds: 60, source: "editor" })).status, 200);
-    let info = (await me(c)).enhance; assert.deepStrictEqual([info.remaining, info.used, info.editorRemaining], [2, 3, 2]);
-    for (let i = 0; i < 2; i++) assert.strictEqual((await enh(c, "/start", { seconds: 60 })).status, 200);
-    assert.strictEqual((await enh(c, "/start", { seconds: 60 })).status, 429);
-    assert.strictEqual((await enh(c, "/start", { seconds: 60, source: "editor" })).status, 429);
+    await enh(other, "/cancel", { id });
+    assert.strictEqual((await me(c)).enhance.used, 1, "nobody can remove someone else's run");
+    await enh(c, "/cancel", { id });
+    assert.strictEqual((await me(c)).enhance.used, 0);
   });
 
   await test("cross-site requests can't spend allowance, and deleting the account deletes the usage records", async () => {

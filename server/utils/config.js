@@ -53,7 +53,7 @@ function legalConfig(req) {
     siteUrl: baseUrl(req),
     price: "US$10",
     priceYearly: "US$100",
-    updated: "October 26, 2026",
+    updated: "October 30, 2026",
   };
 }
 
@@ -87,7 +87,9 @@ function subscriptionInfo(user) {
 function planInfo(user) {
   const expiresAt = Number(user?.plan_expires_at) || 0;
   const now = Date.now();
-  const active = expiresAt > now;
+  // past its date but still renewing (the renewal payment is on its way): keep working for a short while
+  const renewing = ["active", "trialing"].includes(user?.sub_status) && !Number(user?.sub_cancel_at_period_end) && expiresAt > 0 && now < expiresAt + SUB_GRACE_MS;
+  const active = expiresAt > now || renewing;
   return {
     active,
     expiresAt: expiresAt || null,
@@ -118,30 +120,18 @@ function freeInfo(user, used, now = Date.now()) {
   return { weekly: FREE_WEEKLY_CHARS, used: Math.min(u, FREE_WEEKLY_CHARS), remaining: Math.max(0, FREE_WEEKLY_CHARS - u), resetsAt: weekBounds(now).end };
 }
 
-// ---- The Voice Enhancer's monthly allowance ----------------------------------------------
-// Everyone who is signed in gets a free allowance; an active plan gets a bigger one. It is counted per
-// calendar month (UTC), so it resets on the 1st. Each run counts once, whatever the length (up to the cap).
-// `total` is the month's allowance across the whole site; `limit` is how many of those can be used in the Voice Enhancer tab itself.
-// The Voice Editor can use what is left of the total: with Basic, 30 in the Enhancer + at least 10 more in the Editor (40 in all).
-const ENHANCE_LIMITS = {
-  free: { limit: 5, total: 5, maxSeconds: 10 * 60 },
-  paid: { limit: 30, total: 40, maxSeconds: 30 * 60 },
-};
+// ---- The Voice Enhancer ---------------------------------------------------------------------
+// Free and unlimited for everyone who is signed in, with a plan or without (it runs on the person's own device). Each run is still
+// counted, per calendar month (UTC), only so the Account page can show how much was enhanced. One recording can be up to 30 minutes.
+const ENHANCE_MAX_SECONDS = 30 * 60;
 function monthBounds(now = Date.now()) {
   const d = new Date(now);
   return { start: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1), end: Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) };
 }
-/**
- * `used` is this month's runs in all ({ all, editor } or just a number: all of them in the Enhancer). limit / used / remaining describe the
- * Enhancer tab (what it can still run: its own cap, and never more than is left of the total); total / editorRemaining describe the month.
- */
+/** `used` is this month's runs ({ all, editor } or just a number). */
 function enhanceInfo(user, used, now = Date.now()) {
-  const tier = planInfo(user).active ? "paid" : "free";
-  const t = ENHANCE_LIMITS[tier];
-  const all = typeof used === "number" ? used : Number(used.all) || 0, editor = typeof used === "number" ? 0 : Number(used.editor) || 0;
-  const left = Math.max(0, t.total - all);
-  const remaining = Math.max(0, Math.min(t.limit - (all - editor), left));
-  return { tier, limit: t.limit, maxSeconds: t.maxSeconds, used: t.limit - remaining, remaining, total: { limit: t.total, used: all, remaining: left }, editorRemaining: left, resetsAt: monthBounds(now).end };
+  const all = typeof used === "number" ? used : Number(used.all) || 0;
+  return { unlimited: true, maxSeconds: ENHANCE_MAX_SECONDS, used: all, resetsAt: monthBounds(now).end };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -168,8 +158,9 @@ const PLANS = {
   yearly: { key: "yearly", interval: "year", months: 12, amountCents: 10000, currency: "usd", name: "Basic plan (yearly)" },
 };
 const PLAN = PLANS.monthly; // (older code and tests)
-// A renewal is charged about an hour after a period ends, so a subscriber gets a few days of slack that is added ONCE, when they first subscribe
-// (renewals then add whole periods on top of it). When a subscription ends, access stops right then, whatever slack was left.
+// A plan runs to the same date the next month (bought on 4 December: until 4 January). Stripe charges a renewal about an hour after the
+// period ends, so a subscription that is still renewing keeps working for up to SUB_GRACE_MS after that date while the payment comes in
+// (see planInfo); the date the person sees never moves. A cancelled subscription stops on its date.
 const SUB_GRACE_MS = 3 * 24 * 3600 * 1000;
 function stripeSettings() {
   const env = process.env;
@@ -202,8 +193,9 @@ function publicConfig() {
   return {
     paymentsEnabled: stripeSettings().enabled, // true when people can pay for a plan online
     googleEnabled: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
-    supportContact: process.env.SUPPORT_CONTACT || "",
-    supportLabel: process.env.SUPPORT_LABEL || "",
+    // people reach the owner by email only: the contact link is always a mailto: (a WhatsApp or other link in SUPPORT_CONTACT is ignored)
+    supportContact: /^mailto:/i.test((process.env.SUPPORT_CONTACT || "").trim()) ? process.env.SUPPORT_CONTACT.trim() : contactEmail() ? `mailto:${contactEmail()}` : "",
+    supportLabel: /whats\s*app|wa\.me/i.test(process.env.SUPPORT_LABEL || "") ? "" : process.env.SUPPORT_LABEL || "",
   };
 }
 
@@ -219,4 +211,4 @@ function nodePatched(version = process.versions.node) {
 }
 
 module.exports = {
-  nodePatched, PLAN, PLANS, SUB_GRACE_MS, subscriptionInfo, stripeSettings, emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, hasEngineAccess, FREE_WEEKLY_CHARS, weekBounds, freeInfo, ENHANCE_LIMITS, monthBounds, enhanceInfo, DEVICE_MAX_CHARS, dayBounds, addMonths, publicConfig, DAY };
+  nodePatched, PLAN, PLANS, SUB_GRACE_MS, subscriptionInfo, stripeSettings, emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, hasEngineAccess, FREE_WEEKLY_CHARS, weekBounds, freeInfo, ENHANCE_MAX_SECONDS, monthBounds, enhanceInfo, DEVICE_MAX_CHARS, dayBounds, addMonths, publicConfig, DAY };

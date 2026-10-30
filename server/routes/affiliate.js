@@ -122,10 +122,10 @@ router.post("/payout-request", requireAuth, async (req, res) => {
   const message = A.payoutMessage({ name: req.user.name, email: req.user.email, code: aff.code, requestCode: reqRow.code, amountCents: Number(reqRow.amount_cents) });
   if (fresh) {
     await A.event(db, aff.id, "user", req.user.email, "payout_requested", { code: reqRow.code, cents: Number(reqRow.amount_cents) });
-    const to = (process.env.AFFILIATE_NOTIFY_EMAIL || process.env.CONTACT_EMAIL || String(process.env.ADMIN_EMAILS || "").split(",")[0] || "").trim();
+    const to = A.payoutEmail();
     if (to) sendNotice({ to, replyTo: req.user.email, subject: `Affiliate payout request ${reqRow.code}: ${A.money(reqRow.amount_cents)} (${req.user.email})`, text: `${message}\n\nFind them in the admin page → Affiliates (search ${reqRow.code}), pay them, then press “Mark paid”.` }).catch(() => { /* email isn't set up: the request is still recorded and shown in the admin page */ });
   }
-  res.json({ request: { code: reqRow.code, amountCents: Number(reqRow.amount_cents), createdAt: Number(reqRow.created_at) }, whatsapp: { url: A.whatsappUrl(message), message } });
+  res.json({ request: { code: reqRow.code, amountCents: Number(reqRow.amount_cents), createdAt: Number(reqRow.created_at) }, email: { to: A.payoutEmail(), url: A.payoutMailto(reqRow.code, message), message } });
 });
 
 router.post("/validate", requireAuth, async (req, res) => {

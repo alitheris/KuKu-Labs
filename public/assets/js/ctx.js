@@ -35,10 +35,10 @@ export const ctx = {
   },
 };
 
-/** Only allows safe link schemes for the owner-configured contact link. */
+/** The owner's contact link: email only. */
 export function contactHref() {
   const c = (ctx.config && ctx.config.supportContact) || "";
-  return /^(mailto:|https?:\/\/|tel:)/i.test(c) ? c : "";
+  return /^mailto:/i.test(c) ? c : "";
 }
 
 /** True when people can pay for a plan online (the server has Stripe set up). */

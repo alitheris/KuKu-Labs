@@ -122,10 +122,10 @@ export async function mount(view) {
     <div class="card aff-payout" data-r="4">
       <div class="lbl" style="font-size:15px">Payout</div>
       <div class="aff-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
-      <p class="acct-note" style="margin:8px 0 14px">${d.request ? `Payout request <b>${esc(d.request.code)}</b> for ${money(d.request.amountCents)} is recorded. Message us on WhatsApp so we can pay you, and we’ll mark it as paid here.`
+      <p class="acct-note" style="margin:8px 0 14px">${d.request ? `Payout request <b>${esc(d.request.code)}</b> for ${money(d.request.amountCents)} is recorded. Email it to us so we can pay you, and we’ll mark it as paid here.`
         : s.payableCents >= d.minPayoutCents ? `You have ${money(s.payableCents)} ready to pay out.` : `The minimum payout is ${money(d.minPayoutCents)}. ${s.payableCents ? `You need ${money(need)} more.` : `Earnings become payable ${d.holdDays} days after each sale.`}`}</p>
       <div class="acct-btns" id="payBtns">
-        ${d.request ? `<button class="btn-dark" id="wa" style="padding:12px 22px;font-size:15px">Message us on WhatsApp</button>` : `<button class="btn-dark" id="ask" style="padding:12px 22px;font-size:15px" ${d.canRequest ? "" : "disabled"}>Request payout</button>`}
+        ${d.request ? `<button class="btn-dark" id="wa" style="padding:12px 22px;font-size:15px">Email us your request</button>` : `<button class="btn-dark" id="ask" style="padding:12px 22px;font-size:15px" ${d.canRequest ? "" : "disabled"}>Request payout</button>`}
       </div>
       <div class="aff-waBox" id="waBox" hidden></div>
     </div>
@@ -139,8 +139,9 @@ export async function mount(view) {
     const showWa = (r) => {
       const box = view.querySelector("#waBox");
       box.hidden = false;
-      box.innerHTML = `<p class="acct-note" style="margin:0 0 10px">Your request <b>${esc(r.request.code)}</b> (${money(r.request.amountCents)}) is recorded. Send us this message on WhatsApp:</p><pre class="aff-msg">${esc(r.whatsapp.message)}</pre><div class="acct-btns"><a class="btn-dark" href="${esc(r.whatsapp.url)}" target="_blank" rel="noopener" style="padding:12px 22px;font-size:15px">Open WhatsApp</a><button class="btn-ghost" id="cpm" style="padding:12px 22px;font-size:15px">Copy message</button></div>`;
-      box.querySelector("#cpm").onclick = () => copy(r.whatsapp.message, "The message");
+      const m = r.email;
+      box.innerHTML = `<p class="acct-note" style="margin:0 0 10px">Your request <b>${esc(r.request.code)}</b> (${money(r.request.amountCents)}) is recorded. Email us this message${m.to ? ` at <b>${esc(m.to)}</b>` : ""}:</p><pre class="aff-msg">${esc(m.message)}</pre><div class="acct-btns">${m.url ? `<a class="btn-dark" href="${esc(m.url)}" style="padding:12px 22px;font-size:15px">Open email</a>` : ""}<button class="btn-ghost" id="cpm" style="padding:12px 22px;font-size:15px">Copy message</button></div>`;
+      box.querySelector("#cpm").onclick = () => copy(m.message, "The message");
     };
     const request = async (btn) => {
       btn.disabled = true;

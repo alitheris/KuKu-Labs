@@ -22,7 +22,6 @@ const TERMS_VERSION = "2026-10-26";
 const DAY = 86400000;
 
 const holdDays = () => { const n = Number(process.env.AFFILIATE_HOLD_DAYS); return Number.isFinite(n) && n >= 0 && n <= 90 ? n : 7; }; // time for refunds to show up before money becomes payable
-const whatsappNumber = () => String(process.env.AFFILIATE_WHATSAPP || "923368877992").replace(/\D/g, "");
 
 // ---------------------------------------------------------------------------------------------- codes
 const RESERVED = new Set(["ADMIN", "KUKU", "KUKULABS", "SUPPORT", "STAFF", "OFFICIAL", "FREE", "TEST", "STRIPE", "PAYPAL", "NULL", "UNDEFINED", "ROOT", "HELP", "SALE", "PROMO", "DISCOUNT", "COUPON", "AFFILIATE", "OWNER"]);
@@ -248,15 +247,20 @@ function payoutMessage({ name, email, code, requestCode, amountCents }) {
     `Amount: ${money(amountCents)}`,
   ].join("\n");
 }
-const whatsappUrl = (message) => `https://wa.me/${whatsappNumber()}?text=${encodeURIComponent(message)}`;
+/** Where an affiliate emails their payout request (the same address the owner is notified at), or "" when none is set. */
+const payoutEmail = () => (process.env.AFFILIATE_NOTIFY_EMAIL || process.env.CONTACT_EMAIL || String(process.env.ADMIN_EMAILS || "").split(",")[0] || "").trim();
+const payoutMailto = (requestCode, message) => {
+  const to = payoutEmail();
+  return to ? `mailto:${to}?subject=${encodeURIComponent(`Affiliate payout request ${requestCode}`)}&body=${encodeURIComponent(message)}` : "";
+};
 
 /** Unique-visitor key for click counting: a keyed hash of the visitor's cookie (never the cookie, never an address). */
 const visitorHash = (token) => sign(["visitor", token]);
 const today = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
 
 module.exports = {
-  COMMISSION_CENTS, DISCOUNT_CENTS, MIN_PAYOUT_CENTS, BONUS_MONTHS, PROMO_SALES, monthBounds, monthSales, promotionProgress, MAX_STRIKES, TERMS_VERSION, holdDays, whatsappNumber,
+  COMMISSION_CENTS, DISCOUNT_CENTS, MIN_PAYOUT_CENTS, BONUS_MONTHS, PROMO_SALES, monthBounds, monthSales, promotionProgress, MAX_STRIKES, TERMS_VERSION, holdDays, payoutEmail,
   secretConfigured, validateCode, newLinkCode, newRequestCode, normalizeEmail, sign, commissionSig, payoutSig, commissionOk, payoutOk,
   event, strike, tamperedKeys, ledgers, creditInTx, reverseForInvoiceTx, resolveReferral, ReferralError, referralCouponId,
-  money, payoutMessage, whatsappUrl, visitorHash, today,
+  money, payoutMessage, payoutMailto, visitorHash, today,
 };

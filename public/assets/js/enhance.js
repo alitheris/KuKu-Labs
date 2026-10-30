@@ -3,7 +3,7 @@
 // Studio-grade speech clean-up that runs entirely on the person's own device: neural noise + room removal
 // (DeepFilterNet3 on ONNX Runtime), then hum removal, de-essing, clarity EQ, volume levelling and true
 // broadcast loudness normalisation. The server is only asked "may this person run one more?" (monthly allowance).
-import { ctx, contactHref } from "./ctx.js";
+import { ctx } from "./ctx.js";
 import { api, esc, toast, fmtTime } from "./api.js";
 import { EnhanceEngine, decodeToMono48k, probeDuration, ReadError, PRESETS } from "./enhance-engine.js";
 import { createEq, barCountFor } from "./eq.js";
@@ -27,7 +27,6 @@ const E = {
 const PLAY = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>';
 const PAUSE = '<svg width="14" height="14" viewBox="0 0 14 14"><rect x="2.5" y="1.5" width="3.2" height="11" rx="1" fill="currentColor"/><rect x="8.3" y="1.5" width="3.2" height="11" rx="1" fill="currentColor"/></svg>';
 const fmtMB = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.round(b / 1024) + " KB");
-const fmtDay = (ms) => new Date(ms).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
 const lufs = (v) => (isFinite(v) ? v.toFixed(1) : "—");
 
 // A free result that hasn't been downloaded is lost when the page closes: warn before that.
@@ -119,13 +118,9 @@ export function mount(body, host) {
   function paintQuota() {
     const q = ctx.enhance, el = $("#enQuota");
     if (!q) { el.innerHTML = ""; return; }
-    const href = contactHref();
     const mins = Math.round(q.maxSeconds / 60);
-    const free = q.tier === "free";
-    el.innerHTML = `<span class="tag ${q.remaining > 0 ? "on" : "exp"}">${q.remaining} of ${q.limit} left</span>
-      <span>${free ? "Free this month (shared with the Voice Editor)" : "Your plan this month"} · up to ${mins} minutes each · resets ${fmtDay(q.resetsAt)}</span>
-      ${!free && q.total && q.editorRemaining > q.remaining ? `<span class="enh-up">Plus ${q.editorRemaining - q.remaining} more in the <a href="/editor" target="_blank" rel="noopener">Voice Editor</a>.</span>` : ""}
-      ${free ? `<span class="enh-up"><a href="#/buy">With Basic</a>: 40 a month (30 here, 10 more in the Voice Editor), up to 30 minutes each.</span>` : ""}`;
+    el.innerHTML = `<span class="tag on">Free · unlimited</span>
+      <span>Enhance as many recordings as you like, up to ${mins} minutes each.</span>`;
   }
   async function choose(file) {
     if (!file || E.phase === "running") return;
@@ -135,7 +130,7 @@ export function mount(body, host) {
     if (E.file !== file) return;
     E.fileSeconds = secs;
     const q = ctx.enhance;
-    if (secs && q && secs > q.maxSeconds + 2) E.fileError = `This recording is ${fmtTime(secs)} long. ${q.tier === "free" ? "The free allowance" : "Your plan"} covers audio up to ${Math.round(q.maxSeconds / 60)} minutes.`;
+    if (secs && q && secs > q.maxSeconds + 2) E.fileError = `This recording is ${fmtTime(secs)} long. The Voice Enhancer handles recordings up to ${Math.round(q.maxSeconds / 60)} minutes.`;
     paintFile(); paintGo();
   }
   dz.addEventListener("click", () => { if (E.phase !== "running") input.click(); });
@@ -146,8 +141,7 @@ export function mount(body, host) {
   dz.addEventListener("drop", (e) => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) choose(f); });
 
   function paintGo() {
-    const q = ctx.enhance;
-    const out = q && q.remaining <= 0;
+    const out = false; // free and unlimited
     const ok = E.file && !E.fileError && E.phase !== "running" && !out;
     go.style.opacity = ok ? 1 : 0.4;
     go.disabled = !ok;

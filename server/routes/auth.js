@@ -117,7 +117,7 @@ async function me(req, res) {
     },
     plan: planInfo(req.user),
     free: freeInfo(req.user, await freeUsedThisWeek(req.user.id)), // the free weekly allowance (null with a plan)
-    enhance, // the Voice Enhancer's monthly allowance: { tier, limit, used, remaining, maxSeconds, resetsAt }
+    enhance, // the Voice Enhancer (free and unlimited): { unlimited, used this month, maxSeconds, resetsAt }
     config,
   });
 }

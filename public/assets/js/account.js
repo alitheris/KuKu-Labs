@@ -52,7 +52,7 @@ function planView(plan, free) {
     tag: "off",
     label: "No plan yet",
     lines: [`<div class="acct-row"><span>Plan</span><b>None</b></div>`, freeVoiceRow(free)],
-    note: `${payEnabled() ? "Subscribe to the Basic plan" : "Contact us to activate the Basic plan"}: $10 a month, or $100 a year, for unlimited text to speech and voice cloning and 40 audio enhancements a month. It renews automatically and you can cancel any time.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
+    note: `${payEnabled() ? "Subscribe to the Basic plan" : "Contact us to activate the Basic plan"}: $10 a month, or $100 a year, for unlimited text to speech and voice cloning. The Voice Enhancer is free for everyone. It renews automatically and you can cancel any time.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
   };
 }
 
@@ -182,9 +182,9 @@ export function mount(view, { params } = {}) {
         <div class="us-sub">${dev.unlimited ? "Unlimited, so the bar never fills · up to " + n(dev.maxChars) + " characters per generation" : `Free: ${n(d.free ? d.free.weekly : 5000)} characters a week, resets ${d.free ? day(d.free.resetsAt) : "Monday"}; unlimited comes with the Basic plan`}${dev.month.seconds ? ` · ${mins(dev.month.seconds)} of audio this month` : ""}</div>
         ${dev.total.generations ? `<div class="us-sub" style="margin-top:4px">All time: ${n(dev.total.generations)} generations · ${n(dev.total.chars)} characters</div>` : ""}</div>`;
     // Voice Enhancer
-    const enhHtml = `<div class="us-sec" data-us="enhance"><div class="us-h"><span>Voice Enhancer</span><span class="us-pill">${en.remaining} of ${en.limit} left</span></div>
-        <div class="acct-row"><span>Used this month</span><b>${en.used} of ${en.limit}</b></div>${meter(en.used, en.limit, "Voice Enhancer runs used this month")}
-        <div class="us-sub">${mins(en.secondsThisMonth)} of audio enhanced this month · up to ${Math.round(en.maxSeconds / 60)} min each · resets ${day(en.resetsAt)}</div></div>`;
+    const enhHtml = `<div class="us-sec" data-us="enhance"><div class="us-h"><span>Voice Enhancer</span><span class="us-pill">∞ Free</span></div>
+        <div class="acct-row"><span>This month</span><b>${n(en.used)} enhancement${en.used === 1 ? "" : "s"}</b></div>
+        <div class="us-sub">Free and unlimited for everyone · ${mins(en.secondsThisMonth)} of audio enhanced this month · up to ${Math.round(en.maxSeconds / 60)} min each</div></div>`;
     $("#usage").innerHTML = deviceHtml + enhHtml;
   }
   api.get("/api/usage").then(paintUsage).catch(() => { const u = $("#usage"); if (u) u.innerHTML = `<p class="acct-note">We couldn’t load your usage just now. Reload the page to try again.</p>`; });
