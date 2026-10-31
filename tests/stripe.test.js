@@ -405,6 +405,20 @@ async function test(name, fn) { try { await fn(); passed++; out(`  ✓ ${name}`)
     await hook(evt("invoice.paid", invoice({ user: idZero, sub: "sub_zero", paid: 0, subtotal: 1000 })));
     assert.strictEqual(Number((await userOf("zero@example.com")).plan_expires_at) || 0, 0);
   });
+  await test("ONCE PER PERSON: someone who used a coupon can't use it again (even after their plan ends); other people still can", async () => {
+    const five = await signIn("five@example.com"), idFive = (await userOf("five@example.com")).id;
+    const m = { ...meta({ user: idFive }), owner_coupon: fiveId };
+    await hook(evt("invoice.paid", invoice({ user: idFive, sub: "sub_five", paid: 500, subtotal: 1000, meta: m, email: "five@example.com" })));
+    await hook(evt("invoice.paid", invoice({ user: idFive, sub: "sub_five", paid: 500, subtotal: 1000, meta: m, email: "five@example.com" }))); // a second first-invoice for the same person
+    assert.strictEqual(Number((await db.get("SELECT uses FROM owner_coupons WHERE id = ?", [fiveId])).uses), 1, "one person counts once");
+    await db.run("UPDATE users SET sub_status = 'canceled', stripe_subscription_id = NULL, plan_expires_at = 0 WHERE id = ?", [idFive]);
+    const v = await (await post("/api/affiliate/validate", five, { code: "FIVEOFF" })).json();
+    assert.strictEqual(v.valid, false); assert.ok(/once per person/.test(v.message), v.message);
+    const r = await post("/api/stripe/checkout", five, { plan: "monthly", code: "FIVEOFF" });
+    assert.strictEqual(r.status, 400); assert.ok(/once per person/.test((await r.json()).error));
+    const other = await signIn("other5@example.com");
+    assert.strictEqual((await (await post("/api/affiliate/validate", other, { code: "FIVEOFF" })).json()).valid, true, "someone else still can");
+  });
   await test("DELETING a coupon deletes it in Stripe too, and the code stops working at once", async () => {
     calls.length = 0;
     assert.strictEqual((await post(`/api/admin/coupons/${fiveId}/delete`, sam, {})).status, 403);

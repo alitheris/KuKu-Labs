@@ -209,6 +209,19 @@ const SCHEMA = [
     created_at INTEGER NOT NULL,
     created_by TEXT
   )`,
+  // who has used which of the owner's coupons (each person can use a coupon once)
+  `CREATE TABLE IF NOT EXISTS owner_coupon_uses (
+    coupon_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    used_at INTEGER NOT NULL,
+    PRIMARY KEY (coupon_id, user_id)
+  )`,
+  // affiliate codes their owner deleted: nobody else can take them (people may still have them written down)
+  `CREATE TABLE IF NOT EXISTS affiliate_retired_codes (
+    code TEXT PRIMARY KEY,
+    affiliate_id TEXT NOT NULL,
+    retired_at INTEGER NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS app_settings (
     key TEXT PRIMARY KEY,
     value TEXT

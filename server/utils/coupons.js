@@ -39,7 +39,7 @@ function normalize(body) {
 
 /** Is this code already someone's affiliate code or link, or another coupon? (A code must mean one thing only.) */
 async function codeTaken(code) {
-  return !!(await db.get(`SELECT 1 AS x FROM owner_coupons WHERE code = ? UNION ALL SELECT 1 FROM affiliates WHERE code = ? OR link_code = ? LIMIT 1`, [code, code, code]));
+  return !!(await db.get(`SELECT 1 AS x FROM owner_coupons WHERE code = ? UNION ALL SELECT 1 FROM affiliates WHERE code = ? OR link_code = ? UNION ALL SELECT 1 FROM affiliate_retired_codes WHERE code = ? LIMIT 1`, [code, code, code, code]));
 }
 
 /** Makes the coupon in Stripe, then saves it. */
@@ -84,6 +84,7 @@ async function remove(client, id) {
     catch (e) { if (!(e && (e.code === "resource_missing" || e.statusCode === 404))) throw new CouponError(`Stripe couldn’t delete the coupon: ${String((e && e.message) || "").slice(0, 160)}`, 502); }
   }
   await db.run(`DELETE FROM owner_coupons WHERE id = ?`, [id]);
+  await db.run(`DELETE FROM owner_coupon_uses WHERE coupon_id = ?`, [id]);
   return row;
 }
 
@@ -110,9 +111,14 @@ function describe(row) {
   return { plan: row.plan, priceCents: row.price_cents, duration: row.duration, months: row.months, text: `${price} ${span}` };
 }
 
-/** One more person has used it (counted when their first payment is confirmed, inside that payment's own step). */
-const countUseTx = (tx, id) => tx.run(`UPDATE owner_coupons SET uses = uses + 1 WHERE id = ?`, [id]);
+/** One more person has used it (counted when their first payment is confirmed, inside that payment's own step). Each person counts once. */
+async function countUseTx(tx, id, userId) {
+  const r = await tx.run(`INSERT OR IGNORE INTO owner_coupon_uses (coupon_id, user_id, used_at) VALUES (?, ?, ?)`, [id, userId, Date.now()]);
+  if (r.changes) await tx.run(`UPDATE owner_coupons SET uses = uses + 1 WHERE id = ?`, [id]);
+}
+/** Has this person already used this coupon? (Each person can use a coupon once.) */
+const usedBy = async (id, userId) => !!(await db.get(`SELECT 1 AS x FROM owner_coupon_uses WHERE coupon_id = ? AND user_id = ?`, [id, userId]));
 
 const list = () => db.all(`SELECT * FROM owner_coupons ORDER BY created_at DESC LIMIT 500`);
 
-module.exports = { CouponError, normalize, create, remove, byCode, unusable, describe, countUseTx, list, randomCode, codeTaken };
+module.exports = { CouponError, normalize, create, remove, byCode, unusable, describe, countUseTx, usedBy, list, randomCode, codeTaken };

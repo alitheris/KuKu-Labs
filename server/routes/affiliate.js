@@ -84,9 +84,11 @@ router.post("/coupon", requireAuth, async (req, res) => {
     const link = A.newLinkCode();
     try {
       const done = await db.transaction(async (tx) => {
-        if (await tx.get(`SELECT 1 AS x FROM affiliates WHERE code = ? OR link_code = ? UNION ALL SELECT 1 FROM owner_coupons WHERE code = ?`, [v.code, v.code, v.code])) return "taken";
-        if (await tx.get(`SELECT 1 AS x FROM affiliates WHERE code = ? OR link_code = ?`, [link, link])) return "retry";
-        const r = await tx.run(`UPDATE affiliates SET code = ?, link_code = ?, coupon_set_at = ? WHERE id = ? AND code IS NULL`, [v.code, link, Date.now(), aff.id]);
+        if (await tx.get(`SELECT 1 AS x FROM affiliates WHERE code = ? OR link_code = ? UNION ALL SELECT 1 FROM owner_coupons WHERE code = ? UNION ALL SELECT 1 FROM affiliate_retired_codes WHERE code = ? AND affiliate_id != ?`, [v.code, v.code, v.code, v.code, aff.id])) return "taken";
+        if (!aff.link_code && await tx.get(`SELECT 1 AS x FROM affiliates WHERE code = ? OR link_code = ?`, [link, link])) return "retry";
+        // a new code after deleting the old one keeps the same personal link
+        const r = await tx.run(`UPDATE affiliates SET code = ?, link_code = COALESCE(link_code, ?), coupon_set_at = ? WHERE id = ? AND code IS NULL`, [v.code, link, Date.now(), aff.id]);
+        if (r.changes) await tx.run(`DELETE FROM affiliate_retired_codes WHERE code = ? AND affiliate_id = ?`, [v.code, aff.id]);
         return r.changes ? "ok" : "already";
       });
       if (done === "retry") continue;
@@ -102,11 +104,26 @@ router.post("/coupon", requireAuth, async (req, res) => {
   fail(res, 503, "busy", "Please try again.");
 });
 
+// Deletes the affiliate's coupon code: it stops working at once, and they can choose a new one (their link stays the same).
+// Sales already made keep counting for them. A deleted code is retired: nobody else can take it.
+router.post("/coupon/delete", requireAuth, async (req, res) => {
+  const aff = await affiliateOf(req.user.id);
+  if (!aff) return fail(res, 403, "not_affiliate", "Activate your affiliate account first.");
+  if (await guard(req, res, aff)) return;
+  if (!aff.code) return fail(res, 409, "no_code", "You don’t have a coupon code right now.");
+  await db.transaction(async (tx) => {
+    await tx.run(`INSERT OR REPLACE INTO affiliate_retired_codes (code, affiliate_id, retired_at) VALUES (?, ?, ?)`, [aff.code, aff.id, Date.now()]);
+    await tx.run(`UPDATE affiliates SET code = NULL WHERE id = ? AND code = ?`, [aff.id, aff.code]);
+  });
+  await A.event(db, aff.id, "user", req.user.email, "coupon_deleted", { code: aff.code });
+  res.json(await dashboard(await affiliateOf(req.user.id), req));
+});
+
 router.post("/payout-request", requireAuth, async (req, res) => {
   const aff = await affiliateOf(req.user.id);
   if (!aff) return fail(res, 403, "not_affiliate", "Activate your affiliate account first.");
   if (await guard(req, res, aff)) return;
-  if (aff.status !== "active" || !aff.code) return fail(res, 403, "paused", "Your affiliate account can’t request a payout right now.");
+  if (aff.status !== "active") return fail(res, 403, "paused", "Your affiliate account can’t request a payout right now.");
   const d = await dashboard(aff, req);
   if (d.underReview) return fail(res, 409, "review", "Your account is being reviewed, so payouts are on hold for now. We’ll be in touch.");
   let reqRow = await db.get(`SELECT * FROM affiliate_requests WHERE affiliate_id = ? AND status = 'open'`, [aff.id]);
@@ -132,7 +149,7 @@ router.post("/validate", requireAuth, async (req, res) => {
   const aff = await affiliateOf(req.user.id);
   if (await guard(req, res, aff)) return;
   const own = await C.byCode(req.body?.code); // the owner's own coupon codes: a custom price
-  if (own) { const why = C.unusable(own); return res.json(why ? { valid: false, message: why } : { valid: true, via: "coupon", custom: C.describe(own) }); }
+  if (own) { const why = C.unusable(own) || ((await C.usedBy(own.id, req.user.id)) ? "You’ve already used this code. Each code can be used once per person." : null); return res.json(why ? { valid: false, message: why } : { valid: true, via: "coupon", custom: C.describe(own) }); }
   try {
     const r = await A.resolveReferral(req.user, { code: req.body?.code, ref: req.body?.ref });
     res.json(r ? { valid: true, via: r.via, discountCents: A.DISCOUNT_CENTS } : { valid: false });
