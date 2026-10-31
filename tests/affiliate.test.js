@@ -265,6 +265,21 @@ const KEYS_SECRET = ["bonus", "recurring", "strikes", "recurring_months", "sig",
     assert.ok(!(await db.all("SELECT visitor FROM affiliate_clicks")).some((r) => /^[a-f0-9]{32}$/.test(r.visitor) && jar.endsWith(r.visitor)), "the cookie itself is never stored, only a keyed hash of it");
   });
 
+  await test("DELETE CODE: the affiliate can delete their code; it stops working, nobody else can take it, they choose a new one and keep their link and sales", async () => {
+    const e = await signIn("deleter@example.com"); const first = await make(e, "OLDCODE1"); const a = await affOf("deleter@example.com");
+    const buyerC = await signIn(buyer("del"));
+    assert.strictEqual((await json(await post("/api/affiliate/validate", buyerC, { code: "OLDCODE1" }))).valid, true);
+    assert.strictEqual((await post("/api/affiliate/coupon/delete", await signIn("stranger@example.com"), {})).status, 403, "only an affiliate");
+    const d = await json(await post("/api/affiliate/coupon/delete", e, {}));
+    assert.deepStrictEqual([d.code, d.link], [null, first.link], "code gone, link kept");
+    assert.strictEqual((await json(await post("/api/affiliate/validate", buyerC, { code: "OLDCODE1" }))).valid, false, "the old code stops working");
+    assert.strictEqual((await post("/api/affiliate/coupon/delete", e, {})).status, 409, "nothing left to delete");
+    const thief = await signIn("thief@example.com"); await post("/api/affiliate/activate", thief, { accept: true });
+    assert.strictEqual((await post("/api/affiliate/coupon", thief, { code: "OLDCODE1" })).status, 409, "a deleted code is retired: nobody else can take it");
+    const n = await json(await post("/api/affiliate/coupon", e, { code: "NEWCODE1" }));
+    assert.deepStrictEqual([n.code, n.link], ["NEWCODE1", first.link]);
+    assert.strictEqual((await affOf("deleter@example.com")).id, a.id);
+  });
   await test("PAYOUT REQUEST: only from $20 payable; it returns the ready-written email (to the owner's address, with their email, code and a request ID); asking again gives the same request", async () => {
     const e = await signIn("payee@example.com"); await make(e, "PAYEE20"); const a = await affOf("payee@example.com");
     let r = await post("/api/affiliate/payout-request", e, {}); assert.deepStrictEqual([r.status, (await json(r)).code], [400, "below_minimum"]); assert.strictEqual((await dash(e)).canRequest, false);

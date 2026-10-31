@@ -8,6 +8,7 @@ const Stripe = require("stripe");
 const db = require("../db");
 const { stripeSettings, addMonths, baseUrl, PLANS, SUB_GRACE_MS } = require("./config");
 const Affiliate = require("./affiliate");
+const Coupons = require("./coupons");
 
 const APP_TAG = "kuku-labs"; // stamped on every session we create, so we never act on someone else's payments in a shared account
 
@@ -192,7 +193,7 @@ async function fulfillInvoice(invoice, { client } = {}) {
     await tx.run(`UPDATE users SET plan_expires_at = ?, stripe_customer_id = COALESCE(?, stripe_customer_id), stripe_subscription_id = ?, sub_status = 'active', sub_plan = ?, sub_renews_at = COALESCE(?, sub_renews_at) WHERE id = ?`, [after, customerId, subId, plan.key, periodEndOfInvoice(invoice), user.id]);
     await audit(tx, user.id, first ? "stripe_payment" : "stripe_renewal", months, before, after);
     const credit = await Affiliate.creditInTx(tx, { invoice, user, meta, first, now }); // the referrer earns, in the same all-or-nothing step
-    if (first && meta.owner_coupon) await tx.run(`UPDATE owner_coupons SET uses = uses + 1 WHERE id = ?`, [meta.owner_coupon]); // one more person used the owner's coupon
+    if (first && meta.owner_coupon) await Coupons.countUseTx(tx, meta.owner_coupon, user.id); // one more person used the owner's coupon (each person once)
     return { status: "fulfilled", userId: user.id, expiresAt: after, renewal: !first, affiliate: credit && credit.status };
   }));
 }

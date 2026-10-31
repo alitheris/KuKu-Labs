@@ -49,6 +49,7 @@ router.post("/checkout", requireAuth, async (req, res) => {
     const why = C.unusable(own);
     if (why) return fail(res, 400, "referral", why);
     if (own.plan !== plan.key) return fail(res, 400, "referral", `That code is for the ${own.plan} plan. Switch to ${own.plan === "yearly" ? "Yearly" : "Monthly"} to use it.`);
+    if (await C.usedBy(own.id, user.id)) return fail(res, 400, "referral", "You’ve already used this code. Each code can be used once per person.");
   }
   let referral = null;
   if (!own) { try { referral = await A.resolveReferral(user, { code: req.body?.code, ref: req.body?.ref }); } catch (e) { if (e instanceof A.ReferralError) return fail(res, 400, "referral", e.message); throw e; } }

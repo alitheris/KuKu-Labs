@@ -79,7 +79,7 @@ export async function mount(view) {
     view.innerHTML = `<section class="sec-pad acct">${head("Choose your coupon code.")}
     <div class="card" data-r="1">
       <div class="lbl" style="font-size:16px">Your coupon code</div>
-      <p class="acct-note" style="margin-top:6px">This is what people type to get $2 off. Choose one your audience will remember: 4 to 20 letters and numbers. <b>It is permanent</b>, and only you can have it. When you choose it, we create your personal link.</p>
+      <p class="acct-note" style="margin-top:6px">This is what people type to get $2 off. Choose one your audience will remember: 4 to 20 letters and numbers. Only you can have it. You can delete it later and choose a new one; your personal link stays the same.</p>
       <input id="code" class="inp aff-code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="for example ALEX10" aria-label="Coupon code">
       <div class="acct-btns"><button class="btn-dark" id="make" style="padding:14px 28px;font-size:16px">Create my code and link</button></div>
       <div class="buy-err" id="err" role="alert" hidden></div>
@@ -87,7 +87,7 @@ export async function mount(view) {
     const input = view.querySelector("#code"), err = view.querySelector("#err");
     input.addEventListener("input", () => { input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); err.hidden = true; });
     view.querySelector("#make").onclick = async (e) => {
-      if (!confirm(`Your code will be ${input.value.toUpperCase()} for good. Continue?`)) return;
+      if (!confirm(`Your code will be ${input.value.toUpperCase()}. Continue?`)) return;
       e.target.disabled = true;
       try { d = await api.post("/api/affiliate/coupon", { code: input.value }); paint(); toast("Your code and link are ready."); }
       catch (er) { e.target.disabled = false; err.textContent = er.message; err.hidden = false; }
@@ -115,7 +115,7 @@ export async function mount(view) {
     ${promoCard(d)}
     <div class="card aff-share" data-r="3">
       <div class="lbl" style="font-size:15px">Your coupon code and link</div>
-      <div class="aff-row"><span>Coupon code</span><code id="cCode">${esc(d.code)}</code><button class="pillbtn" data-copy="code">Copy</button></div>
+      <div class="aff-row"><span>Coupon code</span><code id="cCode">${esc(d.code)}</code><button class="pillbtn" data-copy="code">Copy</button><button class="pillbtn" id="delCode">Delete</button></div>
       <div class="aff-row"><span>Your link</span><code id="cLink">${esc(d.link)}</code><button class="pillbtn" data-copy="link">Copy</button></div>
       <p class="acct-note" style="margin:6px 0 0">People who use either one pay ${money(1000 - d.discountCents.monthly)} instead of $10 for their first month (or ${money(10000 - d.discountCents.yearly)} instead of $100 for their first year), and you earn ${money(d.commissionCents)} for each one. Please say clearly that you earn a commission when you share them.</p>
     </div>
@@ -135,6 +135,13 @@ export async function mount(view) {
       ${d.payouts.length ? `<div class="lbl" style="font-size:15px;margin-top:20px">Paid to you</div><div class="aff-list">${d.payouts.map((p) => `<div class="aff-li"><span>${esc(fmtDate(p.at))}</span><span>${money(p.amountCents)}</span></div>`).join("")}</div>` : ""}
     </div>
     <p class="buy-fine" style="margin-top:18px">By being an affiliate you agree to the <a href="/affiliate-terms" target="_blank" rel="noopener">Affiliate Terms</a>. ${ok ? "" : ""}</p></section>`;
+    const del = view.querySelector("#delCode");
+    if (del) del.onclick = async () => {
+      if (!confirm(`Delete the code ${d.code}? It stops working right away and can’t be used by anyone again. You’ll choose a new code next; your link stays the same, and sales you already made still count.`)) return;
+      del.disabled = true;
+      try { d = await api.post("/api/affiliate/coupon/delete", {}); paint(); toast("Code deleted. Choose a new one."); }
+      catch (er) { del.disabled = false; toast(er.message || "We couldn’t delete it. Please try again."); }
+    };
     view.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = () => (b.dataset.copy === "code" ? copy(d.code, "Your code") : copy(d.link, "Your link"))));
     const showWa = (r) => {
       const box = view.querySelector("#waBox");

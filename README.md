@@ -201,7 +201,7 @@ Tests: `tests/stripe.test.js` (signatures, renewals, wrong amounts, failures, ca
 
 **Where it appears**
 - *Account page*: an **Affiliate program** card next to the account settings (join, or open the dashboard).
-- `#/affiliate`: join (a screen with the rules and "by pressing the button below you agree to our Affiliate Terms and Conditions"), choose the code (once, permanent), then the dashboard: earnings, payable, pending, paid, link clicks, people who bought, sales, the code and link with Copy buttons, recent sales, and the payout button (greyed out until $20 is payable).
+- `#/affiliate`: join (a screen with the rules and "by pressing the button below you agree to our Affiliate Terms and Conditions"), choose the code (it can be deleted from the dashboard and a new one chosen; a deleted code is retired for good and the link stays the same), then the dashboard: earnings, payable, pending, paid, link clicks, people who bought, sales, the code and link with Copy buttons, recent sales, and the payout button (greyed out until $20 is payable).
 - *The top bar* shows **Affiliate** for anyone whose affiliate account is active.
 - `/affiliate-program` (public, in the footer of every page) and `/affiliate-terms` (the full terms).
 - *Admin page → Affiliates*: everyone, with clicks, buyers, sales, earned, on hold, payable and paid; a badge for each open payout request (with its reference); search by email, code or reference; **Details** (every sale with the buyer, payouts, and an activity trail); **Mark paid**; suspend / ban; and the owner-only bonus switch.
@@ -223,7 +223,7 @@ What stops tampering:
 4. **Signed ledger.** Every commission and payout row carries an HMAC made with a server-side secret (`AFFILIATE_SECRET`, or derived from `SESSION_SECRET`). If a row is edited, forged, or a reversed sale is flipped back to active, the signature no longer matches: the row counts for nothing, that person's payouts freeze, and the admin page shows a warning. Someone who can edit the database but does not have the secret cannot fix the signatures.
 5. **Payouts are append-only entries** made only by an admin; "payable" is always *computed*, never stored; two simultaneous clicks on *Mark paid* pay once.
 6. **Tamper guard.** An affiliate whose request contains fields no honest page sends (money, status, ids, "bonus"...) gets a strike; three strikes **pause** the account automatically (earnings frozen), and the owner sees it. A human decides on a ban. A ban signs the person out everywhere at once, blocks the email (in any spelling: capitals, `+tag`, Gmail dots) from signing in again, and cancels their open payout request.
-7. **Codes and links are unique** (database rule, also under simultaneous requests), permanent, and never the same as each other.
+7. **Codes and links are unique** (database rule, also under simultaneous requests) and never the same as each other. A deleted code is retired: nobody can take it again. The owner's coupon codes can each be used **once per person** (and by as many people as the coupon allows).
 8. **Money is held** for 7 days (refund window), and an account with unpaid earnings can't be deleted.
 9. Every important action is written to an audit trail (who, what, when).
 
