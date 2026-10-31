@@ -34,9 +34,9 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
   await test("a new account starts at zero, and the answer has Text to Speech and the Voice Enhancer", async () => {
     const j = await (await get("/api/usage", paid)).json();
     assert.deepStrictEqual([j.device.unlimited, j.device.maxChars, j.device.today.generations, j.device.month.chars, j.device.total.generations], [true, 10000, 0, 0, 0]);
-    assert.deepStrictEqual([j.enhance.limit, j.enhance.used, j.enhance.remaining, j.enhance.secondsThisMonth], [30, 0, 30, 0]);
+    assert.deepStrictEqual([j.enhance.unlimited, j.enhance.used, j.enhance.secondsThisMonth], [true, 0, 0]);
     const f = await (await get("/api/usage", free)).json();
-    assert.deepStrictEqual([f.device.unlimited, f.device.maxChars, f.enhance.limit], [false, 5000, 5]);
+    assert.deepStrictEqual([f.device.unlimited, f.device.maxChars, f.enhance.unlimited], [false, 5000, true]);
   });
   await test("an on-device generation is recorded as a count — and only once, however many times it is reported", async () => {
     const a = await post("/api/usage/device", paid, { id: "gen-0001-abcd", chars: 1200, seconds: 80 });
@@ -58,7 +58,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
     }
     assert.strictEqual((await (await get("/api/usage", paid)).json()).device.total.generations, 2);
   });
-  await test("without access to the engine (no plan, no free voice started) nothing is recorded", async () => {
+  await test("a free account can't record usage it didn't reserve from its weekly allowance", async () => {
     const r = await post("/api/usage/device", free, { id: "free-gen-0001", chars: 100, seconds: 5 });
     assert.strictEqual(r.status, 403);
     assert.strictEqual((await db.get("SELECT COUNT(*) AS n FROM tts_usage WHERE user_id = ?", [await idOf("u-free@example.com")])).n, 0);
@@ -76,7 +76,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
     const id = await idOf("u-paid@example.com");
     await db.run("INSERT INTO enhance_usage (id, user_id, created_at, seconds) VALUES ('e1', ?, ?, 600), ('e2', ?, ?, 300)", [id, Date.now(), id, Date.now()]);
     const j = (await (await get("/api/usage", paid)).json()).enhance;
-    assert.deepStrictEqual([j.used, j.remaining, j.secondsThisMonth, j.maxSeconds], [2, 28, 900, 1800]);
+    assert.deepStrictEqual([j.used, j.unlimited, j.secondsThisMonth, j.maxSeconds], [2, true, 900, 1800]);
   });
   await test("a sanity limit stops one account from flooding the records", async () => {
     const who = await signIn("u-flood@example.com"); await paidUntil("u-flood@example.com"); const id = await idOf("u-flood@example.com");
@@ -86,7 +86,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
   });
   await test("what is stored is only a count: no text, no audio, no voice", async () => {
     const cols = (await db.all("PRAGMA table_info(tts_usage)")).map((c) => c.name).sort();
-    assert.deepStrictEqual(cols, ["chars", "created_at", "id", "seconds", "user_id"]);
+    assert.deepStrictEqual(cols, ["chars", "created_at", "free", "id", "seconds", "user_id"]); // (free: counted against the free weekly allowance)
   });
   await test("deleting the account removes its usage records", async () => {
     const who = await signIn("u-gone@example.com"); await paidUntil("u-gone@example.com"); const id = await idOf("u-gone@example.com");

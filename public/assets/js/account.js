@@ -11,16 +11,14 @@ import { listVoices, deleteVoice } from "./voice-store.js";
 
 const DAY = 864e5;
 
-function freeVoiceRow(trial) {
-  const s = trial && trial.state;
-  const label = s === "available" ? "1 available" : s === "started" ? "In progress" : s === "used" ? "Used" : "";
-  return label ? `<div class="acct-row"><span>Free voice</span><b>${label}</b></div>` : "";
+function freeVoiceRow(free) {
+  return free ? `<div class="acct-row"><span>Free this week</span><b>${free.remaining.toLocaleString()} of ${free.weekly.toLocaleString()} characters left</b></div>` : "";
 }
 
 const priceOf = (plan) => (plan === "yearly" ? "$100 a year" : "$10 a month");
 const planName = (plan) => (plan === "yearly" ? "Basic (yearly)" : "Basic");
 
-function planView(plan, trial) {
+function planView(plan, free) {
   const sub = plan && plan.subscription;
   if (plan && plan.active) {
     const d = plan.daysLeft;
@@ -53,8 +51,8 @@ function planView(plan, trial) {
   return {
     tag: "off",
     label: "No plan yet",
-    lines: [`<div class="acct-row"><span>Plan</span><b>None</b></div>`, freeVoiceRow(trial)],
-    note: `${payEnabled() ? "Subscribe to the Basic plan" : "Contact us to activate the Basic plan"}: $10 a month, or $100 a year, for unlimited text to speech and voice cloning and 40 audio enhancements a month. It renews automatically and you can cancel any time.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
+    lines: [`<div class="acct-row"><span>Plan</span><b>None</b></div>`, freeVoiceRow(free)],
+    note: `${payEnabled() ? "Subscribe to the Basic plan" : "Contact us to activate the Basic plan"}: $10 a month, or $100 a year, for unlimited text to speech and voice cloning. The Voice Enhancer is free for everyone. It renews automatically and you can cancel any time.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
   };
 }
 
@@ -130,7 +128,7 @@ export function mount(view, { params } = {}) {
   const $ = (id) => view.querySelector(id);
   // ---- the plan card (drawn again after cancelling or resuming)
   function paintPlan() {
-    const pv = planView(ctx.plan, ctx.trial);
+    const pv = planView(ctx.plan, ctx.free);
     const sub = ctx.plan && ctx.plan.subscription;
     const live = !!(sub && sub.live), active = !!(ctx.plan && ctx.plan.active), ended = !!(ctx.plan && ctx.plan.everActive && !active);
     const btn = "padding:12px 22px;font-size:15px";
@@ -177,16 +175,16 @@ export function mount(view, { params } = {}) {
     const dev = d.device, en = d.enhance;
     // Text to speech (unlimited): a count, and a bar that grows with use but can never fill
     const fill = 100 * (1 - Math.exp(-dev.month.generations / 40));
-    const deviceHtml = `<div class="us-sec" data-us="device"><div class="us-h"><span>Text to speech</span><span class="us-pill ${dev.unlimited ? "" : "off"}">${dev.unlimited ? "∞ Unlimited" : "Free voice"}</span></div>
+    const deviceHtml = `<div class="us-sec" data-us="device"><div class="us-h"><span>Text to speech</span><span class="us-pill ${dev.unlimited ? "" : "off"}">${dev.unlimited ? "∞ Unlimited" : `${n(d.free ? d.free.remaining : 0)} of ${n(d.free ? d.free.weekly : 5000)} left this week`}</span></div>
         <div class="acct-row"><span>Today</span><b>${n(dev.today.generations)} generation${dev.today.generations === 1 ? "" : "s"} · ${n(dev.today.chars)} characters</b></div>
         <div class="acct-row"><span>This month</span><b>${n(dev.month.generations)} generation${dev.month.generations === 1 ? "" : "s"} · ${n(dev.month.chars)} characters</b></div>
         <div class="us-inf" role="progressbar" aria-label="Text to speech generations this month (unlimited)" aria-valuenow="${dev.month.generations}"><i style="width:${fill.toFixed(1)}%"></i></div>
-        <div class="us-sub">${dev.unlimited ? "Unlimited, so the bar never fills" : "Your plan includes one free voice; unlimited comes with the Basic plan"} · up to ${n(dev.maxChars)} characters per generation${dev.month.seconds ? ` · ${mins(dev.month.seconds)} of audio this month` : ""}</div>
+        <div class="us-sub">${dev.unlimited ? "Unlimited, so the bar never fills · up to " + n(dev.maxChars) + " characters per generation" : `Free: ${n(d.free ? d.free.weekly : 5000)} characters a week, resets ${d.free ? day(d.free.resetsAt) : "Monday"}; unlimited comes with the Basic plan`}${dev.month.seconds ? ` · ${mins(dev.month.seconds)} of audio this month` : ""}</div>
         ${dev.total.generations ? `<div class="us-sub" style="margin-top:4px">All time: ${n(dev.total.generations)} generations · ${n(dev.total.chars)} characters</div>` : ""}</div>`;
     // Voice Enhancer
-    const enhHtml = `<div class="us-sec" data-us="enhance"><div class="us-h"><span>Voice Enhancer</span><span class="us-pill">${en.remaining} of ${en.limit} left</span></div>
-        <div class="acct-row"><span>Used this month</span><b>${en.used} of ${en.limit}</b></div>${meter(en.used, en.limit, "Voice Enhancer runs used this month")}
-        <div class="us-sub">${mins(en.secondsThisMonth)} of audio enhanced this month · up to ${Math.round(en.maxSeconds / 60)} min each · resets ${day(en.resetsAt)}</div></div>`;
+    const enhHtml = `<div class="us-sec" data-us="enhance"><div class="us-h"><span>Voice Enhancer</span><span class="us-pill">∞ Free</span></div>
+        <div class="acct-row"><span>This month</span><b>${n(en.used)} enhancement${en.used === 1 ? "" : "s"}</b></div>
+        <div class="us-sub">Free and unlimited for everyone · ${mins(en.secondsThisMonth)} of audio enhanced this month · up to ${Math.round(en.maxSeconds / 60)} min each</div></div>`;
     $("#usage").innerHTML = deviceHtml + enhHtml;
   }
   api.get("/api/usage").then(paintUsage).catch(() => { const u = $("#usage"); if (u) u.innerHTML = `<p class="acct-note">We couldn’t load your usage just now. Reload the page to try again.</p>`; });

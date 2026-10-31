@@ -110,6 +110,7 @@ function visual(kind, N, big) {
   const cap = q("[data-cap]"), sel = q("[data-sel]"), ptxt = q("[data-ptxt]"), sq = q("[data-sq]"), sqin = q("[data-sqin]"), c2 = q("[data-c2]");
   const L = [q("[data-l0]"), q("[data-l1]"), q("[data-l2]")];
   let lastCap = null;
+  const prev = [];
 
   function update(ms) {
     const o = anim(kind, ms, N);
@@ -117,12 +118,13 @@ function visual(kind, N, big) {
     if (cap && o.cap !== lastCap) { cap.textContent = o.cap; lastCap = o.cap; }
     if (bars.length) {
       for (let i = 0; i < bars.length; i++) {
-        const b = o.bars[i], s = bars[i].style;
-        s.height = b.h.toFixed(1) + "%";
-        s.flex = b.f.toFixed(3);
-        s.margin = `0 ${b.m.toFixed(2)}px`;
-        s.opacity = b.o.toFixed(3);
-        s.background = b.c;
+        const b = o.bars[i], s = bars[i].style, last = prev[i] || (prev[i] = {});
+        const h = b.h.toFixed(0) + "%", f = b.f.toFixed(2), m = `0 ${b.m.toFixed(1)}px`, op = b.o.toFixed(2);
+        if (last.h !== h) s.height = last.h = h; // (only what changed: every write can make the browser lay the page out again)
+        if (last.f !== f) s.flex = last.f = f;
+        if (last.m !== m) s.margin = last.m = m;
+        if (last.o !== op) s.opacity = last.o = op;
+        if (last.c !== b.c) s.background = last.c = b.c;
       }
     }
     if (sel) sel.style.opacity = o.sel.toFixed(3);
@@ -165,7 +167,7 @@ function html() {
       <div data-sd="${i}" style="max-height:0;opacity:0;overflow:hidden;transition:max-height .7s cubic-bezier(.16,1,.3,1),opacity .6s;color:#515154;font-size:17px;line-height:1.5;max-width:380px;padding-top:6px">${t.desc} ${t.text}</div></div>`
   ).join("");
   const panels = TOOLS.map(
-    (t, i) => `<div class="panel" data-pn="${i}" style="position:absolute;inset:0;border-radius:30px;padding:32px;display:flex;flex-direction:column;background:rgba(255,255,255,.66);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);border:1px solid rgba(255,255,255,.9);box-shadow:0 1px 0 #fff inset,0 40px 90px -30px rgba(40,60,120,.25),0 0 0 .5px rgba(0,0,0,.07);opacity:0;transform:translateY(24px) scale(.98);transition:opacity .7s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1);pointer-events:none">
+    (t, i) => `<div class="panel" data-pn="${i}" style="position:absolute;inset:0;border-radius:30px;padding:32px;display:flex;flex-direction:column;background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.9);box-shadow:0 1px 0 #fff inset,0 40px 90px -30px rgba(40,60,120,.25),0 0 0 .5px rgba(0,0,0,.07);opacity:0;transform:translateY(24px) scale(.98);transition:opacity .7s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1);pointer-events:none">
       <div style="font-size:13px;color:#86868b;font-weight:500">${t.tag}${t.live ? "" : ` <span class="soon" style="margin-left:6px">Coming soon</span>`}</div>
       <div style="margin-top:12px;font-size:clamp(18px,2.2vw,28px);line-height:1.35;letter-spacing:-.025em;font-weight:500">${t.text}</div>
       <div style="flex:1"></div>
@@ -174,11 +176,11 @@ function html() {
 
   return `
 <section class="hero" style="position:relative;text-align:center;overflow:hidden">
-  <div id="blob" class="glow" style="position:absolute;left:50%;top:20px;width:1100px;height:640px;transform:translate(-50%,0);will-change:transform;pointer-events:none;background:radial-gradient(closest-side at 28% 55%,rgba(110,150,255,.32),transparent),radial-gradient(closest-side at 70% 40%,rgba(255,170,200,.28),transparent),radial-gradient(closest-side at 52% 75%,rgba(150,225,215,.30),transparent);filter:blur(50px)"></div>
+  <div id="blob" class="glow" style="position:absolute;left:50%;top:20px;width:1100px;height:640px;transform:translate(-50%,0);pointer-events:none;background:radial-gradient(closest-side at 28% 55%,rgba(110,150,255,.32),transparent),radial-gradient(closest-side at 70% 40%,rgba(255,170,200,.28),transparent),radial-gradient(closest-side at 52% 75%,rgba(150,225,215,.30),transparent)"></div>
   <div style="position:relative;max-width:900px;margin:0 auto">
     <div style="animation:kin 1.2s cubic-bezier(.16,1,.3,1) both;font-size:15px;font-weight:500;color:#6e6e73"><a href="${signedIn ? "#/studio" : "/voice-editor"}" class="hero-new"><b>New</b> The Voice Editor is here →</a></div>
     <h1 class="hero-h" style="animation:kin 1.3s .1s cubic-bezier(.16,1,.3,1) both;margin:14px 0 0;line-height:1;letter-spacing:-.05em;font-weight:600">Unlimited voiceovers.<br>One flat price.</h1>
-    <p class="hero-p" style="animation:kin 1.3s .25s cubic-bezier(.16,1,.3,1) both;margin:28px auto 0;max-width:600px;line-height:1.45;color:#515154;font-weight:400">Natural AI voices in five languages, voice cloning, a studio-grade enhancer and a multitrack Voice Editor, in your browser. No credits, no per-character pricing: $10 a month, and your first voice is free.</p>
+    <p class="hero-p" style="animation:kin 1.3s .25s cubic-bezier(.16,1,.3,1) both;margin:28px auto 0;max-width:600px;line-height:1.45;color:#515154;font-weight:400">Natural AI voices in five languages, voice cloning, a studio-grade enhancer and a multitrack Voice Editor, in your browser. No credits, no per-character pricing: $10 a month, and 5,000 characters a week are free.</p>
     <div style="animation:kin 1.3s .4s cubic-bezier(.16,1,.3,1) both;margin-top:36px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
       <a data-cta data-cta-hero href="${signedIn ? "#/studio" : "#/login"}" class="btn-dark" style="padding:14px 26px">${signedIn ? "Open Studio" : "Start free"}</a>
       <a href="/pricing" class="btn-ghost">See pricing</a>
@@ -187,7 +189,7 @@ function html() {
   </div>
 
   <div class="hero-win" style="position:relative;max-width:1000px;animation:kin 1.6s .55s cubic-bezier(.16,1,.3,1) both">
-    <div class="win" style="border-radius:28px;overflow:hidden;text-align:left;background:rgba(255,255,255,.55);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);border:1px solid rgba(255,255,255,.85);box-shadow:0 1px 0 #fff inset,0 50px 120px -30px rgba(40,60,120,.28),0 0 0 .5px rgba(0,0,0,.08);display:flex;min-height:420px">
+    <div class="win" style="border-radius:28px;overflow:hidden;text-align:left;background:rgba(255,255,255,.58);border:1px solid rgba(255,255,255,.85);box-shadow:0 1px 0 #fff inset,0 50px 120px -30px rgba(40,60,120,.28),0 0 0 .5px rgba(0,0,0,.08);display:flex;min-height:420px">
       <div class="win-side" style="width:210px;flex-shrink:0;padding:22px 14px;border-right:1px solid rgba(0,0,0,.06);background:rgba(255,255,255,.35)">
         <div style="display:flex;gap:7px;padding:0 8px 22px"><span style="width:11px;height:11px;border-radius:50%;background:#ff5f57"></span><span style="width:11px;height:11px;border-radius:50%;background:#febc2e"></span><span style="width:11px;height:11px;border-radius:50%;background:#28c840"></span></div>
         ${mini}
@@ -217,7 +219,7 @@ function html() {
 
 <section id="story" style="height:520vh;position:relative;background:#f5f5f7">
   <div class="story-stick" style="position:sticky;top:0;display:flex;align-items:center;justify-content:center;padding:0 24px;overflow:hidden">
-    <div class="glow" style="position:absolute;left:60%;top:20%;width:700px;height:500px;background:radial-gradient(closest-side,rgba(120,160,255,.25),transparent);filter:blur(40px);pointer-events:none"></div>
+    <div class="glow" style="position:absolute;left:60%;top:20%;width:700px;height:500px;background:radial-gradient(closest-side,rgba(120,160,255,.25),transparent);pointer-events:none"></div>
     <div class="story-grid" style="position:relative;max-width:1080px;width:100%">
       <div>
         <div style="font-size:14px;color:#86868b;font-weight:500"><span id="stepNum">1</span> of ${TOOLS.length}</div>
@@ -233,15 +235,15 @@ function html() {
     <p style="max-width:620px;margin:18px auto 0;font-size:19px;line-height:1.5;color:#515154">Most voice tools sell credits that run out halfway through the month. KUKU Labs is one flat price, so a retake or a new version never costs extra.</p></div>
   <div class="value-grid" data-r="2">
     <div class="value-col"><div class="value-h">Typical AI voice tools</div><ul><li>Monthly credits or character limits</li><li>Every retake uses up your allowance</li><li>Pay more for longer scripts</li><li>Your text and audio go to their servers</li></ul></div>
-    <div class="value-col on glass"><div class="value-h">KUKU Labs Basic <span>$10 a month</span></div><ul><li>Unlimited text to speech, 10,000 characters each</li><li>102 voices in five languages, plus voice cloning</li><li>The Voice Editor, and 40 enhancements a month</li><li>MP3 and WAV downloads</li><li>Runs on your device: your audio stays with you</li></ul>
+    <div class="value-col on glass"><div class="value-h">KUKU Labs Basic <span>$10 a month</span></div><ul><li>Unlimited text to speech, 10,000 characters each</li><li>102 voices in five languages, plus voice cloning</li><li>The Voice Editor, and unlimited enhancing</li><li>MP3 and WAV downloads</li><li>Runs on your device: your audio stays with you</li></ul>
       <a data-cta href="${signedIn ? "#/buy" : "#/login"}" class="btn-dark" style="margin-top:22px;padding:13px 24px">${signedIn ? "Get Basic" : "Start free"}</a><a href="/pricing" class="value-more">Compare plans</a></div>
   </div>
 </section>
 
 <section class="cta" style="text-align:center;position:relative;overflow:hidden">
-  <div class="glow" style="position:absolute;left:50%;top:50%;width:900px;height:420px;transform:translate(-50%,-50%);background:radial-gradient(closest-side at 30% 50%,rgba(110,150,255,.25),transparent),radial-gradient(closest-side at 70% 50%,rgba(255,170,200,.22),transparent);filter:blur(50px);pointer-events:none"></div>
+  <div class="glow" style="position:absolute;left:50%;top:50%;width:900px;height:420px;transform:translate(-50%,-50%);background:radial-gradient(closest-side at 30% 50%,rgba(110,150,255,.25),transparent),radial-gradient(closest-side at 70% 50%,rgba(255,170,200,.22),transparent);pointer-events:none"></div>
   <div data-r="1" style="position:relative"><h2 style="margin:0;font-size:clamp(38px,6vw,72px);letter-spacing:-.045em;font-weight:600;line-height:1.02">Start creating.<br><span style="color:#86868b">$10 a month.</span></h2>
-  <p style="margin:18px 0 0;font-size:18px;color:#6e6e73">Your first voice is free. Sign in with Google in seconds.</p>
+  <p style="margin:18px 0 0;font-size:18px;color:#6e6e73">5,000 characters a week are free. Sign in with Google in seconds.</p>
   <a data-cta href="${signedIn ? "#/studio" : "#/login"}" class="btn-dark" style="margin-top:32px;padding:15px 30px">${signedIn ? "Open Studio" : "Start free"}</a></div>
 </section>`;
 }
@@ -289,7 +291,6 @@ export function mount(view) {
   };
 
   function onScroll() {
-    blob.style.transform = `translate(-50%, ${(window.scrollY * 0.15).toFixed(1)}px)`;
 
     const wp = prog(statement, 0.85, 0.35) * (words.length + 3);
     words.forEach((w, i) => {
@@ -318,7 +319,11 @@ export function mount(view) {
 
   // ---- visibility tracking so we only animate what's on screen ----
   const visible = new Set();
-  const io = new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target))), { rootMargin: "80px" });
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const io = new IntersectionObserver((es) => {
+    es.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
+    if (visible.size && !raf && !still) raf = requestAnimationFrame(loop); // something animated came into view: start again
+  }, { rootMargin: "80px" });
   bentoEls.forEach((el) => io.observe(el));
   io.observe(story);
 
@@ -335,15 +340,20 @@ export function mount(view) {
   window.addEventListener("scroll", scrollHandler, { passive: true });
   window.addEventListener("resize", scrollHandler);
 
+  let lastFrame = 0;
   function loop(t) {
+    if (!visible.size || document.hidden) { raf = 0; return; } // nothing animated on screen: stop (the observer starts it again)
     raf = requestAnimationFrame(loop);
-    if (document.hidden) return;
+    if (t - lastFrame < 32) return; // about 30 frames a second is plenty for these, and half the work
+    lastFrame = t;
     tick = t;
     const ms = (t % 5600) * 1.25;
     for (let i = 0; i < bentoEls.length; i++) if (visible.has(bentoEls[i])) bentoVis[i].update(ms);
     if (visible.has(story) && step >= 0) panelVis[step].update(Math.max(0, ((t - stepT0) % 10000) - 500) * 0.7);
   }
-  raf = requestAnimationFrame(loop);
+  if (!still) raf = requestAnimationFrame(loop);
+  const onVis = () => { if (!document.hidden && visible.size && !raf && !still) raf = requestAnimationFrame(loop); };
+  document.addEventListener("visibilitychange", onVis);
   onScroll();
 
   return {
@@ -353,8 +363,9 @@ export function mount(view) {
       view.querySelectorAll("[data-cta]").forEach((a) => { const buy = a.getAttribute("href") === "#/buy" || a.textContent === "Get Basic"; a.setAttribute("href", inn ? (buy ? "#/buy" : "#/studio") : "#/login"); a.textContent = inn ? (buy ? "Get Basic" : "Open Studio") : "Start free"; });
     },
     destroy() {
-      cancelAnimationFrame(raf);
+      cancelAnimationFrame(raf); raf = -1; // (-1: never restart)
       io.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("scroll", scrollHandler);
       window.removeEventListener("resize", scrollHandler);
     },

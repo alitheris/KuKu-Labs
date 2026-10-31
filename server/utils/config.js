@@ -53,7 +53,7 @@ function legalConfig(req) {
     siteUrl: baseUrl(req),
     price: "US$10",
     priceYearly: "US$100",
-    updated: "October 26, 2026",
+    updated: "October 30, 2026",
   };
 }
 
@@ -87,7 +87,9 @@ function subscriptionInfo(user) {
 function planInfo(user) {
   const expiresAt = Number(user?.plan_expires_at) || 0;
   const now = Date.now();
-  const active = expiresAt > now;
+  // past its date but still renewing (the renewal payment is on its way): keep working for a short while
+  const renewing = ["active", "trialing"].includes(user?.sub_status) && !Number(user?.sub_cancel_at_period_end) && expiresAt > 0 && now < expiresAt + SUB_GRACE_MS;
+  const active = expiresAt > now || renewing;
   return {
     active,
     expiresAt: expiresAt || null,
@@ -97,59 +99,43 @@ function planInfo(user) {
   };
 }
 
-// ---- The free voice -------------------------------------------------------------------
-// An account that has never had a plan can claim ONE free voice: a single Text to Speech
-// generation of up to TRIAL_CHARS characters. Claiming opens a TRIAL_WINDOW_MS window in which
-// the voice engine is delivered; finishing (or the window running out) closes it for good.
-const TRIAL_CHARS = 5000;
-const TRIAL_WINDOW_MS = 60 * 60 * 1000;
+/** May this account be handed the voice engine right now? (see below) */
+// Every signed-in account may load the voice engines (they run on the person's own device). What a FREE account may generate is limited by its
+// weekly allowance, which the server keeps: each generation reserves its characters first (see /api/usage/free/reserve).
+const hasEngineAccess = (user) => !!user;
 
-function trialInfo(user) {
-  const claimed = Number(user?.trial_claimed_at) || 0;
-  const used = Number(user?.trial_used_at) || 0;
-  const plan = planInfo(user);
-  const base = { maxChars: TRIAL_CHARS };
-  if (plan.active) return { ...base, state: "n/a" }; // paying customers don't need it
-  if (used) return { ...base, state: "used" };
-  if (claimed) {
-    const expiresAt = claimed + TRIAL_WINDOW_MS;
-    return Date.now() < expiresAt ? { ...base, state: "started", expiresAt } : { ...base, state: "used" };
-  }
-  if (plan.everActive) return { ...base, state: "unavailable" }; // had a plan before: not a new account
-  return { ...base, state: "available" };
+// ---- The free weekly allowance -------------------------------------------------------------
+// Without a plan, an account can generate as many voices as it likes, up to FREE_WEEKLY_CHARS characters a week in all.
+// The week runs from Monday 00:00 UTC to the next Monday, then it starts again.
+const FREE_WEEKLY_CHARS = 5000;
+function weekBounds(now = Date.now()) {
+  const d = new Date(now), day = (d.getUTCDay() + 6) % 7; // Monday = 0
+  const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day);
+  return { start, end: start + 7 * 86400000 };
+}
+/** The free allowance for an account, given the characters it has used this week. null for an active plan (no limit). */
+function freeInfo(user, used, now = Date.now()) {
+  if (planInfo(user).active) return null;
+  const u = Math.max(0, Number(used) || 0);
+  return { weekly: FREE_WEEKLY_CHARS, used: Math.min(u, FREE_WEEKLY_CHARS), remaining: Math.max(0, FREE_WEEKLY_CHARS - u), resetsAt: weekBounds(now).end };
 }
 
-/** May this account be handed the voice engine right now? A plan, or a free voice in progress. */
-const hasEngineAccess = (user) => planInfo(user).active || trialInfo(user).state === "started";
-
-// ---- The Voice Enhancer's monthly allowance ----------------------------------------------
-// Everyone who is signed in gets a free allowance; an active plan gets a bigger one. It is counted per
-// calendar month (UTC), so it resets on the 1st. Each run counts once, whatever the length (up to the cap).
-// `total` is the month's allowance across the whole site; `limit` is how many of those can be used in the Voice Enhancer tab itself.
-// The Voice Editor can use what is left of the total: with Basic, 30 in the Enhancer + at least 10 more in the Editor (40 in all).
-const ENHANCE_LIMITS = {
-  free: { limit: 5, total: 5, maxSeconds: 10 * 60 },
-  paid: { limit: 30, total: 40, maxSeconds: 30 * 60 },
-};
+// ---- The Voice Enhancer ---------------------------------------------------------------------
+// Free and unlimited for everyone who is signed in, with a plan or without (it runs on the person's own device). Each run is still
+// counted, per calendar month (UTC), only so the Account page can show how much was enhanced. One recording can be up to 30 minutes.
+const ENHANCE_MAX_SECONDS = 30 * 60;
 function monthBounds(now = Date.now()) {
   const d = new Date(now);
   return { start: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1), end: Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) };
 }
-/**
- * `used` is this month's runs in all ({ all, editor } or just a number: all of them in the Enhancer). limit / used / remaining describe the
- * Enhancer tab (what it can still run: its own cap, and never more than is left of the total); total / editorRemaining describe the month.
- */
+/** `used` is this month's runs ({ all, editor } or just a number). */
 function enhanceInfo(user, used, now = Date.now()) {
-  const tier = planInfo(user).active ? "paid" : "free";
-  const t = ENHANCE_LIMITS[tier];
-  const all = typeof used === "number" ? used : Number(used.all) || 0, editor = typeof used === "number" ? 0 : Number(used.editor) || 0;
-  const left = Math.max(0, t.total - all);
-  const remaining = Math.max(0, Math.min(t.limit - (all - editor), left));
-  return { tier, limit: t.limit, maxSeconds: t.maxSeconds, used: t.limit - remaining, remaining, total: { limit: t.total, used: all, remaining: left }, editorRemaining: left, resetsAt: monthBounds(now).end };
+  const all = typeof used === "number" ? used : Number(used.all) || 0;
+  return { unlimited: true, maxSeconds: ENHANCE_MAX_SECONDS, used: all, resetsAt: monthBounds(now).end };
 }
 
 // ---------------------------------------------------------------------------------------------
-const DEVICE_MAX_CHARS = 10000; // per generation with a plan (the free voice is limited to TRIAL_CHARS)
+const DEVICE_MAX_CHARS = 10000; // per generation with a plan (a free account: FREE_WEEKLY_CHARS a week in all)
 
 function dayBounds(now = Date.now()) {
   const d = new Date(now);
@@ -172,8 +158,9 @@ const PLANS = {
   yearly: { key: "yearly", interval: "year", months: 12, amountCents: 10000, currency: "usd", name: "Basic plan (yearly)" },
 };
 const PLAN = PLANS.monthly; // (older code and tests)
-// A renewal is charged about an hour after a period ends, so a subscriber gets a few days of slack that is added ONCE, when they first subscribe
-// (renewals then add whole periods on top of it). When a subscription ends, access stops right then, whatever slack was left.
+// A plan runs to the same date the next month (bought on 4 December: until 4 January). Stripe charges a renewal about an hour after the
+// period ends, so a subscription that is still renewing keeps working for up to SUB_GRACE_MS after that date while the payment comes in
+// (see planInfo); the date the person sees never moves. A cancelled subscription stops on its date.
 const SUB_GRACE_MS = 3 * 24 * 3600 * 1000;
 function stripeSettings() {
   const env = process.env;
@@ -206,8 +193,9 @@ function publicConfig() {
   return {
     paymentsEnabled: stripeSettings().enabled, // true when people can pay for a plan online
     googleEnabled: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
-    supportContact: process.env.SUPPORT_CONTACT || "",
-    supportLabel: process.env.SUPPORT_LABEL || "",
+    // people reach the owner by email only: the contact link is always a mailto: (a WhatsApp or other link in SUPPORT_CONTACT is ignored)
+    supportContact: /^mailto:/i.test((process.env.SUPPORT_CONTACT || "").trim()) ? process.env.SUPPORT_CONTACT.trim() : contactEmail() ? `mailto:${contactEmail()}` : "",
+    supportLabel: /whats\s*app|wa\.me/i.test(process.env.SUPPORT_LABEL || "") ? "" : process.env.SUPPORT_LABEL || "",
   };
 }
 
@@ -223,4 +211,4 @@ function nodePatched(version = process.versions.node) {
 }
 
 module.exports = {
-  nodePatched, PLAN, PLANS, SUB_GRACE_MS, subscriptionInfo, stripeSettings, TRIAL_CHARS, emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, trialInfo, hasEngineAccess, ENHANCE_LIMITS, monthBounds, enhanceInfo, DEVICE_MAX_CHARS, dayBounds, TRIAL_CHARS, TRIAL_WINDOW_MS, addMonths, publicConfig, DAY };
+  nodePatched, PLAN, PLANS, SUB_GRACE_MS, subscriptionInfo, stripeSettings, emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, hasEngineAccess, FREE_WEEKLY_CHARS, weekBounds, freeInfo, ENHANCE_MAX_SECONDS, monthBounds, enhanceInfo, DEVICE_MAX_CHARS, dayBounds, addMonths, publicConfig, DAY };

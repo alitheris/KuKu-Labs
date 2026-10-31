@@ -30,6 +30,16 @@ const listeners = new Set();
 
 const memo = (get, reset) => get().catch((e) => { reset(); throw e; });
 
+/**
+ * How far along a model download is (0…1) and a line to show, from the engine's progress report. The model's host doesn't always say how big
+ * a file is, so without a total the bar still moves with every megabyte (easing towards the end) instead of sitting at 0% until it is done.
+ */
+export function loadProgress(p) {
+  if (!p) return { fraction: 0, text: "Your model is loading…" };
+  const f = p.cached && p.total ? 0.96 : p.total ? Math.min(0.96, p.loaded / p.total) : Math.min(0.94, 1 - Math.exp(-p.loaded / 26e6));
+  return { fraction: f, text: f >= 0.85 ? "Almost ready…" : "Your model is loading…" };
+}
+
 export function friendlyError(e) {
   const m = String((e && e.message) || e || "");
   if (/simd/i.test(m)) return "This browser can’t run the fast voices (it needs WebAssembly SIMD).";

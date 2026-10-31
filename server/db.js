@@ -226,11 +226,23 @@ function ensureSchema() {
       for (const [col, type] of [["trial_claimed_at", "INTEGER"], ["trial_used_at", "INTEGER"], ["email_opt_out", "INTEGER DEFAULT 0"], ["unsub_token", "TEXT"], ["stripe_customer_id", "TEXT"], ["stripe_subscription_id", "TEXT"], ["sub_status", "TEXT"], ["sub_plan", "TEXT"], ["sub_cancel_at_period_end", "INTEGER DEFAULT 0"], ["sub_renews_at", "INTEGER"], ["referred_by", "TEXT"], ["referred_via", "TEXT"], ["referred_at", "INTEGER"], ["banned_at", "INTEGER"]]) {
         if (!have.includes(col)) await client.execute(`ALTER TABLE users ADD COLUMN ${col} ${type}`);
       }
+      const tts = (await client.execute(`SELECT name FROM pragma_table_info('tts_usage')`)).rows.map((r) => r.name);
+      if (!tts.includes("free")) await client.execute(`ALTER TABLE tts_usage ADD COLUMN free INTEGER NOT NULL DEFAULT 0`); // 1 = counted against the free weekly allowance
       const enh = (await client.execute(`SELECT name FROM pragma_table_info('enhance_usage')`)).rows.map((r) => r.name);
       if (!enh.includes("source")) await client.execute(`ALTER TABLE enhance_usage ADD COLUMN source TEXT NOT NULL DEFAULT 'enhancer'`); // 'enhancer' or 'editor'
       await client.execute(`CREATE INDEX IF NOT EXISTS idx_users_sub ON users(stripe_subscription_id)`);
       await client.execute(`CREATE INDEX IF NOT EXISTS idx_users_customer ON users(stripe_customer_id)`);
       await client.execute(`CREATE INDEX IF NOT EXISTS idx_users_referred ON users(referred_by)`);
+      // Plans used to get 3 extra days when someone first subscribed. A plan now runs to the same date the next month, so the 3 days are
+      // taken off the plans that still end on the date that first payment gave them. Once only (the app_settings row marks it done),
+      // in one all-or-nothing step.
+      await client.batch([
+        `UPDATE users SET plan_expires_at = plan_expires_at - 259200000
+           WHERE NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'plan_exact_month')
+             AND plan_expires_at > 0
+             AND EXISTS (SELECT 1 FROM activations a WHERE a.user_id = users.id AND a.action = 'stripe_payment' AND a.expires_after = users.plan_expires_at)`,
+        `INSERT OR IGNORE INTO app_settings (key, value) VALUES ('plan_exact_month', 'done')`,
+      ], "write");
     })();
   }
   return ready;

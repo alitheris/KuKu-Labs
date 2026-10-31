@@ -14,16 +14,17 @@ function directives({ workerEval = false } = {}) {
   return {
     defaultSrc: ["'self'"],
     // 'wasm-unsafe-eval' lets ONNX Runtime compile WebAssembly (no string eval).
-    scriptSrc: ["'self'", "'wasm-unsafe-eval'", ...(workerEval ? ["'unsafe-eval'"] : []), "https://cdn.jsdelivr.net"],
+    // (Google Analytics: its library comes from googletagmanager.com; it reports to google-analytics.com)
+    scriptSrc: ["'self'", "'wasm-unsafe-eval'", ...(workerEval ? ["'unsafe-eval'"] : []), "https://cdn.jsdelivr.net", "https://www.googletagmanager.com"],
     scriptSrcAttr: ["'none'"],
     workerSrc: ["'self'", "blob:"],
     styleSrc: ["'self'", "'unsafe-inline'"],
     fontSrc: ["'self'", "data:"],
-    imgSrc: ["'self'", "data:", "blob:"],
+    imgSrc: ["'self'", "data:", "blob:", "https://*.google-analytics.com", "https://*.googletagmanager.com"],
     mediaSrc: ["'self'", "blob:"],
     // ONNX Runtime comes from jsDelivr; model files from Hugging Face, which
     // redirects large files to *.hf.co hosts.
-    connectSrc: ["'self'", "https://cdn.jsdelivr.net", "https://huggingface.co", "https://*.huggingface.co", "https://*.hf.co"],
+    connectSrc: ["'self'", "https://cdn.jsdelivr.net", "https://huggingface.co", "https://*.huggingface.co", "https://*.hf.co", "https://*.google-analytics.com", "https://*.analytics.google.com", "https://*.googletagmanager.com"],
     objectSrc: ["'none'"],
     baseUri: ["'self'"],
     formAction: ["'self'"],

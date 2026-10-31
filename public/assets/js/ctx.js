@@ -5,7 +5,7 @@ export const ctx = {
   user: null,
   plan: null,
   enhance: null, // the Voice Enhancer's monthly allowance: { tier, limit, used, remaining, maxSeconds, resetsAt }
-  trial: null, // the free voice: { state: available | started | used | unavailable | n/a, maxChars }
+  free: null, // the free weekly allowance: { weekly, used, remaining, resetsAt } (null with a plan: unlimited)
   config: {},
   loaded: false,
   pending: null, // the first sign-in check, while it is still running
@@ -22,7 +22,7 @@ export const ctx = {
       const j = await api.get("/api/me");
       ctx.user = j.user;
       ctx.plan = j.plan || null;
-      ctx.trial = j.trial || null;
+      ctx.free = j.free || null;
       ctx.enhance = j.enhance || null;
       ctx.config = j.config || {};
       ctx.setHint(!!j.user);
@@ -35,10 +35,10 @@ export const ctx = {
   },
 };
 
-/** Only allows safe link schemes for the owner-configured contact link. */
+/** The owner's contact link: email only. */
 export function contactHref() {
   const c = (ctx.config && ctx.config.supportContact) || "";
-  return /^(mailto:|https?:\/\/|tel:)/i.test(c) ? c : "";
+  return /^mailto:/i.test(c) ? c : "";
 }
 
 /** True when people can pay for a plan online (the server has Stripe set up). */

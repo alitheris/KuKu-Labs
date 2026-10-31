@@ -6,7 +6,7 @@ import { SR, splitText, calmSettings, calmLabel, stretch, toInt16, wavBlob, peak
 import { api, esc, toast } from "./api.js";
 import { deleteVoice } from "./voice-store.js";
 import { ctx, contactHref, payEnabled } from "./ctx.js";
-import { phonon, friendlyError } from "./phonon.js";
+import { phonon, friendlyError, loadProgress } from "./phonon.js";
 import { ENGINE_PHONON, ENGINE_POCKET, engineOf, buildSections, stillOffered, defaultSelection, phononTemperature, describeVoice, phononLang, matchesVoice } from "./voices.js";
 import { allVoices, loadVoices, voiceById, voiceFileUrl } from "./voice-catalog.js";
 import { getMine, removeVoice } from "./my-voices.js";
@@ -25,33 +25,20 @@ const MAX_RESULT_BYTES = 400 * 1024 * 1024; // keep memory sane (a 10,000-charac
 let liveViews = new Map();
 let repaint = () => {};
 
-// A free voice that hasn't been downloaded is lost when the page closes: warn before that.
-let unloadGuard = false;
-function guardUnload() {
-  if (unloadGuard) return;
-  unloadGuard = true;
-  window.addEventListener("beforeunload", (e) => {
-    if (S.results.some((r) => r.trial && r.status === "done" && !r.downloaded)) {
-      e.preventDefault();
-      e.returnValue = "";
-    }
-  });
-}
 
-const upgradeLine = () => {
-  if (payEnabled()) return `To keep creating, <a href="#/buy">subscribe to the Basic plan</a>: $10 a month, or $100 a year, for unlimited text to speech and voice cloning and 40 audio enhancements a month.`;
-  const href = contactHref();
-  return `To keep creating, ${href ? `<a href="${href.replace(/"/g, "&quot;")}" target="_blank" rel="noopener">contact us</a> to` : "contact us to"} activate the Basic plan: $10 a month, or $100 a year, for unlimited text to speech and voice cloning and 40 audio enhancements a month.`;
-};
+const FREE_WEEKLY = 5000; // the free weekly allowance (the server keeps the count: /api/usage/free/reserve)
+const fmtWeekday = (ms) => new Date(ms).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
 
-export function mountTts(body, host, opts = {}) {
-  const trial = opts.trial || null; // set while the person is making their one free voice
-  const MAX = trial ? trial.maxChars : MAX_CHARS;
+export function mountTts(body, host) {
+  // Without a plan: as many generations as you like, up to 5,000 characters a week in all (a bar shows what is left). With a plan: unlimited.
+  const isFree = () => !(ctx.plan && ctx.plan.active);
+  const trial = isFree(); // a free account: the weekly bar is shown (cloned voices work too, within the same characters)
+  const MAX = isFree() ? FREE_WEEKLY : MAX_CHARS;
   body.innerHTML = `
   <div class="sgrid">
     <div class="sg-main">
       <div class="card tt-text">
-        ${trial ? `<div class="trial-banner"><b>Your free voice</b> — one generation, up to ${MAX.toLocaleString()} characters. It isn’t saved, so download it as soon as it’s ready.</div>` : ""}
+        ${trial ? `<div class="free-meter" id="freeMeter"></div>` : ""}
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span class="lbl">Text</span><span id="cc" style="font-size:13px;color:#86868b">0 / ${MAX}</span></div>
         <textarea id="txt" class="inp" maxlength="${MAX}" spellcheck="true" aria-label="Your text"></textarea>
       </div>
@@ -64,14 +51,13 @@ export function mountTts(body, host, opts = {}) {
       <div class="card" id="voicesCard">
         <div class="vc-head"><div class="lbl" style="font-size:15px">Voices</div><a class="btn-ghost vc-browse" href="#/voices">Browse all 102 voices</a></div>
         <div class="vc-err" id="fastErr" role="alert" hidden></div>
-        ${trial ? "" : `<div class="vsec-h">My cloned voices</div>
-        <div id="cloned" class="vgrid"></div>`}
+        <div class="vsec-h">My cloned voices</div>
+        <div id="cloned" class="vgrid"></div>
         <div class="vsec-h"><span id="biTitle">My voices</span> <span id="biNote" class="vnote"></span></div>
         <div id="mineTools"></div>
         <div id="voices" class="vgrid"></div>
         <p class="cl-note vc-foot" id="classicNote"></p>
       </div>
-      <div id="trialNote"></div>
     </div>
     <div class="sg-side">
       <div class="card" style="display:flex;flex-direction:column;gap:22px">
@@ -80,7 +66,7 @@ export function mountTts(body, host, opts = {}) {
         <div><div class="rowb"><span>Calmness</span><span id="cav" class="rv"></span></div><input type="range" id="ca" min="0" max="100" step="5"></div>
         <div id="langBox" hidden><div class="lbl" style="margin-bottom:10px">Language <span class="vnote">(classic voices)</span></div><select id="lang" class="inp">${LANGUAGES.map((l) => `<option value="${l.id}">${l.label}</option>`).join("")}</select></div>
         <p class="cl-note" id="engNote" style="margin:0" aria-live="polite"></p>
-        ${trial ? "" : `<p class="cl-note" id="savedNote" style="margin:0">Your last 5 generations are kept in this browser, so a reload won’t lose them. The oldest is removed when you make a sixth.</p>`}
+        <p class="cl-note" id="savedNote" style="margin:0">Your last 5 generations are kept in this browser, so a reload won’t lose them. The oldest is removed when you make a sixth.</p>
       </div>
     </div>
   </div>`;
@@ -113,7 +99,7 @@ export function mountTts(body, host, opts = {}) {
 
   function sectionsNow() {
     const classicReady = engine.ready && engine.language === S.language;
-    return buildSections({ cloned: S.cloned, mine: mineVoices(), mode: mode(), classicNames: mode() === "classic" && classicReady ? engine.voices : [], language: S.language, canClone: !trial });
+    return buildSections({ cloned: S.cloned, mine: mineVoices(), mode: mode(), classicNames: mode() === "classic" && classicReady ? engine.voices : [], language: S.language, canClone: true });
   }
   function ensureVoice() {
     if (mode() === "fast" && catalogState !== "ready") return; // the list is still loading: keep what was chosen
@@ -122,7 +108,7 @@ export function mountTts(body, host, opts = {}) {
   }
 
   const mb = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0);
-  const progressText = (p) => (!p ? "Getting ready…" : p.cached ? "Getting ready…" : `Loading… ${mb(p.loaded)}${p.total ? ` of ${mb(p.total)}` : ""} MB`);
+  const progressText = (p) => loadProgress(p).text;
   function paintEngNote(state, info) {
     const el = $("#engNote");
     if (!el) return;
@@ -177,7 +163,7 @@ export function mountTts(body, host, opts = {}) {
           return `<div class="voice ${on ? "on" : ""}" role="button" tabindex="0" data-b="${esc(v.id)}" data-e="phonon"><button class="del" data-rm="${esc(v.id)}" aria-label="Remove ${esc(v.name)} from my voices" title="Remove from my voices">✕</button><span style="display:flex;align-items:center;gap:10px;padding-right:16px"><span class="dot" style="background:${dotFor(v.id)}"></span><span class="vname">${esc(v.name)}</span></span><span class="vsub">${esc(describeVoice(v))}</span><span class="smp-row"><button class="smp" type="button" data-smp="${esc(v.id)}" aria-label="Hear a sample of ${esc(v.name)}">▶ Sample</button><a class="smp-more" href="#/voices/${encodeURIComponent(v.id)}" aria-label="About ${esc(v.name)}">Details</a></span></div>`;
         }).join("") + (mineQuery && !list.length ? `<div class="empty">No voice in your studio matches “${esc(mineQuery)}”.</div>` : "") + add;
       }
-      $("#classicNote").innerHTML = trial || !phonon.supported() ? "" : `Need Italian, or the older voices? <button class="linkbtn" data-act="classic">Use classic voices</button> (they take longer).`;
+      $("#classicNote").innerHTML = !phonon.supported() ? "" : `Need Italian, or the older voices? <button class="linkbtn" data-act="classic">Use classic voices</button> (they take longer).`;
     } else {
       $("#mineTools").innerHTML = "";
       $("#biNote").innerHTML = phonon.supported() ? `· Classic, takes longer · <button class="linkbtn" data-act="fast-again">Try the fast voices again</button>` : "· Classic, takes longer";
@@ -261,17 +247,31 @@ export function mountTts(body, host, opts = {}) {
     }
   });
 
+  // ---------------------------------------------------------------- the free weekly allowance
+  /** Characters left this week (null with a plan: unlimited). */
+  const freeLeft = () => (isFree() ? (ctx.free ? ctx.free.remaining : FREE_WEEKLY) : null);
+  function paintFree() {
+    const el = $("#freeMeter");
+    if (!el) return;
+    const f = ctx.free || { weekly: FREE_WEEKLY, used: 0, remaining: FREE_WEEKLY, resetsAt: Date.now() + 7 * 864e5 };
+    const pct = Math.max(0, Math.min(100, (f.remaining / f.weekly) * 100));
+    el.innerHTML = `<div class="fm-top"><span><b>${f.remaining.toLocaleString()}</b> of ${f.weekly.toLocaleString()} free characters left this week</span><a href="#/buy">Go unlimited</a></div>
+      <div class="fm-bar ${f.remaining <= f.weekly * 0.15 ? "low" : ""}" role="progressbar" aria-valuemin="0" aria-valuemax="${f.weekly}" aria-valuenow="${f.remaining}" aria-label="Free characters left this week"><i style="width:${pct}%"></i></div>
+      <div class="fm-sub">${f.remaining > 0 ? "Generate as many voices as you like until it runs out." : "You’ve used this week’s free characters."} Resets ${esc(fmtWeekday(f.resetsAt))}.</div>`;
+  }
+
   // ---------------------------------------------------------------- controls
   function paintControls() {
     cc.textContent = `${txt.value.length.toLocaleString()} / ${MAX}`;
     $("#spv").textContent = `${S.speed}×`;
     $("#cav").textContent = calmLabel(S.calm);
-    const spent = !!(trial && S.trialDone);
+    const left = freeLeft(), spent = left !== null && left <= 0;
     const ready = !!S.voice && txt.value.trim().length > 0 && !S.busy && !spent;
     go.style.opacity = ready ? 1 : 0.4;
     go.disabled = spent;
-    $("#lang").disabled = spent;
-    go.textContent = S.busy ? "Working…" : spent ? "Free voice used" : trial ? "Generate my free voice" : "Generate speech";
+    go.textContent = S.busy ? "Working…" : spent ? "No free characters left this week" : "Generate speech";
+    if (left !== null) cc.textContent = `${txt.value.length.toLocaleString()} / ${Math.min(MAX, Math.max(0, left)).toLocaleString()} left this week`;
+    paintFree();
     paintSelected();
     const rh = $("#resHead"); if (rh) rh.hidden = !S.results.length;
   }
@@ -305,7 +305,7 @@ export function mountTts(body, host, opts = {}) {
   const withDelete = (r) => { r.onDelete = () => { if (confirm("Delete this audio? You can’t get it back.")) drop(r); }; return r; };
   S.results.forEach((r) => { if (!r.onDelete) withDelete(r); liveViews.set(r.id, mountResult(results, r)); });
   // after a reload: bring back the last five generations kept in this browser (not for the free voice, which is never saved)
-  if (!trial && ctx.user) {
+  if (ctx.user) {
     restoreInto(S, ctx.user.id).then((added) => {
       added.forEach(withDelete); // (saved audio comes back without its actions)
       if (!results.isConnected) return;
@@ -314,7 +314,7 @@ export function mountTts(body, host, opts = {}) {
   }
 
   function drop(r) {
-    if (!r.trial && ctx.user) removeSaved(ctx.user.id, r.id).catch(() => {});
+    if (ctx.user) removeSaved(ctx.user.id, r.id).catch(() => {});
     liveViews.get(r.id)?.remove();
     liveViews.delete(r.id);
     S.results = S.results.filter((x) => x.id !== r.id);
@@ -350,11 +350,10 @@ export function mountTts(body, host, opts = {}) {
     if (S.busy) return;
     const text = txt.value.trim();
     if (!text) return toast("Write something to generate first.");
-    if (trial && S.trialDone) return toast("You’ve used your free voice.");
-    if (trial && text.length > MAX) return toast(`Your free voice can be up to ${MAX.toLocaleString()} characters.`);
     if (!S.voice) return toast("Choose a voice first.");
-    if (trial && !confirm("This uses your one free voice, and it isn’t saved — you’ll download it right after. Continue?")) return;
     if (!(await host.ensureAccess())) return;
+    const left = freeLeft();
+    if (left !== null && text.length > left) return toast(left > 0 ? `That is ${text.length.toLocaleString()} characters; you have ${left.toLocaleString()} free characters left this week. Shorten it, or go unlimited with Basic.` : "You’ve used this week’s free characters. They come back next week, or go unlimited with Basic.");
 
     const voice = S.voice;
     const saved = voice.kind === "cloned" ? S.cloned.find((v) => v.id === voice.id) : null;
@@ -363,6 +362,13 @@ export function mountTts(body, host, opts = {}) {
     const lv = eng === ENGINE_PHONON ? voiceById(voice.name) : null;
     if (eng === ENGINE_PHONON && !lv) return toast("That voice isn’t in the library any more. Pick another one.");
     const want = saved ? saved.language : S.language; // the classic engine speaks a clone in the language it was cloned in
+
+    // a free account takes the characters from this week's allowance first (the server decides; given back if it fails or is cancelled)
+    let reservation = null;
+    if (left !== null) {
+      try { const rs = await api.post("/api/usage/free/reserve", { chars: text.length }); if (rs.free !== undefined) ctx.free = rs.free; reservation = rs.id || null; }
+      catch (e) { if (e.data && e.data.free) ctx.free = e.data.free; paintControls(); return toast(e.message || "Your free characters couldn’t be checked. Please try again."); }
+    }
 
     S.busy = true;
     paintControls();
@@ -499,22 +505,15 @@ export function mountTts(body, host, opts = {}) {
       r.status = "done";
       refresh(r);
       // tell the server it happened (just a count, for the Account page): never the text or the audio
-      api.post("/api/usage/device", { id: r.id, chars: text.length, seconds: Math.round(seconds) }).catch(() => {});
-      // keep it in this browser (the last five), so a reload or a closed tab doesn't lose it; the free voice is never saved
-      if (!trial && ctx.user) {
+      api.post("/api/usage/device", { id: reservation || r.id, chars: text.length, seconds: Math.round(seconds) }).catch(() => {});
+      reservation = null; // (kept: it was used)
+      // keep it in this browser (the last five), so a reload or a closed tab doesn't lose it
+      if (ctx.user) {
         saveResult(ctx.user.id, r).catch((e) => { if (e && e.name === "QuotaExceededError") toast("Your browser’s storage is full, so this one wasn’t kept. Download it now."); });
-      }
-      if (trial) {
-        // That was the free voice: record it, show what to do next, and close the Studio's engine.
-        r.trial = true;
-        S.trialDone = true;
-        guardUnload();
-        showTrialNote();
-        await host.finishTrial();
-        paintControls();
       }
     } catch (err) {
       drop(r);
+      if (reservation) { api.post("/api/usage/free/release", { id: reservation }).then((x) => { ctx.free = x.free; repaint(); }).catch(() => {}); } // nothing was made: the characters come back
       if (r.cancelled || err.message === "cancelled") toast("Generation cancelled.");
       else toast(err.message || "Something went wrong while generating.");
     } finally {
@@ -531,14 +530,6 @@ export function mountTts(body, host, opts = {}) {
     }
   }
   go.addEventListener("click", generate);
-
-  function showTrialNote() {
-    const el = $("#trialNote");
-    if (!el) return;
-    el.innerHTML = `<div class="card trial-done"><div class="lbl" style="font-size:15px">That was your free voice</div>
-      <p class="acct-note" style="margin-top:10px"><b>Download it now</b> — free voices aren’t saved, and it will be gone when you leave this page. ${upgradeLine()}</p></div>`;
-  }
-  if (trial && S.trialDone) showTrialNote();
 
   // the library's voice list (a small file from this site), your studio's list changing, and a sample starting or stopping
   function startList() {
@@ -567,30 +558,6 @@ export function mountTts(body, host, opts = {}) {
     refresh() {
       renderVoices();
       paintControls();
-    },
-  };
-}
-
-
-/** Shown once the free voice is used (or the account can't have one): the notice, plus the voice if it's still here. */
-export function mountTrialUsed(body, host) {
-  const mine = S.results.filter((r) => r.trial);
-  body.innerHTML = `
-  <div class="trial-wrap">
-    <div class="card trial-done">
-      <div style="font-size:22px;font-weight:600;letter-spacing:-.03em">${mine.length ? "That was your free voice" : "You’ve used your free voice"}</div>
-      <p class="acct-note" style="margin-top:10px">${mine.some((r) => !r.downloaded) ? "<b>Download it now</b> — free voices aren’t saved, and it will be gone when you leave this page. " : ""}${upgradeLine()}</p>
-    </div>
-    <div class="trial-results" id="trialResults"></div>
-  </div>`;
-  const box = body.querySelector("#trialResults");
-  liveViews = new Map();
-  mine.forEach((r) => liveViews.set(r.id, mountResult(box, r)));
-  return {
-    destroy() {
-      stopAllPlayback();
-      liveViews.forEach((v) => v.detach());
-      liveViews = new Map();
     },
   };
 }

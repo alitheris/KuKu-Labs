@@ -185,7 +185,9 @@ async function fulfillInvoice(invoice, { client } = {}) {
       return { status: "orphan" };
     }
     const before = Number(user.plan_expires_at) || 0;
-    const after = addMonths(Math.max(now, before), months) + (first ? SUB_GRACE_MS : 0);
+    // to the same date next month: a renewal (paid a little after the old date) continues from that date; a new plan starts now (or at the
+    // end of time already given)
+    const after = addMonths(!first && before > now - SUB_GRACE_MS ? before : Math.max(now, before), months);
     await tx.run(`INSERT INTO payments (session_id, payment_intent, user_id, email, amount, currency, months, status, livemode, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'paid', ?, ?)`, [...base, ...tail]);
     await tx.run(`UPDATE users SET plan_expires_at = ?, stripe_customer_id = COALESCE(?, stripe_customer_id), stripe_subscription_id = ?, sub_status = 'active', sub_plan = ?, sub_renews_at = COALESCE(?, sub_renews_at) WHERE id = ?`, [after, customerId, subId, plan.key, periodEndOfInvoice(invoice), user.id]);
     await audit(tx, user.id, first ? "stripe_payment" : "stripe_renewal", months, before, after);

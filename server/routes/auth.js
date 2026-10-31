@@ -4,8 +4,9 @@ const crypto = require("crypto");
 const db = require("../db");
 const google = require("../utils/google");
 const { COOKIE, cookieOptions, createSession, destroySession } = require("../utils/sessions");
-const { isSecure, configuredUrl, planInfo, trialInfo, enhanceInfo, isAdminEmail, publicConfig } = require("../utils/config");
+const { isSecure, configuredUrl, planInfo, freeInfo, enhanceInfo, isAdminEmail, publicConfig } = require("../utils/config");
 const { usedThisMonth } = require("./enhance");
+const { freeUsedThisWeek } = require("./usage");
 
 const router = express.Router();
 const STATE_COOKIE = "kuku_oauth_state";
@@ -115,8 +116,8 @@ async function me(req, res) {
       affiliate: aff ? aff.status : null, // null | active | suspended
     },
     plan: planInfo(req.user),
-    trial: trialInfo(req.user),
-    enhance, // the Voice Enhancer's monthly allowance: { tier, limit, used, remaining, maxSeconds, resetsAt }
+    free: freeInfo(req.user, await freeUsedThisWeek(req.user.id)), // the free weekly allowance (null with a plan)
+    enhance, // the Voice Enhancer (free and unlimited): { unlimited, used this month, maxSeconds, resetsAt }
     config,
   });
 }

@@ -78,7 +78,7 @@ done by you. About 10 minutes, free, no billing account.
 | `APP_URL` | the public address of the site, no trailing slash. Local: `http://localhost:3000` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | section 2 |
 | `ADMIN_EMAILS` | **you.** Comma-separated Google emails that get the Admin panel |
-| `SUPPORT_CONTACT` | how people reach you to pay/activate, shown on the locked screen and Pricing. Use `mailto:you@gmail.com` or `https://wa.me/923001234567` |
+| `SUPPORT_CONTACT` | how people reach you to pay/activate, shown on the locked screen and Pricing. Email only: `mailto:you@gmail.com` (anything else is ignored; `CONTACT_EMAIL` is used when this is not set) |
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | production database (section 4). Leave blank locally — a file in `data/` is used |
 
 ---
@@ -108,7 +108,7 @@ and `turso db tokens create NAME -e none`.
 | `GOOGLE_CLIENT_ID` | from Google (section 2) |
 | `GOOGLE_CLIENT_SECRET` | from Google (section 2) |
 | `ADMIN_EMAILS` | your Google email — add more admins by separating with commas |
-| `SUPPORT_CONTACT` | e.g. `https://wa.me/923001234567` (your number, no `+`, no leading 0) |
+| `SUPPORT_CONTACT` | e.g. `mailto:you@gmail.com` |
 | `TURSO_DATABASE_URL` | the `libsql://…` address |
 | `TURSO_AUTH_TOKEN` | the token |
 
@@ -164,7 +164,7 @@ are fine for short clips.
 | `customer.subscription.deleted` | the subscription has ended: access stops right then |
 | `charge.refunded` | a **full** refund takes that period back off (partial refunds and disputes are left for you) |
 
-The page the customer returns to also asks Stripe "did it go through?" (`/api/stripe/sync`) if the webhook is slow, with the same once-only handling. A renewal is charged about an hour after a period ends, so **3 days of slack are added once**, on the first payment (`SUB_GRACE_MS`); when a subscription ends, access stops at that moment.
+The page the customer returns to also asks Stripe "did it go through?" (`/api/stripe/sync`) if the webhook is slow, with the same once-only handling. A plan runs to **the same date the next month** (bought 4 December → until 4 January; yearly: the same date next year). A renewal is charged about an hour after a period ends, so a subscription that is still renewing keeps working for up to 3 days past that date while the payment arrives (`SUB_GRACE_MS`, in `planInfo`), and the renewal continues from the old date, so the date never drifts. When a subscription ends, access stops at that moment.
 
 **Cancel and resume.** Account page → **Cancel subscription** (`POST /api/stripe/cancel`, Stripe's "cancel at period end"): no more renewals, and the plan stays on until the period already paid for ends. **Keep my subscription** (`/api/stripe/resume`) undoes it before then. **Deleting an account first ends its subscription**; if Stripe can't be reached the account is *not* deleted (so nobody is charged for an account that no longer exists). The Terms and Privacy Policy describe renewal and cancellation: have a lawyer read them.
 
@@ -206,7 +206,7 @@ Tests: `tests/stripe.test.js` (signatures, renewals, wrong amounts, failures, ca
 - `/affiliate-program` (public, in the footer of every page) and `/affiliate-terms` (the full terms).
 - *Admin page → Affiliates*: everyone, with clicks, buyers, sales, earned, on hold, payable and paid; a badge for each open payout request (with its reference); search by email, code or reference; **Details** (every sale with the buyer, payouts, and an activity trail); **Mark paid**; suspend / ban; and the owner-only bonus switch.
 
-**The payout.** The affiliate presses **Request payout**. That records a request with a reference (like `KP-7QX2MA`), and shows a ready-written WhatsApp message to **+92 336 8877992** (change it with `AFFILIATE_WHATSAPP`) containing their name, email, code, the reference and the amount, so you can find them at once. If email is set up (the SMTP settings) you also get an email with the same text (reply-to is the affiliate). You pay them yourself, then in Admin → Affiliates press **Mark $X as paid**: the money moves from *payable* to *paid*, payable becomes $0.00, and the request closes. Nothing is ever paid automatically.
+**The payout.** The affiliate presses **Request payout**. That records a request with a reference (like `KP-7QX2MA`), and shows a ready-written email to you (to `AFFILIATE_NOTIFY_EMAIL`, else `CONTACT_EMAIL`, else the first `ADMIN_EMAILS`) containing their name, email, code, the reference and the amount, so you can find them at once. If email is set up (the SMTP settings) you also get an email with the same text (reply-to is the affiliate). You pay them yourself, then in Admin → Affiliates press **Mark $X as paid**: the money moves from *payable* to *paid*, payable becomes $0.00, and the request closes. Nothing is ever paid automatically.
 
 **How a sale is credited.** The checkout carries the affiliate (set by the server, never by the browser) and Stripe's one-time $2 coupon. Stripe's signed `invoice.paid` message then credits the affiliate **inside the same all-or-nothing step that records the payment**: one invoice can only ever earn one commission. Nothing else creates earnings: clicks never earn money. A full refund takes the commission back.
 Not credited: the affiliate's own purchases (same account, or the same address with dots or a `+tag`), someone who has paid before, someone already referred by another affiliate, a paused or banned affiliate, a made-up id. A referral can only start on a person's **first** invoice.
@@ -292,16 +292,29 @@ The security policy and Netlify headers needed **no change** (WebAssembly, same-
 
 A generation can be up to **10,000 characters** with a plan (`MAX_CHARS` in `public/assets/js/state.js`, `DEVICE_MAX_CHARS` in `server/utils/config.js`) and **5,000** for the free voice (`TRIAL_CHARS`). Generations are unlimited. The browser reports each finished generation to `/api/usage/device` (a count and a length, never the text) so the Account page can show usage. The Account page's **Usage** card shows Text to Speech (today, this month, all time) and the Voice Enhancer. There is no Cloud generation: it was removed from the whole site.
 
+## Free accounts: 5,000 characters a week
+
+Without a plan, an account can generate Text to Speech as often as it likes, up to **5,000 characters a week** in all (Monday 00:00 UTC to the next Monday).
+Before each free generation the browser reserves its characters at `POST /api/usage/free/reserve` (one atomic step, so several tabs can't go over);
+a generation that fails or is cancelled gives them back (`/free/release`). The Studio shows free accounts a bar with what is left; paid accounts see no bar.
+Change the amount with `FREE_WEEKLY_CHARS` in `server/utils/config.js`. Free accounts can clone voices too; speaking with a clone uses the same characters.
+
+## Google Analytics
+
+The Google tag (`G-EE4X9K6FWG`) is in `public/assets/js/gtag.js`, loaded on every page except the legal and unsubscribe pages (kept script-free).
+It is Google's own snippet in a file, because the security policy runs no inline scripts; the policy allows Google's analytics hosts
+(`server/utils/csp.js`, and the same in `netlify.toml`). The Privacy Policy lists Google Analytics and its `_ga` cookies.
+
 ## The Voice Editor (/editor)
 
 A multitrack audio editor that opens in its own tab (Studio → Voice Editor → **Launch my studio**). Desktop only: on a phone it shows a message.
 Free to open for every signed-in account. Inside it people can import audio, use their saved Text to Speech generations, generate speech
 (the same allowance as Text to Speech: one free voice, unlimited with Basic), arrange clips on tracks, trim, split, fade, remove silences,
-close gaps, normalize, enhance a clip (counts as one enhancement, `source: "editor"`) and export MP3 (128–320 kbps) or WAV (16/24/32-bit float)
+close gaps, normalize, enhance a clip (free; counted with `source: "editor"`) and export MP3 (128–320 kbps) or WAV (16/24/32-bit float)
 at 22.05–96 kHz, mono or stereo. Projects and their audio are kept in the browser (IndexedDB `kuku-editor`); nothing is uploaded.
 Code: `public/editor.html`, `assets/js/editor.js` (interface), `ed-audio.js` (playback, mixing, analysis), `ed-generate.js`, `ed-store.js`, `encode.js` (WAV/MP3), `mp3-worker.js`.
 
-**Enhancement allowance:** free accounts 5 a month in all; Basic 40 a month in all, of which at most 30 in the Voice Enhancer tab (the rest in the editor).
+**Voice Enhancer:** free and unlimited for everyone (recordings up to 30 minutes). Runs are only counted, for the Account page.
 Set in `ENHANCE_LIMITS` (`server/utils/config.js`); the server enforces both limits in one atomic step.
 
 **The logo animation** (`assets/js/brand-intro.js`) is SVG + Web Animations with a sound made live by the Web Audio API (no video or audio file).

@@ -1,6 +1,6 @@
 // saved-results.js — your last five generations, kept in THIS browser (IndexedDB) so a reload doesn't lose them.
 //
-// They never leave the device. Only finished generations on a plan are kept (the free voice is not saved). When a sixth is made the
+// They never leave the device. Every finished generation is kept (free accounts too). When a sixth is made the
 // oldest is deleted. They are removed when you sign out, delete your account, or clear your browser's site data.
 // Everything here is best-effort: if the browser has no storage (private mode, full disk) the Studio simply works as before.
 export const KEEP_RESULTS = 5;
