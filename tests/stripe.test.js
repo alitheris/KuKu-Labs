@@ -372,7 +372,7 @@ async function test(name, fn) { try { await fn(); passed++; out(`  ✓ ${name}`)
   let freeId, fiveId;
   await test("a FREE coupon (every month, one person) becomes a 100%-off coupon in Stripe; a $5 one is $5 off the first month", async () => {
     calls.length = 0;
-    const r = await (await post("/api/admin/coupons", owner, { code: "freepass", plan: "monthly", priceCents: 0, duration: "forever", maxUses: 1, note: "for Sara" })).json();
+    const r = await (await post("/api/admin/coupons", owner, { code: "freepass", plan: "monthly", priceCents: 0, duration: "forever", maxUses: 1, note: "for Sara", cardRequired: false })).json();
     assert.deepStrictEqual([r.coupon.code, r.coupon.text, r.coupon.uses, r.coupon.maxUses], ["FREEPASS", "free every month", 0, 1]); freeId = r.coupon.id;
     const c = calls.find((x) => /\/v1\/coupons$/.test(x.url)).form;
     assert.deepStrictEqual([c.percent_off, c.duration, c.max_redemptions, c.amount_off], ["100", "forever", "1", undefined]);
@@ -399,6 +399,24 @@ async function test(name, fn) { try { await fn(); passed++; out(`  ✓ ${name}`)
     await hook(evt("invoice.paid", invoice({ user: idGift, sub: "sub_gift", paid: 0, subtotal: 1000, meta: m0, reason: "subscription_cycle" })));
     assert.ok((await userOf("gift@example.com")).plan_expires_at > u.plan_expires_at + 25 * 864e5, "and it renews for free"); assert.strictEqual(Number((await db.get("SELECT uses FROM owner_coupons WHERE id = ?", [freeId])).uses), 1, "a renewal is not a new use");
     const again = await (await post("/api/affiliate/validate", sam, { code: "FREEPASS" })).json(); assert.deepStrictEqual([again.valid, again.message], [false, "That code has already been used."]);
+  });
+  await test("FREE FIRST MONTH, CARD REQUIRED: Stripe asks for a card, the $0 first invoice switches the plan on, the next month is charged in full", async () => {
+    const refused = await post("/api/admin/coupons", owner, { code: "NOCARD1", plan: "monthly", priceCents: 0, duration: "once", cardRequired: false });
+    assert.strictEqual(refused.status, 400, "a free start that becomes paid must take a card"); assert.ok(/card/i.test((await refused.json()).error));
+    const c = await (await post("/api/admin/coupons", owner, { code: "TRYFREE1", plan: "monthly", priceCents: 0, duration: "once", maxUses: 50 })).json();
+    assert.strictEqual(c.coupon.cardRequired, true);
+    const t = await signIn("trial@example.com"), idT = (await userOf("trial@example.com")).id;
+    const v = await (await post("/api/affiliate/validate", t, { code: "TRYFREE1" })).json();
+    assert.deepStrictEqual([v.valid, v.custom.cardRequired, v.custom.text], [true, true, "free for your first month"]);
+    calls.length = 0;
+    assert.strictEqual((await post("/api/stripe/checkout", t, { plan: "monthly", code: "TRYFREE1" })).status, 200);
+    const f = calls.find((x) => /checkout\/sessions$/.test(x.url)).form;
+    assert.strictEqual(f.payment_method_collection, "always", "the card is asked for");
+    const m0 = { ...meta({ user: idT }), owner_coupon: c.coupon.id };
+    await hook(evt("invoice.paid", invoice({ user: idT, sub: "sub_trial", paid: 0, subtotal: 1000, meta: m0, email: "trial@example.com" })));
+    const u = await userOf("trial@example.com"); assert.ok(near(u.plan_expires_at, addMonths(Date.now(), 1)), "a free month, exactly");
+    await hook(evt("invoice.paid", invoice({ user: idT, sub: "sub_trial", paid: 1000, meta: m0, reason: "subscription_cycle" })));
+    assert.ok(near((await userOf("trial@example.com")).plan_expires_at, addMonths(u.plan_expires_at, 1)), "then a paid month");
   });
   await test("a $0 invoice that isn't from the owner's coupon switches nothing on", async () => {
     const z = await signIn("zero@example.com"), idZero = (await userOf("zero@example.com")).id;
@@ -427,7 +445,7 @@ async function test(name, fn) { try { await fn(); passed++; out(`  ✓ ${name}`)
     const v = await (await post("/api/affiliate/validate", sam, { code: "FIVEOFF" })).json(); assert.strictEqual(v.valid, false);
     const fresh = await signIn("late@example.com"); const late = await post("/api/stripe/checkout", fresh, { plan: "monthly", code: "FIVEOFF" });
     assert.strictEqual(late.status, 400); assert.ok(/isn’t valid/.test((await late.json()).error));
-    const d = await (await get("/api/admin/coupons", owner)).json(); assert.deepStrictEqual(d.coupons.map((c) => c.code), ["FREEPASS"]);
+    const d = await (await get("/api/admin/coupons", owner)).json(); assert.deepStrictEqual(d.coupons.map((c) => c.code).sort(), ["FREEPASS", "TRYFREE1"]);
   });
 
   server.close(); setTimeout(() => { out(`\n${passed} passed${passed < n ? `, ${n - passed} FAILED` : ""}\n`); try { fs.unlinkSync(DB_FILE); } catch (e) { /* fine */ } process.exit(process.exitCode || 0); }, 200);

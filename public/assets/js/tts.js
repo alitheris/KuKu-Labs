@@ -46,6 +46,7 @@ export function mountTts(body, host) {
         <button type="button" class="tt-voice" id="selVoice" aria-label="Chosen voice. Press to see the voices."></button>
         <button class="act tt-go" id="go">Generate speech</button>
       </div>
+      ${trial ? `<div class="upsell" id="upsell" hidden></div>` : ""}
       <div class="vsec-h res-head" id="resHead" hidden>Your audio</div>
       <div class="tt-results" id="results"></div>
       <div class="card" id="voicesCard">
@@ -250,6 +251,24 @@ export function mountTts(body, host) {
   // ---------------------------------------------------------------- the free weekly allowance
   /** Characters left this week (null with a plan: unlimited). */
   const freeLeft = () => (isFree() ? (ctx.free ? ctx.free.remaining : FREE_WEEKLY) : null);
+  // The free plan's upgrade card, shown only at the moments it helps: the week's characters are gone, a script is longer than what is
+  // left, or (once) after a generation when most of the week is used. Never a pop-up: it sits under the Generate button and can be closed.
+  let upsellShown = null, upsellClosed = false;
+  function upsell(kind, need = 0) {
+    const el = $("#upsell");
+    if (!el || !isFree()) return;
+    if (!kind || (upsellClosed && kind === "after")) { el.hidden = true; upsellShown = null; return; }
+    const f = ctx.free || { weekly: FREE_WEEKLY, remaining: FREE_WEEKLY, resetsAt: Date.now() + 7 * 864e5 };
+    const when = esc(fmtWeekday(f.resetsAt));
+    const title = kind === "out" ? `You’ve used this week’s ${f.weekly.toLocaleString()} free characters.`
+      : kind === "over" ? `This script is ${need.toLocaleString()} characters. You have ${f.remaining.toLocaleString()} left this week.`
+      : `You’ve used ${(f.weekly - f.remaining).toLocaleString()} of your ${f.weekly.toLocaleString()} free characters this week.`;
+    el.innerHTML = `<div class="up-text"><b>${title}</b><span>Basic removes the limit: whole scripts of up to 10,000 characters at once, with any voice, as often as you like. $10 a month, cancel any time.</span></div>
+      <div class="up-acts"><a class="btn-dark" href="#/buy">Go unlimited</a>${kind === "out" ? `<span class="up-note">or wait until ${when}</span>` : `<button type="button" class="btn-ghost" id="upClose">${kind === "over" ? "I’ll shorten it" : "Not now"}</button>`}</div>`;
+    el.querySelector("#upClose")?.addEventListener("click", () => { upsellClosed = true; el.hidden = true; upsellShown = null; if (kind === "over") txt.focus(); });
+    if (upsellShown !== kind) { el.hidden = false; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); } // enters once per new message
+    upsellShown = kind;
+  }
   function paintFree() {
     const el = $("#freeMeter");
     if (!el) return;
@@ -266,6 +285,7 @@ export function mountTts(body, host) {
     $("#spv").textContent = `${S.speed}×`;
     $("#cav").textContent = calmLabel(S.calm);
     const left = freeLeft(), spent = left !== null && left <= 0;
+    if (spent) upsell("out"); else if (upsellShown === "out") upsell(null);
     const ready = !!S.voice && txt.value.trim().length > 0 && !S.busy && !spent;
     go.style.opacity = ready ? 1 : 0.4;
     go.disabled = spent;
@@ -353,7 +373,8 @@ export function mountTts(body, host) {
     if (!S.voice) return toast("Choose a voice first.");
     if (!(await host.ensureAccess())) return;
     const left = freeLeft();
-    if (left !== null && text.length > left) return toast(left > 0 ? `That is ${text.length.toLocaleString()} characters; you have ${left.toLocaleString()} free characters left this week. Shorten it, or go unlimited with Basic.` : "You’ve used this week’s free characters. They come back next week, or go unlimited with Basic.");
+    if (left !== null && text.length > left) return upsell(left > 0 ? "over" : "out", text.length);
+    if (upsellShown === "over") upsell(null);
 
     const voice = S.voice;
     const saved = voice.kind === "cloned" ? S.cloned.find((v) => v.id === voice.id) : null;
@@ -507,6 +528,7 @@ export function mountTts(body, host) {
       // tell the server it happened (just a count, for the Account page): never the text or the audio
       api.post("/api/usage/device", { id: reservation || r.id, chars: text.length, seconds: Math.round(seconds) }).catch(() => {});
       reservation = null; // (kept: it was used)
+      if (isFree() && ctx.free && ctx.free.remaining > 0 && ctx.free.remaining <= ctx.free.weekly * 0.4 && !upsellShown) upsell("after"); // most of the week is used: say what Basic changes, once
       // keep it in this browser (the last five), so a reload or a closed tab doesn't lose it
       if (ctx.user) {
         saveResult(ctx.user.id, r).catch((e) => { if (e && e.name === "QuotaExceededError") toast("Your browser’s storage is full, so this one wasn’t kept. Download it now."); });

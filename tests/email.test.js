@@ -174,6 +174,26 @@ const drain = async (id, admin) => { let r; for (let i = 0; i < 20; i++) { r = a
     assert.strictEqual((await db.get(`SELECT email FROM users WHERE unsub_token = ?`, [tok])).email, "bob@example.com", "the link in Bob's email is Bob's own");
   });
 
+  await test("SPECIFIC PEOPLE: picked or typed addresses, with or without an account; bad ones refused; outsiders get their own unsubscribe link and it works", async () => {
+    const bad = await post(E + "/campaigns", admin, { ...draft, audience: "custom", emails: ["bob@example.com", "not-an-email"] });
+    assert.strictEqual(bad.status, 400); assert.ok(/not-an-email/.test((await bad.json()).error));
+    assert.strictEqual((await post(E + "/campaigns", admin, { ...draft, audience: "custom", emails: [] })).status, 400);
+    assert.strictEqual((await post(E + "/campaigns", users.bob, { ...draft, audience: "custom", emails: ["x@example.com"] })).status, 403, "admins only");
+    const r = await (await post(E + "/campaigns", admin, { ...draft, audience: "custom", emails: ["BOB@example.com", "bob@example.com", "friend@outside.test"] })).json();
+    assert.strictEqual(r.total, 2, "no duplicates, case does not matter");
+    inbox.length = 0;
+    const done = await drain(r.id, admin);
+    assert.deepStrictEqual([done.sent, done.failed], [2, 0]);
+    assert.deepStrictEqual(inbox.map((m) => m.to.value[0].address).sort(), ["bob@example.com", "friend@outside.test"]);
+    const out = inbox.find((m) => m.to.value[0].address === "friend@outside.test");
+    assert.ok(out.text.startsWith("Hi"), "greeted even without a name");
+    const tok = rawHeader(out, "list-unsubscribe").match(/t=([\w-]+)/)[1];
+    assert.strictEqual((await req(`/unsubscribe?t=${tok}`)).status, 200, "the outsider's link opens");
+    assert.strictEqual((await req(`/unsubscribe?t=${tok}`, { method: "POST", form: "List-Unsubscribe=One-Click" })).status, 200);
+    const again = await post(E + "/campaigns", admin, { ...draft, audience: "custom", emails: ["friend@outside.test"] });
+    assert.strictEqual(again.status, 400, "an outsider who unsubscribed is never emailed again"); assert.ok(/unsubscribed/.test((await again.json()).error));
+  });
+
   await test("two open tabs sending at the same moment can never double-send", async () => {
     const big = [];
     for (let i = 0; i < 25; i++) big.push(await signIn({ sub: "g-b" + i, email: `bulk${i}@example.com`, name: "Bulk " + i }));

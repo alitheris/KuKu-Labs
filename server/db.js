@@ -201,13 +201,21 @@ const SCHEMA = [
     mode TEXT NOT NULL,
     note TEXT,
     created_by TEXT,
-    created_at INTEGER NOT NULL
+    created_at INTEGER NOT NULL,
+    card_required INTEGER
   )`,
   `CREATE TABLE IF NOT EXISTS banned_emails (
     email_norm TEXT PRIMARY KEY,
     reason TEXT,
     created_at INTEGER NOT NULL,
     created_by TEXT
+  )`,
+  // addresses the owner emailed that have no account here: their own unsubscribe link and choice
+  `CREATE TABLE IF NOT EXISTS email_contacts (
+    email TEXT PRIMARY KEY,
+    unsub_token TEXT NOT NULL UNIQUE,
+    opted_out INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
   )`,
   // who has used which of the owner's coupons (each person can use a coupon once)
   `CREATE TABLE IF NOT EXISTS owner_coupon_uses (
@@ -242,6 +250,8 @@ function ensureSchema() {
       const tts = (await client.execute(`SELECT name FROM pragma_table_info('tts_usage')`)).rows.map((r) => r.name);
       if (!tts.includes("free")) await client.execute(`ALTER TABLE tts_usage ADD COLUMN free INTEGER NOT NULL DEFAULT 0`); // 1 = counted against the free weekly allowance
       const enh = (await client.execute(`SELECT name FROM pragma_table_info('enhance_usage')`)).rows.map((r) => r.name);
+      const oc = (await client.execute(`SELECT name FROM pragma_table_info('owner_coupons')`)).rows.map((r) => r.name);
+      if (!oc.includes("card_required")) await client.execute(`ALTER TABLE owner_coupons ADD COLUMN card_required INTEGER`); // 1: a free coupon still asks for a card
       if (!enh.includes("source")) await client.execute(`ALTER TABLE enhance_usage ADD COLUMN source TEXT NOT NULL DEFAULT 'enhancer'`); // 'enhancer' or 'editor'
       await client.execute(`CREATE INDEX IF NOT EXISTS idx_users_sub ON users(stripe_subscription_id)`);
       await client.execute(`CREATE INDEX IF NOT EXISTS idx_users_customer ON users(stripe_customer_id)`);

@@ -18,13 +18,27 @@ export function mount(view, { params } = {}) {
   let plan = params && params.get("plan") === "yearly" ? "yearly" : "monthly";
   let referral = null; // { via: "coupon", code } | { via: "link", ref }: only what the SERVER has just confirmed gives a discount
 
+  // where this person stands on the free plan this week: the one thing Basic changes
+  const f = ctx.free;
+  const freeLine = f ? (f.remaining <= 0 ? `You’ve used all ${f.weekly.toLocaleString()} free characters this week.` : `You’ve used ${f.used.toLocaleString()} of your ${f.weekly.toLocaleString()} free characters this week.`) : "";
+  const tick = `<svg width="15" height="15" viewBox="0 0 16 16" aria-label="Included"><path d="M3.5 8.4l2.9 2.9 6.1-6.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const rows = [
+    ["Text to speech", "5,000 characters a week", "<b>Unlimited</b>"],
+    ["One generation", "Up to what’s left this week", "<b>Up to 10,000 characters</b>"],
+    ["Your cloned voices", "Within the weekly 5,000", "<b>Unlimited</b>"],
+    ["Generating in the Voice Editor", "Within the weekly 5,000", "<b>Unlimited</b>"],
+    ["Voice Enhancer", `${tick} Unlimited`, `${tick} Unlimited`],
+    ["MP3 and WAV downloads", tick, tick],
+  ];
+
   view.innerHTML = `
-  <section class="sec-pad acct">
+  <section class="sec-pad acct buy-wrap">
     <div style="animation:kin 1.1s cubic-bezier(.16,1,.3,1) both">
-      <div class="crumb">Plan</div>
-      <h1 class="acct-h">Basic plan</h1>
-      <p class="acct-sub">Renews automatically. Cancel any time from your Account page.</p>
+      <div class="crumb">Basic plan</div>
+      <h1 class="acct-h">Go unlimited.</h1>
+      <p class="acct-sub">${freeLine ? `${esc(freeLine)} ` : ""}With Basic there is no weekly limit: make every voiceover you need, as long as you need, for one flat price.</p>
     </div>
+    <div class="buy-grid">
     <div class="card buy-card" data-r="1">
       ${subscribed ? `
       <p class="acct-note" style="margin-top:0">You already have a subscription. You can cancel it, or keep it going, from your account.</p>
@@ -37,11 +51,10 @@ export function mount(view, { params } = {}) {
       <div class="buy-price" style="margin-top:20px"><b id="price"></b><span id="per"></span></div>
       <div class="buy-save" id="save"></div>
       <ul class="buy-list">
-        <li>Unlimited text to speech, up to 10,000 characters each</li>
-        <li>Voice cloning</li>
-        <li>The Voice Enhancer, free and unlimited for everyone, up to 30 minutes each</li>
-        <li>The Voice Editor: a multitrack studio with unlimited voice generation</li>
-        <li>Your last 5 generations kept in your browser</li>
+        <li><b>No weekly limit.</b> Generate as much speech as you need.</li>
+        <li><b>Whole scripts at once:</b> up to 10,000 characters in one generation.</li>
+        <li><b>Your cloned voices</b>, with no limit.</li>
+        <li><b>Unlimited generation in the Voice Editor.</b></li>
       </ul>
       <div class="buy-code">
         <label class="lbl" for="codeIn" style="font-size:14px">Have a coupon code?</label>
@@ -60,6 +73,16 @@ export function mount(view, { params } = {}) {
       <p class="acct-note">Online payment isn’t available just yet. Please contact us and we’ll activate your plan.</p>
       <div class="acct-btns">${href ? `<a class="btn-dark" href="${esc(href)}" target="_blank" rel="noopener">Contact us</a>` : ""}<a class="btn-ghost" href="#/account">Back to my account</a></div>`}
     </div>
+    <aside class="card buy-compare" data-r="2" aria-label="Free and Basic compared">
+      <div class="bc-head"><span></span><span>Free</span><span>Basic</span></div>
+      ${rows.map(([what, free, basic]) => `<div class="bc-row"><span>${what}</span><span>${free}</span><span>${basic}</span></div>`).join("")}
+      <ul class="bc-trust">
+        <li>Secure checkout by Stripe. We never see your card.</li>
+        <li>Cancel in two clicks from your Account page. You keep Basic until the end of the period you paid for.</li>
+        <li>Your text and audio are processed on your device, not uploaded.</li>
+      </ul>
+    </aside>
+    </div>
   </section>`;
 
   const $ = (s) => view.querySelector(s);
@@ -75,7 +98,8 @@ export function mount(view, { params } = {}) {
     const cPrice = c ? (c.priceCents === 0 ? "$0" : `$${(c.priceCents / 100).toFixed(2).replace(/\.00$/, "")}`) : "";
     if (referral && typeof say === "function") say(c ? `Code applied: ${c.text}.` : `${referral.via === "link" ? "Referral" : "Code"} applied: ${p.off} off ${p.firstFor}.`, true); // follows the plan you are looking at
     $("#note").innerHTML = c
-      ? (c.duration === "forever" ? `You’ll pay <b>${cPrice}</b> ${plan === "yearly" ? "a year" : "a month"} until you cancel.${c.priceCents === 0 ? " No card is needed." : ""}`
+      ? (c.duration === "forever" ? `You’ll pay <b>${cPrice}</b> ${plan === "yearly" ? "a year" : "a month"} until you cancel.${c.priceCents === 0 ? (c.cardRequired ? " Stripe asks for a card, but you won’t be charged." : " No card is needed.") : ""}`
+        : c.duration === "once" && c.priceCents === 0 ? `<b>Free</b> for ${p.firstFor}. You won’t be charged today: Stripe asks for a card, and you’ll pay <b>${p.then}</b> after your free ${plan === "yearly" ? "year" : "month"} unless you cancel before it ends. You can cancel any time from your Account page.`
         : c.duration === "once" ? `You’ll pay <b>${cPrice}</b> for ${p.firstFor}, then <b>${p.then}</b> until you cancel.`
         : `You’ll pay <b>${cPrice}</b> a month for ${c.months} months, then <b>${p.then}</b> until you cancel.`)
       : referral ? `You’ll pay <b>${p.first}</b> for ${p.firstFor}, then <b>${p.then}</b> until you cancel.` : `You’ll be charged <b>${p.renew}</b> until you cancel. You can cancel at any time from your Account page, and you keep your plan until the end of the period you’ve paid for.`;
@@ -85,7 +109,7 @@ export function mount(view, { params } = {}) {
   }
   function payLabel() {
     const c = referral && referral.custom;
-    if (c) return c.priceCents === 0 ? "Subscribe · free today" : `Subscribe · $${(c.priceCents / 100).toFixed(2).replace(/\.00$/, "")} today`;
+    if (c) return c.priceCents === 0 ? (c.cardRequired ? "Start free · $0 today" : "Subscribe · free today") : `Subscribe · $${(c.priceCents / 100).toFixed(2).replace(/\.00$/, "")} today`;
     return referral ? `Subscribe · ${PLANS[plan].first} today` : PLANS[plan].pay;
   }
   const reset = () => { btn.disabled = false; btn.textContent = payLabel(); };

@@ -118,6 +118,7 @@ function parseHash() {
   return { path: path.replace(/\/+$/, ""), params: new URLSearchParams(query) };
 }
 
+let studioOpened = false;
 async function route() {
   const { path, params } = parseHash();
   if (path === "terms" || path === "privacy" || path === "pricing") return location.replace("/" + path); // real pages now
@@ -145,6 +146,10 @@ async function route() {
   if (name === "login" && ctx.user) return location.replace("#/studio");
 
   const token = ++routeToken;
+  // Opening the Studio on a fresh page: its first screen (Text to Speech) loads a voice model behind the loading screen. Show that screen
+  // now, before the Studio's own files arrive, so the visitor sees it at once instead of an empty page (the Studio takes it over, or away).
+  if (name === "studio" && ctx.user && !studioOpened) overlay.loading(0);
+  if (name === "studio") studioOpened = true;
   const page = await LOADERS[name]();
   if (token !== routeToken) return; // the person has already gone somewhere else
   if (current && current.destroy) current.destroy();

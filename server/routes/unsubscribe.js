@@ -23,9 +23,10 @@ const bad = (req, res) => send(req, res, 404, "This link isn't valid", `<p>This 
 
 router.get(PATHS, async (req, res) => {
   const t = tokenOf(req);
-  const u = t ? await db.get(`SELECT email, email_opt_out FROM users WHERE unsub_token = ?`, [t]) : null;
+  // an account, or an address the owner emailed that has no account
+  const u = t ? (await db.get(`SELECT email, email_opt_out FROM users WHERE unsub_token = ?`, [t])) || (await db.get(`SELECT email, opted_out AS email_opt_out, 1 AS ext FROM email_contacts WHERE unsub_token = ?`, [t])) : null;
   if (!u) return bad(req, res);
-  if (u.email_opt_out) return send(req, res, 200, "You're unsubscribed", `<p><b>${esc(mask(u.email))}</b> won't get update emails from us.</p><p>Changed your mind? Sign in and turn updates back on in your Account.</p>`);
+  if (u.email_opt_out) return send(req, res, 200, "You're unsubscribed", `<p><b>${esc(mask(u.email))}</b> won't get update emails from us.</p>${u.ext ? "" : "<p>Changed your mind? Sign in and turn updates back on in your Account.</p>"}`);
   send(req, res, 200, "Unsubscribe", `<p>Stop update emails to <b>${esc(mask(u.email))}</b>?</p>
     <form method="post" action="/unsubscribe?t=${encodeURIComponent(t)}" style="margin-top:20px"><button class="act" style="width:auto;padding:14px 28px" type="submit">Unsubscribe</button></form>
     <p style="margin-top:18px;color:#86868b;font-size:15px">You'll still be able to use your account. We only stop the update emails.</p>`);
@@ -33,7 +34,8 @@ router.get(PATHS, async (req, res) => {
 
 router.post(PATHS, express.urlencoded({ extended: false, limit: "2kb" }), async (req, res) => {
   const t = tokenOf(req);
-  const r = t ? await db.run(`UPDATE users SET email_opt_out = 1 WHERE unsub_token = ?`, [t]) : { changes: 0 };
+  let r = t ? await db.run(`UPDATE users SET email_opt_out = 1 WHERE unsub_token = ?`, [t]) : { changes: 0 };
+  if (t && !r.changes) r = await db.run(`UPDATE email_contacts SET opted_out = 1 WHERE unsub_token = ?`, [t]);
   if (!r.changes) return bad(req, res);
   send(req, res, 200, "You're unsubscribed", `<p>Done. You won't get update emails from us any more.</p><p>You can still use your account. Changed your mind? Sign in and turn updates back on in your Account.</p>`);
 });

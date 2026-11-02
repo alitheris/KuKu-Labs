@@ -109,7 +109,7 @@ export function mount(view) {
     const soon = t.id !== "admin" && !t.live;
     $("#head").innerHTML = `
       <div><div class="crumb">Studio / ${t.label}</div><h1>${t.label}</h1><p>${t.desc}</p></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${soon ? `<span class="badge">Coming soon</span>` : ""}<span class="badge" id="planBadge">${badge()}</span></div>`;
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${soon ? `<span class="badge">Coming soon</span>` : ""}<span class="badge" id="planBadge">${badge()}</span>${ctx.plan && ctx.plan.active ? "" : `<a class="badge badge-up" href="#/buy">Go unlimited</a>`}</div>`;
   }
 
   function lockedCard() {
@@ -215,7 +215,7 @@ export function mount(view) {
 
   /** Loads the Text to Speech voice model behind the loading screen (a real progress bar). False if the person gave up. */
   async function bootFast() {
-    if (phonon.isLoaded("en")) { S.fastError = ""; return true; }
+    if (phonon.isLoaded("en")) { S.fastError = ""; overlay.cancelLoading(); return true; }
     overlay.loading(0);
     let best = 0;
     const show = (f, text) => { best = Math.max(best, f); overlay.progress(best, text); };
@@ -237,7 +237,7 @@ export function mount(view) {
   }
 
   async function boot() {
-    if (booting || !canUse() || !toolOpen()) return;
+    if (booting || !canUse() || !toolOpen()) { overlay.cancelLoading(); return; }
     booting = true;
     try {
       await loadCloned();
@@ -246,7 +246,7 @@ export function mount(view) {
         if (alive) paintBody();
         return;
       }
-      if (!needsPocket() || needsFast()) { if (alive && !tool) paintBody(); return; } // (needsFast() here means it failed earlier: show the screen with its "Try again")
+      if (!needsPocket() || needsFast()) { overlay.cancelLoading(); if (alive && !tool) paintBody(); return; } // (needsFast() here means it failed earlier: show the screen with its "Try again")
       const ok = await bootEngine();
       if (alive) paintBody();
       if (!ok && alive) toast("The voice engine didn’t start. Reload the page to try again.");

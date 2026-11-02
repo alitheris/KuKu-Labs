@@ -57,11 +57,11 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
       assert.ok(!JSON.stringify(g).match(/aggregateRating|"review"/), "no invented ratings or reviews");
       const faq = g.find((n) => n["@type"] === "FAQPage");
       if (f !== "index.html") { assert.ok(faq && faq.mainEntity.length >= 3, f); const h = read(f); for (const q of faq.mainEntity) { assert.ok(h.includes(q.name.replace(/&/g, "&amp;")) || h.includes(q.name), `${f}: question not visible: ${q.name}`); assert.ok(h.includes(q.acceptedAnswer.text.replace(/&/g, "&amp;")) || h.includes(q.acceptedAnswer.text.replace(/"/g, "&quot;")), `${f}: answer not visible`); } assert.ok(g.some((n) => n["@type"] === "BreadcrumbList")); }
-      if (f === "index.html") assert.ok(types.includes("SoftwareApplication"));
+      if (f === "index.html") { assert.ok(types.includes("WebApplication")); const a = g.find((n) => n["@type"] === "WebApplication"); assert.ok(a.featureList.length >= 4 && a.offers.some((o) => o.priceSpecification && o.priceSpecification.billingDuration === "P1M"), "features and a monthly subscription price"); }
     }
   });
   await test("the thumbnail page does not pretend the tool exists: it is marked 'coming soon' and has no software listing", () => {
-    const h = read("thumbnail-generator.html"); assert.ok(/Coming soon/i.test(h) && /isn’t available yet/.test(h)); assert.ok(!ld(h)[0]["@graph"].some((n) => n["@type"] === "SoftwareApplication"));
+    const h = read("thumbnail-generator.html"); assert.ok(/Coming soon/i.test(h) && /isn’t available yet/.test(h)); assert.ok(!ld(h)[0]["@graph"].some((n) => /Application$/.test(n["@type"])));
   });
   await test("the sitemap lists the home page, every public page and the policies, once each, with the right domain", () => {
     const xml = read("sitemap.xml"), locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);

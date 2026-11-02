@@ -15,7 +15,7 @@ const ID = /^[A-Za-z0-9-]{8,64}$/;
 const shape = (r) => ({
   id: r.id, code: r.code, plan: r.plan, priceCents: Number(r.price_cents), duration: r.duration, months: r.months == null ? null : Number(r.months),
   maxUses: r.max_uses == null ? null : Number(r.max_uses), uses: Number(r.uses), expiresAt: r.expires_at == null ? null : Number(r.expires_at),
-  mode: r.mode, note: r.note, createdAt: Number(r.created_at), createdBy: r.created_by, text: C.describe(r).text, unusable: C.unusable(r),
+  mode: r.mode, note: r.note, cardRequired: C.needsCard(r), createdAt: Number(r.created_at), createdBy: r.created_by, text: C.describe(r).text, unusable: C.unusable(r),
 });
 
 router.get("/", async (req, res) => {

@@ -30,6 +30,20 @@ const AUDIENCES = {
 };
 
 const newToken = () => crypto.randomBytes(18).toString("base64url");
+const EMAIL_RE = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[^\s@<>(),;:"]{2,}$/;
+const MAX_CUSTOM = 500;
+/** The addresses typed or picked for a "specific people" email: cleaned, de-duplicated; bad ones reported. */
+function parseList(raw) {
+  const items = (Array.isArray(raw) ? raw : String(raw || "").split(/[\s,;]+/)).map((x) => String(x).trim().toLowerCase()).filter(Boolean);
+  const good = [], bad = [];
+  for (const e of new Set(items)) (EMAIL_RE.test(e) && e.length <= 254 ? good : bad).push(e);
+  return { good, bad };
+}
+/** Someone without an account: their own unsubscribe link (made once, kept). */
+async function contactToken(email) {
+  await db.run(`INSERT OR IGNORE INTO email_contacts (email, unsub_token, opted_out, created_at) VALUES (?, ?, 0, ?)`, [email, newToken(), Date.now()]);
+  return db.get(`SELECT unsub_token, opted_out FROM email_contacts WHERE email = ?`, [email]);
+}
 async function ensureToken(userId) {
   await db.run(`UPDATE users SET unsub_token = ? WHERE id = ? AND (unsub_token IS NULL OR unsub_token = '')`, [newToken(), userId]);
   return (await db.get(`SELECT unsub_token FROM users WHERE id = ?`, [userId])).unsub_token;
@@ -73,15 +87,34 @@ router.post("/test", async (req, res) => {
 router.post("/campaigns", async (req, res) => {
   const v = validate(req.body);
   if (v.error) return res.status(400).json({ error: v.error });
+  const custom = req.body?.audience === "custom";
   const aud = AUDIENCES[req.body?.audience];
-  if (!aud) return res.status(400).json({ error: "Choose who to send it to." });
+  if (!aud && !custom) return res.status(400).json({ error: "Choose who to send it to." });
   if (!emailConfig().configured) return needSetup(res);
-  const people = await db.all(`SELECT id, email, name, unsub_token FROM users WHERE ${aud.where}`, aud.args());
+  let people;
+  if (custom) {
+    // specific people: picked from the list or typed. An address with an account is that account (and its unsubscribe choice);
+    // any other address gets its own unsubscribe link. Anyone who unsubscribed is left out.
+    const { good, bad } = parseList(req.body?.emails);
+    if (bad.length) return res.status(400).json({ error: `${bad.length === 1 ? "This address doesn't" : "These addresses don't"} look right: ${bad.slice(0, 5).join(", ")}${bad.length > 5 ? "…" : ""}` });
+    if (!good.length) return res.status(400).json({ error: "Add at least one email address." });
+    if (good.length > MAX_CUSTOM) return res.status(400).json({ error: `At most ${MAX_CUSTOM} addresses at a time. For more, use one of the groups.` });
+    people = [];
+    for (const e of good) {
+      const u = await db.get(`SELECT id, email, name, unsub_token, email_opt_out FROM users WHERE lower(email) = ?`, [e]);
+      if (u) { if (!u.email_opt_out) people.push(u); continue; }
+      const c = await contactToken(e);
+      if (!c.opted_out) people.push({ id: "ext:" + e, email: e, name: null, unsub_token: c.unsub_token, external: true });
+    }
+    if (!people.length) return res.status(400).json({ error: "Everyone on that list has unsubscribed." });
+  } else {
+    people = await db.all(`SELECT id, email, name, unsub_token FROM users WHERE ${aud.where}`, aud.args());
+  }
   if (!people.length) return res.status(400).json({ error: "There's no one to send this to yet." });
   const id = crypto.randomUUID();
   await db.run(`INSERT INTO email_campaigns (id, subject, body, audience, created_by, created_at, total) VALUES (?, ?, ?, ?, ?, ?, ?)`, [id, v.subject, v.body, req.body.audience, req.user.email, Date.now(), people.length]);
   for (const p of people) {
-    if (!p.unsub_token) await ensureToken(p.id); // everyone needs a personal unsubscribe link before they get an email
+    if (!p.unsub_token && !p.external) await ensureToken(p.id); // everyone needs a personal unsubscribe link before they get an email
     await db.run(`INSERT INTO email_recipients (campaign_id, user_id, email, name, status) VALUES (?, ?, ?, ?, 'pending')`, [id, p.id, p.email, p.name]);
   }
   res.json({ id, total: people.length });
@@ -114,8 +147,11 @@ router.post("/campaigns/:id/send", async (req, res) => {
       if (!r) return;
       const release = () => db.run(`UPDATE email_recipients SET status = 'pending', claimed_at = NULL WHERE campaign_id = ? AND user_id = ?`, [id, r.user_id]);
       if (stopped) { await release(); continue; } // an email-settings problem: don't hammer the server, don't mark anyone failed
-      const u = await db.get(`SELECT unsub_token, email_opt_out FROM users WHERE id = ?`, [r.user_id]);
-      if (!u || u.email_opt_out) { await db.run(`UPDATE email_recipients SET status = 'skipped', error = ? WHERE campaign_id = ? AND user_id = ?`, [u ? "Unsubscribed" : "Account deleted", id, r.user_id]); continue; }
+      const ext = String(r.user_id).startsWith("ext:");
+      const u = ext
+        ? await db.get(`SELECT unsub_token, opted_out AS email_opt_out FROM email_contacts WHERE email = ?`, [r.email])
+        : await db.get(`SELECT unsub_token, email_opt_out FROM users WHERE id = ?`, [r.user_id]);
+      if (!u || u.email_opt_out) { await db.run(`UPDATE email_recipients SET status = 'skipped', error = ? WHERE campaign_id = ? AND user_id = ?`, [u ? "Unsubscribed" : ext ? "Removed" : "Account deleted", id, r.user_id]); continue; }
       try {
         await sendUpdate({ to: { email: r.email, name: r.name, token: u.unsub_token }, subject: camp.subject, body: camp.body, req });
         await db.run(`UPDATE email_recipients SET status = 'sent', sent_at = ?, error = NULL WHERE campaign_id = ? AND user_id = ?`, [Date.now(), id, r.user_id]);
