@@ -55,6 +55,11 @@ export const overlay = {
     );
   },
 
+  /** Takes the loading screen away again (it was put up early, and nothing needs loading after all). */
+  cancelLoading() {
+    if (kind === "loading") hide();
+  },
+
   /** Moves the bar; `label` (optional) says what is happening, e.g. "Downloading the voice model… 12.4 MB". */
   progress(pct, label) {
     if (kind !== "loading") return;

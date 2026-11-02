@@ -70,7 +70,8 @@ router.post("/checkout", requireAuth, async (req, res) => {
   };
   if (own) {
     params.discounts = [{ coupon: own.stripe_coupon_id }];
-    if (own.price_cents === 0 && own.duration === "forever") params.payment_method_collection = "if_required"; // free for good: no card needed
+    // a card is asked for unless the coupon is free and the owner chose "no card" (then Stripe only asks if something is ever due)
+    params.payment_method_collection = C.needsCard(own) ? "always" : "if_required";
   }
   if (referral) {
     try { params.discounts = [{ coupon: await A.referralCouponId(client, s.mode, plan.key) }]; } catch (e) {

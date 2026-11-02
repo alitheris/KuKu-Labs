@@ -37,7 +37,7 @@ export function mountAdmin(body) {
       <div id="affBody"><div class="empty">Loading…</div></div>
     </div>
     <div class="card" id="emCard">
-      <div class="lbl" style="font-size:15px">Email everyone</div>
+      <div class="lbl" style="font-size:15px">Send an email</div>
       <div id="emBody"><div class="empty">Loading…</div></div>
     </div>
     <div class="card">
@@ -45,6 +45,7 @@ export function mountAdmin(body) {
         <div class="lbl" style="font-size:15px">People <span id="count" style="color:#86868b;font-weight:500"></span></div>
         <input id="q" class="inp" type="search" placeholder="Search name or email" style="max-width:260px;padding:10px 14px">
       </div>
+      <div class="adm-total" id="total" hidden></div>
       <div id="list" class="adm-list"><div class="empty">Loading…</div></div>
     </div>
     <div class="card"><div class="lbl" style="font-size:15px">Recent activity</div><div id="log" class="adm-log"><div class="empty">Loading…</div></div></div>
@@ -52,12 +53,13 @@ export function mountAdmin(body) {
   const $ = (id) => body.querySelector(id);
   let users = [];
   let timer = null;
+  let showAll = false; // false: the newest 200; true: everyone
 
   function row(u) {
     const s = status(u);
     const label = u.active ? "Add 1 month" : u.expiresAt ? "Continue 1 month" : "Activate 1 month";
     return `<div class="adm-row" data-id="${esc(u.id)}">
-      <div class="adm-who"><div class="adm-name">${esc(u.name || u.email)}</div><div class="adm-mail">${esc(u.email)}</div></div>
+      <div class="adm-who"><div class="adm-name">${esc(u.name || u.email)}</div><div class="adm-mail">${esc(u.email)}</div><div class="adm-sub">Joined ${u.createdAt ? esc(fmtDate(u.createdAt)) : "—"}</div></div>
       <div class="adm-st"><span class="tag ${s.tag}">${s.text}</span><div class="adm-sub">${s.sub}</div></div>
       <div class="adm-btns">
         <button class="pillbtn dark" data-act="activate">${label}</button>
@@ -69,9 +71,34 @@ export function mountAdmin(body) {
   async function load() {
     try {
       const q = $("#q").value.trim();
-      const j = await api.get(`/api/admin/users${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+      const qs = new URLSearchParams(); if (q) qs.set("q", q); if (showAll) qs.set("all", "1");
+      const j = await api.get(`/api/admin/users${qs.toString() ? `?${qs}` : ""}`);
       users = j.users;
-      $("#count").textContent = `· ${users.length}`;
+      $("#count").textContent = `· ${j.total.toLocaleString()} in total`;
+      const tot = $("#total");
+      tot.hidden = false;
+      tot.innerHTML = `<div class="adm-stats"><div><b>${j.total.toLocaleString()}</b><span>accounts</span></div><div><b>${j.paying.toLocaleString()}</b><span>with an active plan</span></div><div><b>${(j.total - j.paying).toLocaleString()}</b><span>free</span></div></div>
+        <div class="adm-btns">
+          <span class="adm-sub">${q ? `${users.length.toLocaleString()} match${users.length === 1 ? "es" : ""}` : j.all ? `Showing all ${users.length.toLocaleString()}` : `Showing the newest ${users.length.toLocaleString()}`}</span>
+          ${!j.all && j.total > users.length ? `<button class="pillbtn dark" id="showAll">Show all ${j.total.toLocaleString()} people</button>` : ""}
+          ${j.all && !q ? `<button class="pillbtn" id="showNew">Show newest only</button>` : ""}
+          <button class="pillbtn" id="copyMails">Copy emails</button>
+          <button class="pillbtn" id="csv">Download list (CSV)</button>
+        </div>`;
+      tot.querySelector("#showAll")?.addEventListener("click", () => { showAll = true; $("#list").innerHTML = `<div class="empty">Loading everyone…</div>`; load(); });
+      tot.querySelector("#showNew")?.addEventListener("click", () => { showAll = false; load(); });
+      tot.querySelector("#copyMails").addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(users.map((u) => u.email).join("\n")); toast(`Copied ${users.length.toLocaleString()} email address${users.length === 1 ? "" : "es"}.`); }
+        catch (e) { toast("Your browser didn’t allow copying."); }
+      });
+      tot.querySelector("#csv").addEventListener("click", () => {
+        const cell = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+        const lines = [["Name", "Email", "Joined", "Last sign-in", "Plan", "Plan ends"].map(cell).join(",")].concat(users.map((u) => [u.name || "", u.email, u.createdAt ? new Date(u.createdAt).toISOString().slice(0, 10) : "", u.lastLogin ? new Date(u.lastLogin).toISOString().slice(0, 10) : "", u.active ? "active" : "free", u.expiresAt ? new Date(u.expiresAt).toISOString().slice(0, 10) : ""].map(cell).join(",")));
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+        a.download = `kuku-labs-people-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      });
       $("#list").innerHTML = users.length ? users.map(row).join("") : `<div class="empty">${q ? "No one matches that." : "No one has signed in yet."}</div>`;
     } catch (e) {
       $("#list").innerHTML = `<div class="empty">${esc(e.message)}</div>`;
@@ -178,6 +205,7 @@ function mountCoupons(box) {
       <label class="cp-f"><span>How many people can use it</span><input class="inp" id="cpMax" type="number" min="1" max="10000" value="1" placeholder="No limit"></label>
       <label class="cp-f"><span>Ends on (optional)</span><input class="inp" id="cpEnd" type="date"></label>
       <label class="cp-f"><span>Note for yourself (optional)</span><input class="inp" id="cpNote" maxlength="120" placeholder="e.g. for Sara"></label>
+      <label class="cp-check" id="cpCardF"><input type="checkbox" id="cpCard" checked><span><b>Ask for their card</b> — they aren’t charged now; Stripe charges the full price when the free time ends, unless they cancel first.</span></label>
       <div class="cp-go"><span id="cpSum"></span><button class="act" style="width:auto;padding:12px 22px" type="submit">Create coupon</button></div>
     </form>
     <div id="cpList" class="adm-log" style="margin-top:14px"></div>`;
@@ -193,7 +221,11 @@ function mountCoupons(box) {
     durSel.options[1].disabled = plan === "yearly"; if (plan === "yearly" && dur === "repeating") durSel.value = "once";
     const p = price === 0 ? "free" : `$${price.toFixed(2).replace(/\.00$/, "")}`;
     const span = durSel.value === "once" ? `for the first ${unit}, then $${full[plan]}` : durSel.value === "forever" ? `every ${unit}` : `for ${m} months, then $${full[plan]}`;
-    box.querySelector("#cpSum").textContent = `They pay ${p} ${span}.`;
+    const free = price === 0, card = box.querySelector("#cpCard");
+    box.querySelector("#cpCardF").hidden = !free; // a price always needs a card
+    if (free && durSel.value !== "forever") card.checked = true; // a free start that becomes paid always needs one
+    card.disabled = free && durSel.value !== "forever";
+    box.querySelector("#cpSum").textContent = `They pay ${p} ${span}.${free ? (card.checked ? " Card required." : " No card needed.") : ""}`;
   };
   async function load() {
     let d;
@@ -202,7 +234,7 @@ function mountCoupons(box) {
     if (!ready) { box.innerHTML = form(); ready = true; wire(); summary(); }
     const list = box.querySelector("#cpList");
     list.innerHTML = d.coupons.length ? d.coupons.map((c) => `<div class="adm-logrow cp-row">
-      <span><b class="cp-code">${esc(c.code)}</b> · ${esc(c.text)} · ${c.plan}${c.mode === "test" ? ` <span class="us-pill off" style="font-size:11px;padding:1px 7px">TEST</span>` : ""}
+      <span><b class="cp-code">${esc(c.code)}</b> · ${esc(c.text)} · ${c.plan}${c.priceCents === 0 ? (c.cardRequired ? " · card required" : " · no card") : ""}${c.mode === "test" ? ` <span class="us-pill off" style="font-size:11px;padding:1px 7px">TEST</span>` : ""}
         <span class="us-pill ${c.unusable ? "off" : ""}" style="font-size:11px;padding:1px 7px">${c.unusable ? esc(c.unusable.replace(/^That code (has )?/, "").replace(/\.$/, "")) : "Active"}</span><br>
         <span style="color:#86868b">Used ${c.uses}${c.maxUses ? ` of ${c.maxUses}` : ""} · made ${esc(fmtDate(c.createdAt))}${c.expiresAt ? ` · ends ${esc(fmtDate(c.expiresAt))}` : ""}${c.note ? ` · ${esc(c.note)}` : ""}</span></span>
       <span class="cp-acts"><button class="pillbtn" data-cp-copy="${esc(c.code)}">Copy</button><button class="pillbtn" data-cp-del="${esc(c.id)}" data-code="${esc(c.code)}" style="color:#c4302b">Delete</button></span>
@@ -221,6 +253,7 @@ function mountCoupons(box) {
         priceCents: Math.round((+f.querySelector("#cpPrice").value || 0) * 100), duration: f.querySelector("#cpDur").value,
         months: +f.querySelector("#cpMonths").value || null, maxUses: f.querySelector("#cpMax").value === "" ? null : +f.querySelector("#cpMax").value,
         expiresAt: end ? new Date(end + "T23:59:59").getTime() : null, note: f.querySelector("#cpNote").value.trim(),
+        cardRequired: f.querySelector("#cpCard").checked,
       };
       b.disabled = true;
       try {
@@ -325,7 +358,11 @@ document.addEventListener("input", (e) => { if (e.target && e.target.id === "aff
 // continued later from "Recent emails".
 function mountEmail(box) {
   let st = null, sending = false, gone = false;
-  const draft = { audience: "all", subject: "", body: "" };
+  const draft = { audience: "all", subject: "", body: "", emails: "" };
+  const EMAIL_RE = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[^\s@<>(),;:"]{2,}$/;
+  /** The typed / picked addresses: { good, bad } (cleaned, no duplicates). */
+  const parsed = () => { const all = [...new Set(draft.emails.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))]; return { good: all.filter((e) => EMAIL_RE.test(e)), bad: all.filter((e) => !EMAIL_RE.test(e)) }; };
+  const howMany = () => (draft.audience === "custom" ? parsed().good.length : st.audiences[draft.audience] || 0);
 
   async function load() {
     try {
@@ -340,15 +377,23 @@ function mountEmail(box) {
   }
 
   function paint() {
-    const n = st.audiences[draft.audience] || 0;
+    const n = howMany();
     box.innerHTML = `
-      <p class="adm-p">Send an update — a new feature, a follow-up, anything — from <b>${st.configured ? esc(st.from) : "your own email address"}</b> to the people who have signed in. Everyone gets their own copy with a one-click unsubscribe link, and anyone who unsubscribed is left out automatically.</p>
+      <p class="adm-p">Send an update — a new feature, a follow-up, anything — from <b>${st.configured ? esc(st.from) : "your own email address"}</b> to a group, or to specific people you choose or type in. Everyone gets their own copy with a one-click unsubscribe link, and anyone who unsubscribed is left out automatically.</p>
       ${st.configured ? "" : `<div class="em-warn"><b>Email isn’t set up yet.</b> In your site’s settings add <code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USER</code>, <code>SMTP_PASS</code> and <code>EMAIL_FROM</code> (your email provider gives you these; the README shows how for Gmail and Brevo), redeploy, then come back here.</div>`}
       <div class="em-grid">
         <div><div class="lbl" style="margin-bottom:8px;font-size:13.5px">Send to</div>
-          <select id="emAud" class="inp">${Object.entries(st.labels).map(([k, l]) => `<option value="${k}" ${k === draft.audience ? "selected" : ""}>${esc(l)} · ${st.audiences[k]}</option>`).join("")}</select>
+          <select id="emAud" class="inp">${Object.entries(st.labels).map(([k, l]) => `<option value="${k}" ${k === draft.audience ? "selected" : ""}>${esc(l)} · ${st.audiences[k]}</option>`).join("")}<option value="custom" ${draft.audience === "custom" ? "selected" : ""}>Specific people (choose or type addresses)</option></select>
           ${st.optedOut ? `<div class="adm-sub" style="margin-top:6px">${st.optedOut} unsubscribed ${st.optedOut === 1 ? "person is" : "people are"} never emailed.</div>` : ""}</div>
         <div><div class="lbl" style="margin-bottom:8px;font-size:13.5px">Subject</div><input id="emSub" class="inp" maxlength="150" placeholder="New: studio-grade Voice Enhancer" value="${esc(draft.subject)}"></div>
+      </div>
+      <div class="em-custom" id="emCustom" ${draft.audience === "custom" ? "" : "hidden"}>
+        <div class="lbl" style="margin:16px 0 8px;font-size:13.5px">Email addresses <span style="font-weight:400;color:#86868b">· one per line, or separated by commas · any address, with or without an account</span></div>
+        <textarea id="emList" class="inp" style="min-height:96px" placeholder="sara@example.com&#10;ali@example.com">${esc(draft.emails)}</textarea>
+        <div class="adm-sub" id="emListNote" style="margin-top:6px"></div>
+        <div class="lbl" style="margin:14px 0 8px;font-size:13.5px">Add from your people</div>
+        <input id="emFind" class="inp" type="search" placeholder="Search name or email" autocomplete="off">
+        <div id="emFound" class="em-found"></div>
       </div>
       <div class="lbl" style="margin:16px 0 8px;font-size:13.5px">Message <span style="font-weight:400;color:#86868b">· write <code>{{name}}</code> to greet each person by first name</span></div>
       <textarea id="emBody2" class="inp" style="min-height:190px" maxlength="20000" placeholder="Hi {{name}},&#10;&#10;We just added…">${esc(draft.body)}</textarea>
@@ -360,10 +405,35 @@ function mountEmail(box) {
       ${st.campaigns.length ? `<div class="lbl" style="margin:24px 0 4px;font-size:13.5px">Recent emails</div><div class="adm-list">${st.campaigns.map(rowHtml).join("")}</div>` : ""}`;
 
     const aud = box.querySelector("#emAud"), sub = box.querySelector("#emSub"), body = box.querySelector("#emBody2");
-    aud.addEventListener("change", () => { draft.audience = aud.value; sync(); });
+    aud.addEventListener("change", () => { draft.audience = aud.value; box.querySelector("#emCustom").hidden = aud.value !== "custom"; sync(); });
+    const list = box.querySelector("#emList"), find = box.querySelector("#emFind"), found = box.querySelector("#emFound");
+    const noteList = () => { const p = parsed(); box.querySelector("#emListNote").textContent = `${p.good.length} address${p.good.length === 1 ? "" : "es"}${p.bad.length ? ` · not valid: ${p.bad.slice(0, 3).join(", ")}${p.bad.length > 3 ? "…" : ""}` : ""}. Anyone who unsubscribed is left out.`; };
+    list.addEventListener("input", () => { draft.emails = list.value; noteList(); sync(); });
+    noteList();
+    let findTimer = null;
+    find.addEventListener("input", () => {
+      clearTimeout(findTimer);
+      const q = find.value.trim();
+      if (!q) { found.innerHTML = ""; return; }
+      findTimer = setTimeout(async () => {
+        try {
+          const j = await api.get(`/api/admin/users?q=${encodeURIComponent(q)}`);
+          const have = new Set(parsed().good);
+          found.innerHTML = j.users.slice(0, 8).map((u) => `<button type="button" class="em-pick" data-mail="${esc(u.email)}" ${have.has(u.email.toLowerCase()) ? "disabled" : ""}><b>${esc(u.name || u.email)}</b><span>${esc(u.email)}</span><i>${have.has(u.email.toLowerCase()) ? "Added" : "Add"}</i></button>`).join("") || `<div class="adm-sub">No one matches that.</div>`;
+        } catch (e) { found.innerHTML = `<div class="adm-sub">${esc(e.message)}</div>`; }
+      }, 220);
+    });
+    found.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-mail]");
+      if (!b) return;
+      draft.emails = (draft.emails.trim() ? draft.emails.trim() + "\n" : "") + b.dataset.mail;
+      list.value = draft.emails;
+      b.disabled = true; b.querySelector("i").textContent = "Added";
+      noteList(); sync();
+    });
     sub.addEventListener("input", () => (draft.subject = sub.value));
     body.addEventListener("input", () => (draft.body = body.value));
-    const sync = () => { const m = st.audiences[draft.audience] || 0, b = box.querySelector("#emSend"); b.textContent = `Send to ${m} ${m === 1 ? "person" : "people"}`; b.disabled = !(st.configured && m) || sending; };
+    const sync = () => { const m = howMany(), b = box.querySelector("#emSend"); b.textContent = `Send to ${m} ${m === 1 ? "person" : "people"}`; b.disabled = !(st.configured && m) || sending; };
     box.querySelector("#emTest").addEventListener("click", test);
     box.querySelector("#emSend").addEventListener("click", send);
     box.querySelectorAll("[data-cont]").forEach((b) => b.addEventListener("click", () => drive(b.dataset.cont)));
@@ -377,7 +447,7 @@ function mountEmail(box) {
   function rowHtml(c) {
     const left = c.pending;
     return `<div class="adm-row" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto">
-      <div class="adm-who"><div class="adm-name">${esc(c.subject)}</div><div class="adm-mail">${fmtDate(c.created_at)} · ${esc(c.audience === "all" ? "everyone" : c.audience === "paying" ? "plan holders" : "no plan")}</div></div>
+      <div class="adm-who"><div class="adm-name">${esc(c.subject)}</div><div class="adm-mail">${fmtDate(c.created_at)} · ${esc(c.audience === "all" ? "everyone" : c.audience === "paying" ? "plan holders" : c.audience === "custom" ? "specific people" : "no plan")}</div></div>
       <div class="adm-st"><span class="tag ${c.failed ? "exp" : left ? "off" : "on"}">${c.sent} of ${c.total} sent</span>${c.failed ? `<div class="adm-sub">${c.failed} failed</div>` : ""}${c.skipped ? `<div class="adm-sub">${c.skipped} skipped (unsubscribed)</div>` : ""}</div>
       <div class="adm-acts">${left ? `<button class="pillbtn" data-cont="${esc(c.id)}">Continue sending</button>` : ""}${c.failed ? `<button class="pillbtn" data-why="${esc(c.id)}">Why?</button><button class="pillbtn" data-retry="${esc(c.id)}">Retry failed</button>` : ""}</div>
     </div>`;
@@ -395,12 +465,14 @@ function mountEmail(box) {
   async function send() {
     if (sending) return;
     if (!draft.subject.trim() || !draft.body.trim()) return toast("Write a subject and a message first.");
-    const n = st.audiences[draft.audience];
+    const n = howMany();
+    if (draft.audience === "custom" && parsed().bad.length) return toast(`Fix or remove the addresses that aren’t valid first: ${parsed().bad.slice(0, 3).join(", ")}`);
+    if (!n) return toast("Add at least one email address.");
     if (!confirm(`Send this email to ${n} ${n === 1 ? "person" : "people"}?\n\nSubject: ${draft.subject.trim()}\n\nThis can’t be undone. (Tip: use “Send me a test” first.)`)) return;
     sending = true;
     box.querySelector("#emSend").disabled = true;
     try {
-      const c = await api.post("/api/admin/email/campaigns", { ...draft });
+      const c = await api.post("/api/admin/email/campaigns", { audience: draft.audience, subject: draft.subject, body: draft.body, emails: draft.audience === "custom" ? parsed().good : undefined });
       await drive(c.id);
     } catch (e) { toast(e.message); sending = false; }
   }
@@ -424,7 +496,7 @@ function mountEmail(box) {
     sending = false;
     if (gone) return;
     if (r && r.stopped) { await load(); box.querySelector("#emProg").innerHTML = `<div class="em-warn"><b>Sending stopped.</b> ${esc(r.stopped)} Nobody was marked as failed: fix it, then press “Continue sending”.</div>`; return; }
-    draft.subject = draft.body = "";
+    draft.subject = draft.body = draft.emails = "";
     await load();
     toast(r && r.failed ? `Done. ${r.sent} sent, ${r.failed} failed — see “Recent emails”.` : `Done. ${r ? r.sent : 0} emails sent.`);
   }

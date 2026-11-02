@@ -34,7 +34,11 @@ function normalize(body) {
   const expiresAt = b.expiresAt == null || b.expiresAt === "" ? null : Math.round(Number(b.expiresAt));
   if (expiresAt !== null && !(expiresAt > Date.now() + 60000 && expiresAt < Date.now() + 5 * 365 * 864e5)) throw new CouponError("The end date must be in the future (within 5 years).");
   const note = b.note == null ? null : String(b.note).trim().slice(0, 120) || null;
-  return { code, plan, price_cents: price, duration, months, max_uses: maxUses, expires_at: expiresAt, note };
+  // A paid price always needs a card. A free one asks for it too unless the owner says not to: then the person is charged the full price
+  // when the free time ends, unless they cancel first (a card is never asked for a coupon that is free forever without it).
+  const cardRequired = price > 0 ? 1 : b.cardRequired === false ? 0 : 1;
+  if (price === 0 && duration !== "forever" && !cardRequired) throw new CouponError("A free start that turns into a paid plan needs a card. Tick “Ask for their card”, or make it free every month.");
+  return { code, plan, price_cents: price, duration, months, max_uses: maxUses, expires_at: expiresAt, note, card_required: cardRequired };
 }
 
 /** Is this code already someone's affiliate code or link, or another coupon? (A code must mean one thing only.) */
@@ -65,8 +69,8 @@ async function create(client, body, adminEmail) {
   }
   const row = { id: crypto.randomUUID(), ...c, uses: 0, stripe_coupon_id: sc.id, mode, created_by: adminEmail || null, created_at: Date.now() };
   try {
-    await db.run(`INSERT INTO owner_coupons (id, code, plan, price_cents, duration, months, max_uses, uses, expires_at, stripe_coupon_id, mode, note, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)`,
-      [row.id, row.code, row.plan, row.price_cents, row.duration, row.months, row.max_uses, row.expires_at, row.stripe_coupon_id, row.mode, row.note, row.created_by, row.created_at]);
+    await db.run(`INSERT INTO owner_coupons (id, code, plan, price_cents, duration, months, max_uses, uses, expires_at, stripe_coupon_id, mode, note, created_by, created_at, card_required) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?)`,
+      [row.id, row.code, row.plan, row.price_cents, row.duration, row.months, row.max_uses, row.expires_at, row.stripe_coupon_id, row.mode, row.note, row.created_by, row.created_at, row.card_required]);
   } catch (e) {
     try { await client.coupons.del(sc.id); } catch (_) { /* best effort */ }
     if (/UNIQUE|constraint/i.test(String(e && e.message))) throw new CouponError("That code was just taken. Choose another.", 409);
@@ -103,12 +107,16 @@ async function byCode(raw) {
   return db.get(`SELECT * FROM owner_coupons WHERE code = ?`, [code]);
 }
 
+/** Does checkout ask for a card? Always for a price; for a free coupon, unless it is free forever and the owner said no card
+ * (coupons made before this choice existed: free forever means no card, as before). */
+const needsCard = (row) => Number(row.price_cents) > 0 || (row.card_required == null ? row.duration !== "forever" : !!Number(row.card_required));
+
 /** What a buyer sees: the price, and for how long. */
 function describe(row) {
   const price = row.price_cents === 0 ? "free" : `$${(row.price_cents / 100).toFixed(2).replace(/\.00$/, "")}`;
   const unit = row.plan === "yearly" ? "year" : "month";
   const span = row.duration === "once" ? `for your first ${unit}` : row.duration === "forever" ? `every ${unit}` : `for ${row.months} months`;
-  return { plan: row.plan, priceCents: row.price_cents, duration: row.duration, months: row.months, text: `${price} ${span}` };
+  return { plan: row.plan, priceCents: row.price_cents, duration: row.duration, months: row.months, cardRequired: needsCard(row), text: `${price} ${span}` };
 }
 
 /** One more person has used it (counted when their first payment is confirmed, inside that payment's own step). Each person counts once. */
@@ -121,4 +129,4 @@ const usedBy = async (id, userId) => !!(await db.get(`SELECT 1 AS x FROM owner_c
 
 const list = () => db.all(`SELECT * FROM owner_coupons ORDER BY created_at DESC LIMIT 500`);
 
-module.exports = { CouponError, normalize, create, remove, byCode, unusable, describe, countUseTx, usedBy, list, randomCode, codeTaken };
+module.exports = { CouponError, normalize, create, remove, byCode, unusable, describe, needsCard, countUseTx, usedBy, list, randomCode, codeTaken };

@@ -35,15 +35,18 @@ async function logAction(userId, adminEmail, action, months, before, after) {
 }
 
 // ------------------------------------------------------------------ users
+// The newest 200 people, or everyone with ?all=1. `total` counts every account, with how many have an active plan right now.
 router.get("/users", async (req, res) => {
   const q = String(req.query.q || "").trim().toLowerCase();
+  const limit = req.query.all === "1" ? 50000 : 200;
   const rows = q
     ? await db.all(
-        `SELECT * FROM users WHERE lower(email) LIKE ? OR lower(name) LIKE ? ORDER BY created_at DESC LIMIT 200`,
-        [`%${q}%`, `%${q}%`]
+        `SELECT * FROM users WHERE lower(email) LIKE ? OR lower(name) LIKE ? ORDER BY created_at DESC LIMIT ?`,
+        [`%${q}%`, `%${q}%`, limit]
       )
-    : await db.all(`SELECT * FROM users ORDER BY created_at DESC LIMIT 200`);
-  res.json({ users: rows.map(shape) });
+    : await db.all(`SELECT * FROM users ORDER BY created_at DESC LIMIT ?`, [limit]);
+  const t = await db.get(`SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN plan_expires_at > ? THEN 1 ELSE 0 END), 0) AS paying FROM users`, [Date.now()]);
+  res.json({ users: rows.map(shape), total: Number(t.n) || 0, paying: Number(t.paying) || 0, all: limit > 200 });
 });
 
 // ------------------------------------------------------- activate / continue

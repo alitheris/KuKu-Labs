@@ -75,7 +75,8 @@ export function mount(view, { params } = {}) {
     const cPrice = c ? (c.priceCents === 0 ? "$0" : `$${(c.priceCents / 100).toFixed(2).replace(/\.00$/, "")}`) : "";
     if (referral && typeof say === "function") say(c ? `Code applied: ${c.text}.` : `${referral.via === "link" ? "Referral" : "Code"} applied: ${p.off} off ${p.firstFor}.`, true); // follows the plan you are looking at
     $("#note").innerHTML = c
-      ? (c.duration === "forever" ? `You’ll pay <b>${cPrice}</b> ${plan === "yearly" ? "a year" : "a month"} until you cancel.${c.priceCents === 0 ? " No card is needed." : ""}`
+      ? (c.duration === "forever" ? `You’ll pay <b>${cPrice}</b> ${plan === "yearly" ? "a year" : "a month"} until you cancel.${c.priceCents === 0 ? (c.cardRequired ? " Stripe asks for a card, but you won’t be charged." : " No card is needed.") : ""}`
+        : c.duration === "once" && c.priceCents === 0 ? `<b>Free</b> for ${p.firstFor}. You won’t be charged today: Stripe asks for a card, and you’ll pay <b>${p.then}</b> after your free ${plan === "yearly" ? "year" : "month"} unless you cancel before it ends. You can cancel any time from your Account page.`
         : c.duration === "once" ? `You’ll pay <b>${cPrice}</b> for ${p.firstFor}, then <b>${p.then}</b> until you cancel.`
         : `You’ll pay <b>${cPrice}</b> a month for ${c.months} months, then <b>${p.then}</b> until you cancel.`)
       : referral ? `You’ll pay <b>${p.first}</b> for ${p.firstFor}, then <b>${p.then}</b> until you cancel.` : `You’ll be charged <b>${p.renew}</b> until you cancel. You can cancel at any time from your Account page, and you keep your plan until the end of the period you’ve paid for.`;
@@ -85,7 +86,7 @@ export function mount(view, { params } = {}) {
   }
   function payLabel() {
     const c = referral && referral.custom;
-    if (c) return c.priceCents === 0 ? "Subscribe · free today" : `Subscribe · $${(c.priceCents / 100).toFixed(2).replace(/\.00$/, "")} today`;
+    if (c) return c.priceCents === 0 ? (c.cardRequired ? "Start free · $0 today" : "Subscribe · free today") : `Subscribe · $${(c.priceCents / 100).toFixed(2).replace(/\.00$/, "")} today`;
     return referral ? `Subscribe · ${PLANS[plan].first} today` : PLANS[plan].pay;
   }
   const reset = () => { btn.disabled = false; btn.textContent = payLabel(); };
