@@ -109,7 +109,7 @@ export function mount(view) {
     const soon = t.id !== "admin" && !t.live;
     $("#head").innerHTML = `
       <div><div class="crumb">Studio / ${t.label}</div><h1>${t.label}</h1><p>${t.desc}</p></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${soon ? `<span class="badge">Coming soon</span>` : ""}<span class="badge" id="planBadge">${badge()}</span></div>`;
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${soon ? `<span class="badge">Coming soon</span>` : ""}<span class="badge" id="planBadge">${badge()}</span>${ctx.plan && ctx.plan.active ? "" : `<a class="badge badge-up" href="#/buy">Go unlimited</a>`}</div>`;
   }
 
   function lockedCard() {

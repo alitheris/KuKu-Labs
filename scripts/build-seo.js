@@ -81,12 +81,17 @@ ${extra}<script type="application/ld+json">${JSON.stringify({ "@context": "https
 
 const ORG = { "@type": "Organization", "@id": `${BASE}/#org`, name: SITE, url: `${BASE}/`, logo: { "@type": "ImageObject", url: `${BASE}/icon-512.png`, width: 512, height: 512 } };
 const WEBSITE = { "@type": "WebSite", "@id": `${BASE}/#website`, url: `${BASE}/`, name: SITE, publisher: { "@id": `${BASE}/#org` }, inLanguage: "en" };
+// Subscriptions carry their billing period (UnitPriceSpecification), so search engines read "$10 a month", not a one-off $10.
+const sub = (price, unit, name) => ({ "@type": "Offer", name, price, priceCurrency: "USD", availability: "https://schema.org/InStock", url: `${BASE}/pricing`,
+  priceSpecification: { "@type": "UnitPriceSpecification", price, priceCurrency: "USD", unitCode: unit === "month" ? "MON" : "ANN", billingDuration: unit === "month" ? "P1M" : "P1Y", referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: unit === "month" ? "MON" : "ANN" } } });
 const OFFERS = [
-  { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD", availability: "https://schema.org/InStock" },
-  { "@type": "Offer", name: "Basic plan, monthly subscription (renews until cancelled)", price: "10", priceCurrency: "USD", availability: "https://schema.org/InStock" },
-  { "@type": "Offer", name: "Basic plan, yearly subscription (renews until cancelled)", price: "100", priceCurrency: "USD", availability: "https://schema.org/InStock" },
+  { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD", availability: "https://schema.org/InStock", url: `${BASE}/pricing`, description: "5,000 text-to-speech characters a week, voice cloning, and the Voice Enhancer with no limit." },
+  sub("10", "month", "Basic plan, monthly subscription (renews until cancelled)"),
+  sub("100", "year", "Basic plan, yearly subscription (renews until cancelled)"),
 ];
-const app = (name, description, url) => ({ "@type": "SoftwareApplication", "@id": `${url}#app`, name, url, description, applicationCategory: "MultimediaApplication", operatingSystem: "Any (web browser)", offers: OFFERS, publisher: { "@id": `${BASE}/#org` } });
+// What the app does, in plain words (read by search engines and AI assistants).
+const FEATURES = [`Text to speech with ${VOICES.length} natural voices in five languages`, "Voice cloning from a short sample", "Voice Enhancer: removes noise and echo and evens out the volume", "Voice Editor: a multitrack audio editor", "MP3 and WAV downloads", "Runs in the browser: text and audio are not uploaded"];
+const app = (name, description, url) => ({ "@type": "WebApplication", "@id": `${url}#app`, name, url, description, applicationCategory: "MultimediaApplication", operatingSystem: "Any (web browser)", browserRequirements: "A modern browser with WebAssembly", featureList: FEATURES, screenshot: `${BASE}/og-image.png`, offers: OFFERS, publisher: { "@id": `${BASE}/#org` } });
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
