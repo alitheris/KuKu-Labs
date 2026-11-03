@@ -118,7 +118,7 @@ export function mount(view) {
     const lead = ended ? "Your subscription has ended." : "Your account is ready.";
     return `<div class="card locked">
       <div style="font-size:24px;font-weight:600;letter-spacing:-.03em">Your plan isn’t active</div>
-      <p>${lead} ${payEnabled() ? (ended ? "Subscribe again to continue" : "Subscribe to the Basic plan") : `Contact us to ${ended ? "continue" : "activate"} your plan`} — $10 a month, or $100 a year, for unlimited text to speech. The Voice Enhancer is free for everyone.</p>
+      <p>${lead} ${payEnabled() ? (ended ? "Subscribe again to continue" : "Subscribe to the Basic plan") : `Contact us to ${ended ? "continue" : "activate"} your plan`} — $10 a month, or $100 a year, for unlimited text to speech and unlimited voice cloning. The Voice Enhancer is free for everyone.</p>
       <div style="margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
         ${payEnabled() ? `<a class="btn-dark" href="#/buy">${ended ? "Subscribe again" : "Subscribe to the Basic plan"}</a>` : ""}
         ${href ? `<a class="${payEnabled() ? "btn-ghost" : "btn-dark"}" href="${esc(href)}" target="_blank" rel="noopener">${payEnabled() ? "Questions? Contact us" : "Contact us"}</a>` : ""}

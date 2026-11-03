@@ -52,7 +52,7 @@ function planView(plan, free) {
     tag: "off",
     label: "No plan yet",
     lines: [`<div class="acct-row"><span>Plan</span><b>None</b></div>`, freeVoiceRow(free)],
-    note: `${payEnabled() ? "Subscribe to the Basic plan" : "Contact us to activate the Basic plan"}: $10 a month, or $100 a year, for unlimited text to speech and voice cloning. The Voice Enhancer is free for everyone. It renews automatically and you can cancel any time.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
+    note: `${payEnabled() ? "Subscribe to the Basic plan" : "Contact us to activate the Basic plan"}: $10 a month, or $100 a year, for unlimited text to speech and unlimited voice cloning. The Voice Enhancer is free for everyone. It renews automatically and you can cancel any time.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
   };
 }
 
