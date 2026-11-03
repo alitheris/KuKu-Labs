@@ -223,14 +223,14 @@ module.exports = [
     description: "Free to try. Basic is $10 a month or $100 a year, renewing until you cancel. Pro, with scripts and thumbnails, is coming soon.",
     kicker: "Pricing",
     h1: "Free to try. Simple plans after that.",
-    lead: "Sign in with Google and use the free tools straight away. When you want more, Basic gives you unlimited text to speech and voice cloning for $10 a month, or $100 a year. It renews automatically, and you can cancel any time.",
+    lead: "Sign in with Google and use the free tools straight away. When you want more, Basic gives you unlimited text to speech and unlimited voice cloning for $10 a month, or $100 a year. It renews automatically, and you can cancel any time.",
     cta: { label: "Buy plan", href: "#plans" },
     cta2: { label: "Try free", href: "/#/login" },
     plansTitle: "Choose your plan",
     plans: [
-      { key: "free", name: "Free", price: { monthly: "$0", yearly: "$0" }, per: { monthly: "forever", yearly: "forever" }, alt: { monthly: "With a Google sign-in", yearly: "With a Google sign-in" }, items: ["5,000 free text-to-speech characters every week, as many generations as you like", "Unlimited voice enhancing, up to 30 minutes each", "The Voice Editor: a multitrack studio, free to open", "Hear a sample of all {{VOICES}} voices in the Voice Library"], button: { label: "Try it free", href: "/#/login" } },
-      { key: "basic", name: "Basic", featured: true, price: { monthly: "$10", yearly: "$100" }, per: { monthly: "a month", yearly: "a year" }, alt: { monthly: "or $100 a year: save $20", yearly: "about $8.33 a month · save $20" }, items: ["Unlimited text to speech, up to 10,000 characters each", "{{VOICES}} voices in five languages, each with a sample", "Voice cloning", "The Voice Editor, with unlimited voice generation inside it", "Unlimited voice enhancing (free for everyone)", "MP3 and WAV downloads", "Your last 5 generations kept in your browser", "Renews automatically · cancel any time"], button: { label: { monthly: "Subscribe · $10 a month", yearly: "Subscribe · $100 a year" }, href: { monthly: "/#/buy?plan=monthly", yearly: "/#/buy?plan=yearly" } } },
-      { key: "pro", name: "Pro", soon: true, price: { monthly: "$20", yearly: "$200" }, per: { monthly: "a month", yearly: "a year" }, alt: { monthly: "or $200 a year: save $40", yearly: "about $16.67 a month · save $40" }, items: ["Everything in Basic", "Unlimited Voice Enhancer", "Script Writer: 10 scripts a month, about 15–18 minutes each", "Thumbnail Generator: 10 professional YouTube thumbnails a month"], button: { label: "Coming soon" } },
+      { key: "free", name: "Free", price: { monthly: "$0", yearly: "$0" }, per: { monthly: "forever", yearly: "forever" }, alt: { monthly: "With a Google sign-in", yearly: "With a Google sign-in" }, items: ["5,000 free text-to-speech characters every week, as many generations as you like", "Voice cloning: speaking with your cloned voices uses the same 5,000 characters", "Unlimited voice enhancing, up to 30 minutes each", "The Voice Editor: a multitrack studio, free to open", "Hear a sample of all {{VOICES}} voices in the Voice Library"], button: { label: "Try it free", href: "/#/login" } },
+      { key: "basic", name: "Basic", featured: true, price: { monthly: "$10", yearly: "$100" }, per: { monthly: "a month", yearly: "a year" }, alt: { monthly: "or $100 a year: save $20", yearly: "about $8.33 a month · save $20" }, items: ["Unlimited text to speech, up to 10,000 characters each", "Unlimited voice cloning: clone as many voices as you like and speak with them with no limit", "{{VOICES}} voices in five languages, each with a sample", "The Voice Editor, with unlimited voice generation inside it", "Unlimited voice enhancing (free for everyone)", "MP3 and WAV downloads", "Your last 5 generations kept in your browser", "Renews automatically · cancel any time"], button: { label: { monthly: "Subscribe · $10 a month", yearly: "Subscribe · $100 a year" }, href: { monthly: "/#/buy?plan=monthly", yearly: "/#/buy?plan=yearly" } } },
+      { key: "pro", name: "Pro", soon: true, price: { monthly: "$20", yearly: "$200" }, per: { monthly: "a month", yearly: "a year" }, alt: { monthly: "or $200 a year: save $40", yearly: "about $16.67 a month · save $40" }, items: ["Everything in Basic", "Script Writer: 10 scripts a month, about 15–18 minutes each", "Thumbnail Generator: 10 professional YouTube thumbnails a month"], button: { label: "Coming soon" } },
     ],
     steps: [
       { t: "Sign in with Google", d: "Your account is created the first time you sign in. The free tools work straight away." },
@@ -240,10 +240,10 @@ module.exports = [
     features: [],
     note: { t: "You always see the price first.", d: "You pay on Stripe’s secure page and your plan switches on automatically. We never see your card details. Your subscription renews until you cancel, and you can cancel any time from your Account page. See our Terms for payment and refunds." },
     faq: [
-      { q: "What do I get for free?", a: "5,000 text-to-speech characters every week (as many generations as you like) and unlimited voice enhancing, each recording up to 30 minutes. You can also hear a sample of every voice in the Voice Library." },
-      { q: "What does Basic include?", a: "Unlimited text to speech (up to 10,000 characters each), {{VOICES}} voices in five languages, voice cloning, the Voice Editor and your last 5 generations kept in your browser." },
+      { q: "What do I get for free?", a: "5,000 text-to-speech characters every week (as many generations as you like), voice cloning within those characters, and unlimited voice enhancing, each recording up to 30 minutes. You can also hear a sample of every voice in the Voice Library." },
+      { q: "What does Basic include?", a: "Unlimited text to speech (up to 10,000 characters each), unlimited voice cloning (clone as many voices as you like and speak with them with no limit), {{VOICES}} voices in five languages, unlimited generation in the Voice Editor, and your last 5 generations kept in your browser." },
       { q: "Is there a yearly plan?", a: "Yes. Basic is $100 a year, about $8.33 a month. That saves $20 compared with paying $10 twelve times. It renews automatically each year until you cancel." },
-      { q: "What is Pro?", a: "Pro is coming soon, at $20 a month or $200 a year (saving $40). It will include everything in Basic plus unlimited voice enhancing, 10 scripts a month of about 15–18 minutes and 10 professional YouTube thumbnails a month. It can’t be bought yet, and details may change before it launches." },
+      { q: "What is Pro?", a: "Pro is coming soon, at $20 a month or $200 a year (saving $40). It will include everything in Basic plus 10 scripts a month of about 15–18 minutes and 10 professional YouTube thumbnails a month. It can’t be bought yet, and details may change before it launches." },
       { q: "How do I pay?", a: "You pay by card, or another method Stripe offers where you live, on Stripe’s secure checkout page. Your plan switches on automatically within moments, and we never see your card details. Prefer another way to pay? Contact us." },
       { q: "Does it renew automatically?", a: "Yes. Basic renews every month (or every year, if you chose yearly) until you cancel. You can cancel any time from your Account page, and you keep your plan until the end of the period you’ve paid for." },
       { q: "How do I cancel?", a: "Sign in, open your Account page and press “Cancel subscription”. It won’t renew, and your plan stays on until the end of the period you’ve already paid for. Changed your mind before then? Press “Keep my subscription”." },
@@ -309,7 +309,7 @@ module.exports = [
     features: [
       { t: "No credits", d: "You are not buying minutes or characters. Generating again, or fixing one sentence, costs nothing extra." },
       { t: "{{VOICES}} voices", d: "English (US and UK), French, German, Spanish and Portuguese, plus English character voices. Hear a sample of each first." },
-      { t: "Voice cloning included", d: "The same plan lets you clone a voice you have permission to use, with no extra fee." },
+      { t: "Unlimited voice cloning", d: "Clone as many voices as you have permission to use and speak with them as much as you like, with no extra fee." },
       { t: "Your text stays with you", d: "The speech is made in your browser, so what you type is not uploaded to our servers." },
       { t: "Cancel any time", d: "No contract. If you cancel, you keep your plan until the end of the period you paid for." },
     ],
@@ -318,7 +318,7 @@ module.exports = [
       ["Generating a line again", "Uses more of your allowance", "No extra cost: generations are unlimited"],
       ["When the allowance runs out", "Wait for the next month or pay for more", "There is no allowance to run out"],
       ["Length of one generation", "Depends on the plan", "Up to 10,000 characters (about ten minutes)"],
-      ["Voice cloning", "Varies by tool and plan", "Included in Basic"],
+      ["Voice cloning", "Varies by tool and plan", "Unlimited, included in Basic"],
       ["Where the voice is made", "On the provider’s servers", "In your own browser: your text is not uploaded"],
     ], note: "This describes the common credit-based pricing model, not any one product. Check each tool’s own pricing page for its current plans." },
     sections: [
@@ -328,7 +328,7 @@ module.exports = [
       ] },
       { h: "Free or Basic: what is the difference?", ul: [
         "Free: 5,000 characters a week, in as many generations as you like, voice cloning included. It resets every Monday.",
-        "Basic: unlimited generations of up to 10,000 characters each, voice cloning, the Voice Editor and your last five generations kept in your browser.",
+        "Basic: unlimited generations of up to 10,000 characters each, unlimited voice cloning and unlimited generation in the Voice Editor.",
       ] },
       { h: "Why it can be unlimited", p: [
         "The voice model runs on your own device, in your browser, instead of on a server we have to pay for every time you press the button. That is why we can charge one flat price and not bill you by the character. The first time you use it your browser downloads the model and keeps it, and how fast it speaks depends on your device.",

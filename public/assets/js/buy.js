@@ -25,7 +25,7 @@ export function mount(view, { params } = {}) {
   const rows = [
     ["Text to speech", "5,000 characters a week", "<b>Unlimited</b>"],
     ["One generation", "Up to what’s left this week", "<b>Up to 10,000 characters</b>"],
-    ["Your cloned voices", "Within the weekly 5,000", "<b>Unlimited</b>"],
+    ["Voice cloning", "Within the weekly 5,000", "<b>Unlimited</b>"],
     ["Generating in the Voice Editor", "Within the weekly 5,000", "<b>Unlimited</b>"],
     ["Voice Enhancer", `${tick} Unlimited`, `${tick} Unlimited`],
     ["MP3 and WAV downloads", tick, tick],
@@ -53,7 +53,7 @@ export function mount(view, { params } = {}) {
       <ul class="buy-list">
         <li><b>No weekly limit.</b> Generate as much speech as you need.</li>
         <li><b>Whole scripts at once:</b> up to 10,000 characters in one generation.</li>
-        <li><b>Your cloned voices</b>, with no limit.</li>
+        <li><b>Unlimited voice cloning:</b> clone as many voices as you like and speak with them with no limit.</li>
         <li><b>Unlimited generation in the Voice Editor.</b></li>
       </ul>
       <div class="buy-code">
