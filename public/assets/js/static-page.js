@@ -78,3 +78,56 @@
     });
   });
 })();
+
+// Prices: the pages are built once, but the owner can change a plan's price or start a sale in the admin page. Ask what they are now,
+// and correct the Basic card and show a sale ribbon. (If this can't be asked, the page keeps the prices it was built with.)
+(function () {
+  if (!window.fetch) return;
+  var money = function (c) { return "$" + (c / 100).toFixed(2).replace(/\.00$/, ""); };
+  fetch("/api/pricing", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
+    if (!p || !p.monthly || !p.yearly) return;
+    var sale = p.sale;
+    var span = function (plan) {
+      if (!sale) return "";
+      var unit = plan === "yearly" ? "year" : "month";
+      return sale.duration === "once" ? "for your first " + unit : sale.duration === "repeating" ? "for " + sale.months + " months" : "every " + unit + ", for as long as you stay";
+    };
+    var ends = sale && sale.endsAt ? new Date(sale.endsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" }) : "";
+    document.querySelectorAll("[data-price]").forEach(function (el) {
+      var plan = p[el.getAttribute("data-price")];
+      if (!plan) return;
+      el.textContent = money(plan.saleCents != null ? plan.saleCents : plan.cents);
+      if (plan.saleCents != null) { var s = document.createElement("s"); s.textContent = money(plan.cents); el.appendChild(s); }
+    });
+    var saving = Math.max(0, p.monthly.cents * 12 - p.yearly.cents);
+    document.querySelectorAll("[data-alt]").forEach(function (el) {
+      var pm = el.querySelector(".pm"), py = el.querySelector(".py");
+      if (pm) pm.textContent = "or " + money(p.yearly.cents) + " a year" + (saving ? ": save " + money(saving) : "");
+      if (py) py.textContent = "about " + money(Math.round(p.yearly.cents / 12)) + " a month" + (saving ? " · save " + money(saving) : "");
+    });
+    document.querySelectorAll("[data-pay]").forEach(function (a) {
+      var k = a.getAttribute("data-pay"), plan = p[k];
+      a.textContent = "Subscribe · " + money(plan.saleCents != null ? plan.saleCents : plan.cents) + (k === "yearly" ? " a year" : " a month");
+    });
+    document.querySelectorAll("[data-salenote]").forEach(function (el) {
+      if (!sale) return;
+      var any = false;
+      ["monthly", "yearly"].forEach(function (k) {
+        if (p[k].saleCents == null) return;
+        var t = document.createElement("span"); t.className = k === "yearly" ? "py" : "pm"; t.textContent = sale.percent + "% off " + span(k);
+        el.appendChild(t); any = true;
+      });
+      el.hidden = !any;
+    });
+    if (sale && !document.querySelector(".sale-ribbon")) {
+      var r = document.createElement("div");
+      r.className = "sale-ribbon";
+      var label = (sale.label ? sale.label + ": " : "") + sale.percent + "% off Basic" + (sale.plans.length === 1 ? " " + sale.plans[0] : "") + (ends ? " · ends " + ends : "");
+      var b = document.createElement("b"); b.textContent = label;
+      var a = document.createElement("a"); a.href = "/pricing#plans"; a.textContent = "See the sale price";
+      r.appendChild(b); r.appendChild(a);
+      var crumb = document.querySelector(".mk-crumb"); // above the breadcrumb, in the page's header (the top bar floats over the very top)
+      if (crumb && crumb.parentNode) crumb.parentNode.insertBefore(r, crumb); else document.body.appendChild(r);
+    }
+  }).catch(function () { /* the prices it was built with stay */ });
+})();

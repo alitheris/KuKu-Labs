@@ -12,7 +12,21 @@ const BASE = `/assets/vendor/phonon-${PHONON_VERSION}/`;
 //   device "cpu" the documented default. WebGPU ("auto") can be faster on some desktops but not everywhere, so it is opt-in
 //   threads 1    more threads need cross-origin-isolation headers (COOP/COEP) on the WHOLE site, which this site deliberately doesn't send
 // (the text language, `lang`, comes from the voice: "en", "fr", "de", "es" or "pt")
-const OPTIONS = { quant: "q8", device: "cpu", threads: 1, cache: true };
+/**
+ * Which copy of the model to load. "f32" is the full-precision model (about 103 MB, the most natural-sounding); "q8" is the 8-bit copy
+ * (about 65 MB, lighter and a little quicker). Computers get the full model; phones, tablets and devices with little memory keep the light one.
+ */
+export function quantFor(nav = typeof navigator === "undefined" ? {} : navigator) {
+  try {
+    const ua = nav.userAgent || "";
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (nav.platform === "MacIntel" && nav.maxTouchPoints > 1)) return "q8";
+    if (nav.deviceMemory != null && nav.deviceMemory < 4) return "q8"; // (Chromium only: GB, "4" means 4 or more)
+    return "f32";
+  } catch (e) {
+    return "q8";
+  }
+}
+const OPTIONS = { quant: quantFor(), device: "cpu", threads: 1, cache: true };
 const VOICE_CACHE = "kuku-phonon-voices-v1";
 // A tiny WebAssembly module using one SIMD instruction: the runtime can't load in a browser that rejects it.
 const SIMD_PROBE = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);

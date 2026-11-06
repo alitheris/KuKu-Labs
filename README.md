@@ -150,6 +150,11 @@ are fine for short clips.
 
 ## Payments (Stripe subscriptions)
 
+**Prices and sales (Admin → Prices and sale).** The owner can change the Monthly and Yearly price and start a sale; both are stored in the database (`app_settings`), see `server/utils/pricing.js`.
+- *A new price* is for new subscribers. Checkout charges it (with `price_data`; a `STRIPE_PRICE_ID` is used only while the price is the built-in $10 / $100) and writes it on the subscription (`price_cents` in its metadata). Every renewal is checked against that price, so people who subscribed earlier keep paying what they signed up at.
+- *A sale* is a percentage off one or both plans, for the first payment, a number of months (monthly only) or every payment, with an optional end date and name. Starting it makes a Stripe coupon (it ends with the sale); checkout applies it automatically. It doesn't combine with the owner's coupon codes; with an affiliate's code or link the bigger discount wins and the affiliate is still credited. Ending a sale deletes its coupon at once; people who bought at it keep it for as long as it said.
+- *Where it shows:* the home page (a sale pill and the prices), the pricing page (the Basic card and a ribbon; the static page asks `/api/pricing` and corrects itself), the Buy page, Account and the Studio. The other written text on the marketing pages (FAQ answers and similar, built at deploy time) still says $10 / $100: after a lasting price change, ask for those texts to be updated too.
+
 **What is on sale:** the **Basic** plan as a **subscription that renews automatically**: **$10 a month** or **$100 a year**, until the person cancels. On Stripe's checkout page it appears only as **"Basic plan"** or **"Basic plan (yearly)"**.
 **Pro** ($20 / $200) is shown as "Coming soon" and **cannot be bought**: the server only accepts the plan names in `PLANS` (`server/utils/config.js`), so a made-up or Pro plan name is refused. The browser can only name a plan, never a price or a length.
 
@@ -267,7 +272,9 @@ Nothing here goes to a server of yours: no Colab, no Cloudflare, no API key, no 
 - a voice's file and sample from `huggingface.co/gradium/phonon-voices` (pinned commit), when used.
 The security policy and Netlify headers needed **no change** (WebAssembly, same-site workers, the Hugging Face hosts, and `blob:` audio were already allowed).
 
-**Settings** (`OPTIONS` at the top of `public/assets/js/phonon.js`): `quant "q8"`, `device "cpu"`, `threads 1`.
+**Settings** (`OPTIONS` at the top of `public/assets/js/phonon.js`): `quant` from `quantFor()` (**"f32"**, the full-precision model, about 103 MB, on computers; **"q8"**, about 65 MB, on phones, tablets and devices with under 4 GB of memory), `device "cpu"`, `threads 1`.
+
+**Which model speaks which language.** Every voice uses `gradium/phonon-31m-en` (Apache-2.0: fine for a paid site). That model speaks English only, so French, German, Spanish and Portuguese voices sound less natural than English. Gradium's `gradium/phonon-40m-multilingual` speaks all five properly, but (checked November 2026) it is **CC BY-NC 4.0, no commercial use**, and **gated**: Hugging Face refuses its files without a logged-in account that has been given access, so a visitor's browser cannot download it at all. Using it needs a commercial licence from Gradium *and* a way to serve the files (ask Gradium; the model would then be added in `phonon.js` per language).
 - *Threads:* more than one thread needs "cross-origin isolation" headers (COOP/COEP) on the **whole site**. This site deliberately does not send them (an earlier attempt with another runtime stopped the voice model loading for everyone), so Phonon runs on one thread: still fast (the maker reports about 26× real time on one laptop core and 2.3× on a Raspberry Pi 5 core). `tests/engine-safety.test.js` and `tests/phonon.test.js` fail if those headers ever appear.
 - *WebGPU:* change `device` to `"auto"` to let capable desktops use the graphics card. It is **opt-in** because it is not faster on every device; compare on your own devices before shipping it.
 - *Browsers:* the runtime needs WebAssembly SIMD (all current Chrome, Edge, Firefox and Safari/iOS). Without it, or if the model can't be fetched, the voices card says so and offers **"Use classic voices instead"**, so nothing is ever left without a voice.

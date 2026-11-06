@@ -448,5 +448,73 @@ async function test(name, fn) { try { await fn(); passed++; out(`  ✓ ${name}`)
     const d = await (await get("/api/admin/coupons", owner)).json(); assert.deepStrictEqual(d.coupons.map((c) => c.code).sort(), ["FREEPASS", "TRYFREE1"]);
   });
 
+  // ------------------------------------------------------------------ plan prices and the sale (admin page)
+  await test("PRICES: only admins change them; checkout charges the new price and writes it on the subscription; renewals of earlier subscribers keep their price", async () => {
+    const sam = await signIn("sam@example.com");
+    assert.strictEqual((await post("/api/admin/pricing/price", sam, { plan: "monthly", cents: 500 })).status, 403);
+    assert.strictEqual((await post("/api/admin/pricing/price", owner, { plan: "monthly", cents: 50 })).status, 400, "too low");
+    assert.strictEqual((await post("/api/admin/pricing/price", owner, { plan: "weekly", cents: 500 })).status, 400);
+    const r = await (await post("/api/admin/pricing/price", owner, { plan: "monthly", cents: 1200 })).json();
+    assert.deepStrictEqual([r.monthly.cents, r.yearly.cents, r.sale], [1200, 10000, null]);
+    assert.strictEqual((await (await get("/api/pricing", "")).json()).monthly.cents, 1200, "everyone sees it");
+    const buyer = await signIn("price12@example.com"), idB = (await userOf("price12@example.com")).id;
+    assert.strictEqual((await (await get("/api/me", buyer)).json()).config.pricing.monthly.cents, 1200, "the pages get it with their config");
+    process.env.STRIPE_PRICE_ID = "price_1Month"; calls.length = 0;
+    assert.strictEqual((await post("/api/stripe/checkout", buyer, { plan: "monthly" })).status, 200);
+    delete process.env.STRIPE_PRICE_ID;
+    const f = calls.find((x) => /checkout\/sessions$/.test(x.url)).form;
+    assert.deepStrictEqual([f["line_items[0][price_data][unit_amount]"], f["line_items[0][price]"], f["subscription_data[metadata][price_cents]"]], ["1200", undefined, "1200"], "the new price, not the old Stripe Price");
+    // the first invoice at $12 switches the plan on; a $10 invoice for this subscription would be wrong
+    const m12 = { ...meta({ user: idB }), price_cents: "1200" };
+    await hook(evt("invoice.paid", invoice({ user: idB, sub: "sub_p12", paid: 1200, meta: m12, email: "price12@example.com" })));
+    assert.ok((await userOf("price12@example.com")).plan_expires_at > Date.now(), "$12 accepted");
+    // an earlier subscriber (made at $10, no price written on it) renews at $10: still fine after the change
+    const old = await signIn("old10@example.com"), idO = (await userOf("old10@example.com")).id;
+    await hook(evt("invoice.paid", invoice({ user: idO, sub: "sub_old10", paid: 1000, email: "old10@example.com" })));
+    await hook(evt("invoice.paid", invoice({ user: idO, sub: "sub_old10", paid: 1000, reason: "subscription_cycle" })));
+    assert.strictEqual(Number((await db.get("SELECT COUNT(*) AS n FROM payments WHERE user_id = ? AND status = 'paid'", [idO])).n), 2, "both $10 payments accepted");
+    const back = await (await post("/api/admin/pricing/price", owner, { plan: "monthly", cents: null })).json();
+    assert.strictEqual(back.monthly.cents, 1000, "back to the built-in price");
+  });
+  await test("SALE: a percentage off, shown to everyone with the sale price; checkout applies it by itself; owner codes don't stack; with an affiliate code the bigger discount wins; ending it stops it at once", async () => {
+    let ipn = 0; // each buyer from their own address, as in real life (the checkout is rate-limited per address)
+    const buy = (cookie, body) => fetch(B + "/api/stripe/checkout", { method: "POST", headers: { "content-type": "application/json", cookie, origin: B, "x-nf-client-connection-ip": `203.0.113.${++ipn}` }, body: JSON.stringify(body) });
+    assert.strictEqual((await post("/api/admin/pricing/sale", owner, { percent: 0, plans: ["monthly"], duration: "once" })).status, 400);
+    assert.strictEqual((await post("/api/admin/pricing/sale", owner, { percent: 30, plans: [], duration: "once" })).status, 400);
+    assert.strictEqual((await post("/api/admin/pricing/sale", owner, { percent: 30, plans: ["yearly"], duration: "repeating", months: 3 })).status, 400, "months only for monthly");
+    calls.length = 0;
+    const r = await (await post("/api/admin/pricing/sale", owner, { percent: 30, plans: ["monthly", "yearly"], duration: "once", label: "Black Friday", endsAt: Date.now() + 5 * 864e5 })).json();
+    assert.deepStrictEqual([r.monthly.saleCents, r.yearly.saleCents, r.sale.percent, r.sale.label], [700, 7000, 30, "Black Friday"]);
+    const c = calls.find((x) => /\/v1\/coupons$/.test(x.url)).form;
+    assert.deepStrictEqual([c.percent_off, c.duration, !!c.redeem_by], ["30", "once", true], "a Stripe coupon that ends when the sale does");
+    const pub = await (await get("/api/pricing", "")).json(); assert.strictEqual(pub.sale.percent, 30); assert.ok(!("couponId" in pub.sale), "the coupon id is not shown");
+    const b = await signIn("saleb@example.com"); calls.length = 0;
+    const rr = await buy(b, { plan: "monthly" }); if (rr.status !== 200) throw new Error("checkout " + rr.status + " " + (await rr.text()));
+    const f = calls.find((x) => /checkout\/sessions$/.test(x.url)).form;
+    assert.ok(f["discounts[0][coupon]"] && coupons.has(f["discounts[0][coupon]"]) && coupons.get(f["discounts[0][coupon]"]).percent_off === "30", "the sale is applied");
+    // owner coupon: its own price, no sale on top
+    await post("/api/admin/coupons", owner, { code: "SALEFREE", plan: "monthly", priceCents: 0, duration: "once", maxUses: 5 });
+    const b2 = await signIn("saleb2@example.com"); calls.length = 0;
+    const r2 = await buy(b2, { plan: "monthly", code: "SALEFREE" }); if (r2.status !== 200) throw new Error("checkout2 " + r2.status + " " + (await r2.text()));
+    const f2 = calls.find((x) => /checkout\/sessions$/.test(x.url)).form;
+    assert.strictEqual(coupons.get(f2["discounts[0][coupon]"]).percent_off, "100", "the owner's code, not the sale");
+    // a 5% sale is smaller than an affiliate's $2: the affiliate discount wins (and the other way round above)
+    await post("/api/admin/pricing/sale", owner, { percent: 5, plans: ["monthly"], duration: "once" });
+    const aff = await signIn("saleaff@example.com"); await post("/api/affiliate/activate", aff, { accept: true }); await post("/api/affiliate/coupon", aff, { code: "SALEAFF1" });
+    const b3 = await signIn("saleb3@example.com"); calls.length = 0;
+    const r3 = await buy(b3, { plan: "monthly", code: "SALEAFF1" }); if (r3.status !== 200) throw new Error("checkout3 " + r3.status + " " + (await r3.text()));
+    const f3 = calls.find((x) => /checkout\/sessions$/.test(x.url)).form;
+    assert.ok(!coupons.get(f3["discounts[0][coupon]"]) || coupons.get(f3["discounts[0][coupon]"]).percent_off !== "5", "5% ($0.50) is less than $2: the affiliate discount");
+    assert.ok(f3["subscription_data[metadata][affiliate_id]"], "the affiliate is still credited");
+    // ending it
+    const old = [...coupons.keys()].find((k) => coupons.get(k).percent_off === "5");
+    const e = await (await post("/api/admin/pricing/sale/end", owner, {})).json();
+    assert.deepStrictEqual([e.sale, e.monthly.saleCents], [null, null]);
+    assert.ok(!coupons.has(old), "its Stripe coupon is deleted");
+    const b4 = await signIn("saleb4@example.com"); calls.length = 0;
+    await buy(b4, { plan: "monthly" });
+    assert.ok(!calls.find((x) => /checkout\/sessions$/.test(x.url)).form["discounts[0][coupon]"], "no sale after it ends");
+  });
+
   server.close(); setTimeout(() => { out(`\n${passed} passed${passed < n ? `, ${n - passed} FAILED` : ""}\n`); try { fs.unlinkSync(DB_FILE); } catch (e) { /* fine */ } process.exit(process.exitCode || 0); }, 200);
 })();

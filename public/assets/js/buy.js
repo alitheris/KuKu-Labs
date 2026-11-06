@@ -4,13 +4,26 @@
 import { api, esc } from "./api.js";
 import { ctx, contactHref, payEnabled } from "./ctx.js";
 import { storedReferral } from "./referral.js";
+import { pricing, money, saleSpan, saleLine, yearlySaving } from "./prices.js";
 
-const PLANS = {
-  monthly: { price: "$10", per: "every month", pay: "Subscribe · $10 a month", renew: "$10 every month", save: "", first: "$8", off: "$2", firstFor: "your first month", then: "$10 every month" },
-  yearly: { price: "$100", per: "every year", pay: "Subscribe · $100 a year", renew: "$100 every year", save: "Save $20 · about $8.33 a month", first: "$90", off: "$10", firstFor: "your first year", then: "$100 every year" },
-};
+const AFF_OFF = { monthly: 200, yearly: 1000 }; // an affiliate's code or link: off the first payment (the server holds the same amounts)
+/** What each plan costs now (the owner's prices, and the sale if one is on), as the words this page uses. */
+function plansNow() {
+  const pr = pricing(), out = {};
+  for (const [plan, unit] of [["monthly", "month"], ["yearly", "year"]]) {
+    const cents = pr[plan].cents, sale = pr[plan].saleCents;
+    out[plan] = {
+      cents, price: money(cents), per: `every ${unit}`, pay: `Subscribe · ${money(cents)} a ${unit}`, renew: `${money(cents)} every ${unit}`, then: `${money(cents)} every ${unit}`,
+      firstFor: `your first ${unit}`, off: money(AFF_OFF[plan]), offCents: AFF_OFF[plan], first: money(Math.max(0, cents - AFF_OFF[plan])),
+      sale: sale == null ? null : { cents: sale, price: money(sale), offCents: cents - sale, span: saleSpan(plan), forever: pr.sale.duration === "forever" },
+      save: plan === "yearly" && yearlySaving() ? `Save ${money(yearlySaving())} · about ${money(Math.round(cents / 12))} a month` : "",
+    };
+  }
+  return out;
+}
 
 export function mount(view, { params } = {}) {
+  const PLANS = plansNow(); // the prices as they are now (they come with the page's config)
   const href = contactHref();
   const on = payEnabled();
   const sub = ctx.plan && ctx.plan.subscription;
@@ -46,9 +59,10 @@ export function mount(view, { params } = {}) {
       : on ? `
       <div class="cl-seg" id="period" role="tablist" aria-label="Billing period">
         <button type="button" role="tab" data-plan="monthly">Monthly</button>
-        <button type="button" role="tab" data-plan="yearly">Yearly <span class="mk-save">Save $20</span></button>
+        <button type="button" role="tab" data-plan="yearly">Yearly${yearlySaving() ? ` <span class="mk-save">Save ${money(yearlySaving())}</span>` : ""}</button>
       </div>
-      <div class="buy-price" style="margin-top:20px"><b id="price"></b><span id="per"></span></div>
+      ${pricing().sale ? `<div class="buy-sale" id="saleTag"></div>` : ""}
+      <div class="buy-price" style="margin-top:20px"><b id="price"></b><s id="was" hidden></s><span id="per"></span></div>
       <div class="buy-save" id="save"></div>
       <ul class="buy-list">
         <li><b>No weekly limit.</b> Generate as much speech as you need.</li>
@@ -69,7 +83,7 @@ export function mount(view, { params } = {}) {
       <div class="buy-err" id="payErr" role="alert" hidden></div>
       <p class="buy-fine" id="fine"></p>`
       : `
-      <div class="buy-price"><b>$10</b><span>a month · $100 a year</span></div>
+      <div class="buy-price"><b>${money(pricing().monthly.cents)}</b><span>a month · ${money(pricing().yearly.cents)} a year</span></div>
       <p class="acct-note">Online payment isn’t available just yet. Please contact us and we’ll activate your plan.</p>
       <div class="acct-btns">${href ? `<a class="btn-dark" href="${esc(href)}" target="_blank" rel="noopener">Contact us</a>` : ""}<a class="btn-ghost" href="#/account">Back to my account</a></div>`}
     </div>
@@ -88,20 +102,25 @@ export function mount(view, { params } = {}) {
   const $ = (s) => view.querySelector(s);
   if (!on || subscribed) return { destroy() {} };
   const btn = $("#pay"), err = $("#payErr");
+  // the sale applies unless one of the owner's codes is used; with an affiliate's code or link the bigger discount wins (as the server decides)
+  const saleNow = () => { const p = PLANS[plan]; return p.sale && !(referral && referral.custom) && (!referral || p.sale.offCents >= p.offCents) ? p.sale : null; };
   function paint() {
-    const p = PLANS[plan];
-    $("#price").textContent = p.price;
+    const p = PLANS[plan], sale = saleNow();
+    $("#price").textContent = sale ? sale.price : p.price;
+    $("#was").hidden = !sale; $("#was").textContent = sale ? p.price : "";
+    if ($("#saleTag")) { $("#saleTag").hidden = !p.sale; $("#saleTag").textContent = p.sale ? `${saleLine()} · ${p.sale.price} ${p.sale.span}` : ""; }
     $("#per").textContent = p.per;
     $("#save").textContent = p.save;
     $("#save").hidden = !p.save;
     const c = referral && referral.custom; // one of the owner's coupons: its own price
     const cPrice = c ? (c.priceCents === 0 ? "$0" : `$${(c.priceCents / 100).toFixed(2).replace(/\.00$/, "")}`) : "";
-    if (referral && typeof say === "function") say(c ? `Code applied: ${c.text}.` : `${referral.via === "link" ? "Referral" : "Code"} applied: ${p.off} off ${p.firstFor}.`, true); // follows the plan you are looking at
+    if (referral && typeof say === "function") say(c ? `Code applied: ${c.text}.` : sale ? `${referral.via === "link" ? "Referral" : "Code"} noted. The sale price is lower, so you get the sale.` : `${referral.via === "link" ? "Referral" : "Code"} applied: ${p.off} off ${p.firstFor}.`, true); // follows the plan you are looking at
     $("#note").innerHTML = c
       ? (c.duration === "forever" ? `You’ll pay <b>${cPrice}</b> ${plan === "yearly" ? "a year" : "a month"} until you cancel.${c.priceCents === 0 ? (c.cardRequired ? " Stripe asks for a card, but you won’t be charged." : " No card is needed.") : ""}`
         : c.duration === "once" && c.priceCents === 0 ? `<b>Free</b> for ${p.firstFor}. You won’t be charged today: Stripe asks for a card, and you’ll pay <b>${p.then}</b> after your free ${plan === "yearly" ? "year" : "month"} unless you cancel before it ends. You can cancel any time from your Account page.`
         : c.duration === "once" ? `You’ll pay <b>${cPrice}</b> for ${p.firstFor}, then <b>${p.then}</b> until you cancel.`
         : `You’ll pay <b>${cPrice}</b> a month for ${c.months} months, then <b>${p.then}</b> until you cancel.`)
+      : sale ? (sale.forever ? `You’ll pay <b>${sale.price}</b> ${plan === "yearly" ? "every year" : "every month"} until you cancel: the sale price stays for as long as you stay.` : `You’ll pay <b>${sale.price}</b> ${sale.span}, then <b>${p.then}</b> until you cancel.`) + ` You can cancel at any time from your Account page.`
       : referral ? `You’ll pay <b>${p.first}</b> for ${p.firstFor}, then <b>${p.then}</b> until you cancel.` : `You’ll be charged <b>${p.renew}</b> until you cancel. You can cancel at any time from your Account page, and you keep your plan until the end of the period you’ve paid for.`;
     $("#fine").innerHTML = `You’ll pay on Stripe’s secure page. We never see or store your card details. By subscribing you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>. Looking for more? <a href="/pricing#plans">Pro is coming soon</a>.`;
     if (!btn.disabled) btn.textContent = payLabel();
@@ -110,6 +129,8 @@ export function mount(view, { params } = {}) {
   function payLabel() {
     const c = referral && referral.custom;
     if (c) return c.priceCents === 0 ? (c.cardRequired ? "Start free · $0 today" : "Subscribe · free today") : `Subscribe · $${(c.priceCents / 100).toFixed(2).replace(/\.00$/, "")} today`;
+    const sale = saleNow();
+    if (sale) return `Subscribe · ${sale.price} today`;
     return referral ? `Subscribe · ${PLANS[plan].first} today` : PLANS[plan].pay;
   }
   const reset = () => { btn.disabled = false; btn.textContent = payLabel(); };

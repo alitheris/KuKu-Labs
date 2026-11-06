@@ -6,6 +6,7 @@
 const crypto = require("crypto");
 const db = require("../db");
 const { PLANS, stripeSettings } = require("./config");
+const { basePrice } = require("./pricing");
 
 const CODE_RE = /^[A-Z0-9]{4,20}$/;
 const DURATIONS = new Set(["once", "repeating", "forever"]);
@@ -15,13 +16,13 @@ const randomCode = (n = 8) => { const b = crypto.randomBytes(n * 2); let s = "";
 class CouponError extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
 
 /** Checks what the admin page sent and turns it into a coupon (without saving it). Throws CouponError with a message for the owner. */
-function normalize(body) {
+function normalize(body, fullPrices = null) {
   const b = body && typeof body === "object" ? body : {};
   const code = b.code == null || String(b.code).trim() === "" ? randomCode() : String(b.code).trim().toUpperCase();
   if (!CODE_RE.test(code)) throw new CouponError("Use 4 to 20 letters and numbers for the code, with no spaces or symbols.");
   const plan = PLANS[b.plan] ? b.plan : null;
   if (!plan) throw new CouponError("Choose the monthly or the yearly plan.");
-  const full = PLANS[plan].amountCents;
+  const full = fullPrices && fullPrices[plan] ? fullPrices[plan] : PLANS[plan].amountCents; // the plan's regular price now
   const price = Math.round(Number(b.priceCents));
   if (!Number.isFinite(price) || price < 0 || price >= full) throw new CouponError(`The price must be at least $0 and less than the full price ($${full / 100}).`);
   const duration = DURATIONS.has(b.duration) ? b.duration : null;
@@ -48,9 +49,9 @@ async function codeTaken(code) {
 
 /** Makes the coupon in Stripe, then saves it. */
 async function create(client, body, adminEmail) {
-  const c = normalize(body);
+  const c = normalize(body, { monthly: await basePrice("monthly"), yearly: await basePrice("yearly") });
   if (await codeTaken(c.code)) throw new CouponError("That code is already in use (as a coupon or an affiliate code). Choose another.", 409);
-  const full = PLANS[c.plan].amountCents, mode = stripeSettings().mode || "test";
+  const full = await basePrice(c.plan), mode = stripeSettings().mode || "test";
   const params = {
     currency: PLANS[c.plan].currency,
     duration: c.duration,
