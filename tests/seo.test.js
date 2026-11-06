@@ -122,7 +122,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
     has("unlimited-text-to-speech", /unlimited text to speech/i, T); has("unlimited-text-to-speech", /unlimited text to speech/i, H1);
     has("voice-cloning", /voice cloning/i, T); has("voice-cloning", /ai voice cloning/i, T);
     has("text-to-speech", /text to speech/i, T); has("how-to-clone-a-voice", /clone a voice/i, T);
-    for (const l of ["english", "german", "spanish", "portuguese"]) has(`${l}-text-to-speech`, new RegExp(`${l} text to speech`, "i"), T);
+    for (const l of ["english", "french", "german", "spanish", "portuguese"]) has(`${l}-text-to-speech`, new RegExp(`${l} text to speech`, "i"), T);
   });
   await test("every voice has a page: unique readable address, its own text, a playable sample, a way back to its language page, and links to similar voices", () => {
     assert.strictEqual(VOICES.length, require("../scripts/seo-voices").load().count + require("../scripts/seo-voices").loadDonated().voices.length);
@@ -142,15 +142,12 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
     for (const [slug, list] of Object.entries(by)) { const h = read(slug + ".html"); for (const v of list) assert.ok(h.includes(`data-voice="${v.id}"`), `${slug} misses ${v.slug}`); assert.ok(new RegExp(`The ${list.length} voices`).test(h), slug + " states how many voices it lists"); }
     assert.strictEqual(Object.values(by).reduce((n, l) => n + l.length, 0), VOICES.length);
   });
-  await test("language pages tell the truth: the library is English (the model speaks English), other languages use the classic voices, French is not offered", () => {
-    assert.ok(VOICES.length > 0 && VOICES.every((v) => v.lang === "en"), "the library offers English voices only");
-    assert.ok(!fs.existsSync(path.join(PUBLIC, "french-text-to-speech.html")) && !SLUGS.includes("french-text-to-speech"), "no French page");
-    assert.ok(/from = "\/french-text-to-speech"\s+status = 301\s+to = "\/text-to-speech"/.test(fs.readFileSync(path.join(ROOT, "netlify.toml"), "utf8")), "the old French page redirects");
-    for (const l of ["german", "spanish", "portuguese"]) { const h = read(`${l}-text-to-speech.html`), L = l[0].toUpperCase() + l.slice(1); assert.ok(new RegExp(`classic ${L} voices`).test(h) && /Use classic voices/.test(h), l + ": says how to get the classic voices"); assert.ok(!/data-voice=/.test(h), l + ": lists no library voices"); }
-    for (const f of ALL_FILES) assert.ok(!/five languages|French voices/.test(read(f)), f + " still claims five languages or French voices");
+  await test("language pages tell the truth about cloning (French is not supported) and tell people to listen before they choose", () => {
+    const fr = read("french-text-to-speech.html"); assert.ok(/does not support French yet/.test(fr), "the French page must not offer French cloning");
+    for (const l of ["french", "german", "spanish", "portuguese"]) assert.ok(/Hear (it|the sample)|listen/i.test(read(`${l}-text-to-speech.html`)), l + ": hear it first");
   });
   await test("llms.txt and robots.txt exist, list the real pages and facts, and nothing private", () => {
-    const t = read("llms.txt"); assert.ok(t.includes(`${VOICES.length} ready-made English voices`) && t.includes("$10 a month or $100 a year") && t.includes(`${BASE}/unlimited-text-to-speech`));
+    const t = read("llms.txt"); assert.ok(t.includes(`${VOICES.length} ready-made voices`) && t.includes("$10 a month or $100 a year") && t.includes(`${BASE}/unlimited-text-to-speech`));
     assert.ok(!/\/api\/|unsubscribe|affiliate bonus/i.test(t));
   });
   await test("the sample player is the safe kind: it fetches from the allowed host and plays from memory, with no inline script on any page", () => {

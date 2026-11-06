@@ -1,5 +1,5 @@
 // library.js — the Voice Library. Two pages:
-//   #/voices          all the library's voices (English, and English characters), with search and filters; hear a sample, add a voice to your studio
+//   #/voices          all 102 voices, with search and filters; hear a sample, add a voice to your studio
 //   #/voices/<id>     a page for one voice: its description, a sample to hear, "Add to my studio", and similar voices
 // Anyone can browse and listen. Adding a voice needs an account (and takes you back to the voice after you sign in).
 import { esc, toast } from "./api.js";

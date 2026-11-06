@@ -1,4 +1,4 @@
-// The Voice Library's catalog: the English Phonon voices (the site's model, phonon-31m-en, speaks English), checked against Gradium's official list.
+// The Voice Library's catalog: all 102 Phonon voices, checked against Gradium's official list.
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
@@ -18,14 +18,12 @@ test("the catalog is pinned to one commit of gradium/phonon-voices, the same one
   assert.strictEqual(cat.repo, "gradium/phonon-voices");
   assert.strictEqual(cat.license, "Apache-2.0");
 });
-test("every English voice is there, each once: 25 in US and UK English + 12 English characters (13 female, 12 male); no other language", () => {
-  assert.strictEqual(V.length, 37);
-  assert.strictEqual(cat.count, 37);
-  assert.strictEqual(new Set(V.map((v) => v.id)).size, 37);
+test("all 102 voices are there, each once: 90 catalogue voices in 7 locales + 12 English characters (48 female, 42 male)", () => {
+  assert.strictEqual(V.length, 102);
+  assert.strictEqual(new Set(V.map((v) => v.id)).size, 102);
   const n = (f) => V.filter(f).length;
-  assert.deepStrictEqual(["en-us", "en-gb", "characters"].map((l) => n((v) => v.locale === l)), [12, 13, 12]);
-  assert.deepStrictEqual([n((v) => v.gender === "female"), n((v) => v.gender === "male"), n((v) => v.gender === null)], [13, 12, 12]);
-  assert.strictEqual(raw.filter((r) => r.language === "en").length, 37, "every English voice in Gradium's list is offered");
+  assert.deepStrictEqual(["en-us", "en-gb", "fr-fr", "de-de", "es-es", "es-mx", "pt-br", "characters"].map((l) => n((v) => v.locale === l)), [12, 13, 15, 13, 13, 12, 12, 12]);
+  assert.deepStrictEqual([n((v) => v.gender === "female"), n((v) => v.gender === "male"), n((v) => v.gender === null)], [48, 42, 12]);
 });
 test("every voice is complete: id, name, language, locale, a description, and a sample path", () => {
   for (const v of V) {
@@ -36,13 +34,13 @@ test("every voice is complete: id, name, language, locale, a description, and a 
     assert.strictEqual(v.locale === "characters", v.gender === null && v.age === null, v.name + ": characters (and only they) have no gender or age");
   }
 });
-test("EVERY sample path is in the official list as the repository's own page shows it (so every voice id is right)", () => {
+test("EVERY sample path matches the official list as the repository's own page shows it (so every voice id is right)", () => {
   assert.strictEqual(official.length, 102);
-  for (const v of V) assert.ok(official.includes(v.sample), v.name + ": " + v.sample);
+  assert.deepStrictEqual([...V.map((v) => v.sample)].sort(), [...official].sort());
 });
 test("the catalog is faithful to Gradium's voices.jsonl (names, languages, locales, genders, ages, descriptions), nothing added or altered", () => {
   const byId = new Map(V.map((v) => [v.id, v]));
-  for (const r of raw.filter((x) => x.language === "en")) {
+  for (const r of raw) {
     const v = byId.get(r.voice_id);
     assert.ok(v, r.name + " is missing");
     assert.deepStrictEqual([v.name, v.lang, v.locale, v.gender, v.age, v.about], [r.name, r.language, r.locale, r.gender || null, r.age || null, r.description], r.name);

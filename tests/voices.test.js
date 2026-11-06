@@ -78,32 +78,30 @@ async function test(name, fn) { try { await fn(); passed++; console.log("  ✓ "
     assert.ok(!V.stillOffered(null, s));
   });
 
-  await test("the library's vocabulary: every locale has a label and a filter group, and the filter groups cover all 37 English voices", () => {
+  await test("the library's vocabulary: every locale has a label and a filter group, and the filter groups cover all 102 voices", () => {
     for (const v of catalog) { assert.ok(V.LOCALES[v.locale], v.locale); assert.ok(V.GROUPS.some((g) => g.id === V.groupOf(v)), v.name); }
     const by = (g) => catalog.filter((v) => V.groupOf(v) === g).length;
-    assert.deepStrictEqual(["en", "characters"].map(by), [25, 12]);
-    assert.ok(catalog.every((v) => v.lang === "en"), "the speech model speaks English: only English voices are offered");
-    assert.deepStrictEqual(V.GROUPS.map((g) => g.id), ["all", "en", "characters"], "no filter for a language the library doesn't have");
+    assert.deepStrictEqual(["en", "characters", "fr", "de", "es", "pt"].map(by), [25, 12, 15, 13, 25, 12]);
   });
   await test("a voice is described tidily: \"English (US) · Female · Adult\"; characters have no gender or age", () => {
     assert.strictEqual(V.describeVoice(lib("Zoey")), "English (US) · Female · Adult");
-    assert.strictEqual(V.describeVoice({ locale: "fr-fr", gender: "female", age: "Young" }), "French · Female · Young");
+    assert.strictEqual(V.describeVoice(lib("Noémie")), "French · Female · Young");
     assert.strictEqual(V.describeVoice(lib("Azgorath")), "Character");
   });
   await test("the text language the speech model is told follows the voice", () => {
-    assert.deepStrictEqual([lib("Zoey"), { lang: "fr" }, { lang: "de" }, { lang: "es" }, { lang: "pt" }, lib("Azgorath")].map(V.phononLang), ["en", "fr", "de", "es", "pt", "en"]);
+    assert.deepStrictEqual(["Zoey", "Noémie", "Anton", "Marcos", "Davi", "Azgorath"].map((n) => V.phononLang(lib(n))), ["en", "fr", "de", "es", "pt", "en"]);
     assert.strictEqual(V.phononLang(null), "en");
   });
   await test("library search: by name (ignoring accents), by what a voice is like, by language; combined with the filters", () => {
     const n = (o) => catalog.filter((v) => V.matchesVoice(v, o)).length;
-    assert.strictEqual(n({}), 37);
-    const noemie = { name: "Noémie", about: "", locale: "fr-fr", gender: "female", age: "Young" };
-    assert.ok(V.matchesVoice(noemie, { q: "noemie" }) && V.matchesVoice(noemie, { q: "NOÉMIE" }), "no accent needed");
+    assert.strictEqual(n({}), 102);
+    assert.deepStrictEqual(catalog.filter((v) => V.matchesVoice(v, { q: "noemie" })).map((v) => v.name), ["Noémie"], "no accent needed");
+    assert.deepStrictEqual(catalog.filter((v) => V.matchesVoice(v, { q: "NOÉMIE" })).map((v) => v.name), ["Noémie"]);
     assert.ok(n({ q: "british" }) >= 6 && catalog.filter((v) => V.matchesVoice(v, { q: "british" })).every((v) => /british|english \(uk\)/i.test(v.about + V.localeLabel(v))));
     assert.strictEqual(n({ q: "female young" }) > 0 && n({ q: "female young" }) < n({ q: "female" }), true, "every word must match");
-    assert.strictEqual(n({ group: "en" }), 25); assert.strictEqual(n({ group: "characters" }), 12);
-    assert.strictEqual(n({ gender: "female" }) + n({ gender: "male" }), 25, "every English voice has a gender (characters don't)");
-    assert.strictEqual(n({ group: "en", gender: "male", q: "british" }) > 0, true);
+    assert.strictEqual(n({ group: "fr" }), 15); assert.strictEqual(n({ group: "characters" }), 12);
+    assert.deepStrictEqual([n({ gender: "female" }), n({ gender: "male" })], [48, 42]);
+    assert.strictEqual(n({ group: "es", gender: "male", q: "mexican" }) > 0, true);
     assert.strictEqual(n({ q: "zzzzqqq" }), 0);
     assert.strictEqual(n({ ids: new Set([lib("Zoey").id, lib("Toby").id]) }), 2, "only the voices in the studio");
   });
