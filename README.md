@@ -237,18 +237,20 @@ What stops tampering:
 
 Tests: `tests/affiliate.test.js` (23 checks: codes, guard, discounts, crediting rules, bonus, refunds, clicks, payouts, signed-row tampering, bans, deletion).
 
-## Voices: the Voice Library (102 Phonon voices) + the classic engine (Pocket TTS)
+## Voices: the Voice Library (37 English Phonon voices) + the classic engine (Pocket TTS)
 
 **What speaks what**
 | Voice | Engine | Where it runs |
 |---|---|---|
-| **Library voices** (all 102 Phonon voices), the "My voices" in the studio | **Phonon 31M** (`phonon-tts`), WebAssembly in a worker | the visitor's browser: fast |
+| **Library voices** (the 37 English Phonon voices), the "My voices" in the studio | **Phonon 31M** (`phonon-tts`), WebAssembly in a worker | the visitor's browser: fast |
 | **Cloned voices** (any language they were cloned in) | the **classic engine** (Pocket TTS, as before) | the visitor's browser |
-| **Classic voices** (Italian and the older built-in voices; also the automatic fallback when Phonon can't run in a browser) | the classic engine | the visitor's browser |
+| **Classic voices** (German, Spanish, Portuguese and Italian, plus the older English voices; also the automatic fallback when Phonon can't run in a browser) | the classic engine | the visitor's browser |
 
 Nothing here goes to a server of yours: no Colab, no Cloudflare, no API key, no paid service. (This project has never had such a backend: the classic engine has always run inside the visitor's browser, served by `/api/engine/worker.js`.)
 
-**The Voice Library** (`#/voices`, open to everyone) lists all 102 voices (90 Gradium catalogue voices in 7 locales plus 12 English character voices) with search (by name or what a voice is like; accents are ignored; "British", "Mexican"… work), language filters and female/male filters. **Every voice has its own page** (`#/voices/<id>`) with its description, a sample to hear, **Add to my studio**, **Use in Text to Speech** and similar voices. Adding needs an account (and brings you back to the voice after signing in). The studio starts with 8 voices (Zoey, Harper, Easton, Micah, Freya, Maeve, Toby, Hugh); the list lives in the browser, per account, like cloned voices (`public/assets/js/my-voices.js`).
+**The Voice Library** (`#/voices`, open to everyone) lists the 37 English voices (25 US and UK voices plus 12 English character voices) with search (by name or what a voice is like; accents are ignored; "British" works), English/Characters filters and female/male filters.
+
+**Why English only.** The site runs `gradium/phonon-31m-en`, the one Phonon model licensed for commercial use (Apache 2.0), and it speaks **English only**: a French or German voice read by it sounds wrong. The other Phonon models (40m English, French, German, Spanish, Portuguese and multilingual) are **CC BY-NC 4.0, no commercial use**, so they must not be used on a paid site without a commercial licence from Gradium. `scripts/build-voice-catalog.js` therefore keeps only the English voices (`MODEL_LANGS`). German, Spanish, Portuguese and Italian are spoken by the classic engine; French is not offered (the classic engine has no French), and `/french-text-to-speech` redirects to `/text-to-speech`. With a Gradium licence: switch `DEFAULT_MODEL`/the model spec in `phonon.js` to the licensed model, add its languages to `MODEL_LANGS`, and bring the language pages back. **Every voice has its own page** (`#/voices/<id>`) with its description, a sample to hear, **Add to my studio**, **Use in Text to Speech** and similar voices. Adding needs an account (and brings you back to the voice after signing in). The studio starts with 8 voices (Zoey, Harper, Easton, Micah, Freya, Maeve, Toby, Hugh); the list lives in the browser, per account, like cloned voices (`public/assets/js/my-voices.js`).
 
 **The Text to Speech screen:** the text, then a **dock** (the chosen voice + Generate) that stays pinned under the top bar while you scroll, then **your audio** right under it, then the voices: **My cloned voices** first, **My voices** below (each with a ▶ Sample and a Details link). No drawers. Pressing a voice selects it; ✕ removes it from your studio (never from the library); "Add voices" leads to the library.
 
@@ -263,11 +265,11 @@ Nothing here goes to a server of yours: no Colab, no Cloudflare, no API key, no 
 **What is downloaded, and from where**
 - the runtime (`phonon-tts` 0.4.0, 8.4 MB, single-threaded builds): from **your own site**, `/assets/vendor/phonon-0.4.0/` (cached for a year: the folder name carries the version);
 - the voice list: **from your own site** (31 KB), so browsing the library needs no outside request;
-- the voice model **Phonon 31M** (English-first, **Apache 2.0**, public) from Hugging Face, **once**, kept in Cache Storage;
+- the voice model **Phonon 31M** (English only, **Apache 2.0**, public) from Hugging Face, **once**, kept in Cache Storage: `model.safetensors` (full precision) on computers, `model.q8.gguf` on phones;
 - a voice's file and sample from `huggingface.co/gradium/phonon-voices` (pinned commit), when used.
 The security policy and Netlify headers needed **no change** (WebAssembly, same-site workers, the Hugging Face hosts, and `blob:` audio were already allowed).
 
-**Settings** (`OPTIONS` at the top of `public/assets/js/phonon.js`): `quant "q8"`, `device "cpu"`, `threads 1`.
+**Settings** (`OPTIONS` at the top of `public/assets/js/phonon.js`): `quant` from `quantFor()` (**"f32"**, the full-precision model, about 103 MB, on computers; **"q8"**, about 65 MB, on phones, tablets and devices with under 4 GB of memory), `device "cpu"`, `threads 1`.
 - *Threads:* more than one thread needs "cross-origin isolation" headers (COOP/COEP) on the **whole site**. This site deliberately does not send them (an earlier attempt with another runtime stopped the voice model loading for everyone), so Phonon runs on one thread: still fast (the maker reports about 26× real time on one laptop core and 2.3× on a Raspberry Pi 5 core). `tests/engine-safety.test.js` and `tests/phonon.test.js` fail if those headers ever appear.
 - *WebGPU:* change `device` to `"auto"` to let capable desktops use the graphics card. It is **opt-in** because it is not faster on every device; compare on your own devices before shipping it.
 - *Browsers:* the runtime needs WebAssembly SIMD (all current Chrome, Edge, Firefox and Safari/iOS). Without it, or if the model can't be fetched, the voices card says so and offers **"Use classic voices instead"**, so nothing is ever left without a voice.

@@ -1,13 +1,13 @@
 {
   "name": "KUKU Labs",
   "url": "https://kukulabs.online",
-  "updated": "2026-10-24",
+  "updated": "2026-11-06",
   "description": "A web studio for text to speech, voice cloning and voice enhancing. The voice engine runs in the visitor's own browser: what they type and the recordings they use are not uploaded to our servers.",
   "capabilities": [
     {
       "id": "text-to-speech",
       "url": "https://kukulabs.online/text-to-speech",
-      "summary": "Turns text into natural speech with a library of ready-made voices; downloads as WAV.",
+      "summary": "Turns text into natural speech: English with a library of ready-made voices, German, Spanish, Portuguese and Italian with the classic voices; downloads as MP3 or WAV.",
       "limits": "One generation up to 10,000 characters on the Basic plan (unlimited generations); a free account gets 5,000 characters a week, in as many generations as it likes."
     },
     {
@@ -21,26 +21,22 @@
         "Portuguese",
         "Spanish"
       ],
-      "plan": "Basic"
+      "plan": "Free (speaking uses the weekly characters); unlimited on Basic"
     },
     {
       "id": "voice-enhancer",
       "url": "https://kukulabs.online/voice-enhancer",
       "summary": "Removes noise and echo from speech recordings, evens out the volume and sets the loudness.",
-      "limits": "5 a month (up to 10 minutes each) free; 30 a month (up to 30 minutes each) on Basic."
+      "limits": "Free and unlimited for everyone, up to 30 minutes per recording."
     }
   ],
   "voices": {
-    "count": 102,
+    "count": 37,
     "library": "https://kukulabs.online/voices",
     "languages": [
-      "English (US and UK)",
-      "French",
-      "German",
-      "Spanish (Spain and Mexico)",
-      "Portuguese (Brazil)"
+      "English (US and UK)"
     ],
-    "note": "Every voice has a sample; cloning is separate from the library."
+    "note": "Every voice has a sample. German, Spanish, Portuguese and Italian are spoken by the classic voices in the Studio; cloning is separate from the library."
   },
   "pricing": {
     "currency": "USD",
@@ -58,8 +54,8 @@
   "pages": [
     {
       "url": "https://kukulabs.online/text-to-speech",
-      "title": "Text to Speech Online: 102 Natural AI Voices | KUKU Labs",
-      "description": "Turn text into natural speech with 102 voices in five languages. Hear a sample of every voice before you choose. 5,000 characters a week are free."
+      "title": "Text to Speech Online: 37 Natural AI Voices | KUKU Labs",
+      "description": "Natural text to speech: 37 English voices, plus German, Spanish, Portuguese and Italian. Hear every voice first. 5,000 characters a week are free."
     },
     {
       "url": "https://kukulabs.online/voice-cloning",
@@ -108,8 +104,8 @@
     },
     {
       "url": "https://kukulabs.online/voices",
-      "title": "AI Voice Library: 102 Natural Voices | KUKU Labs",
-      "description": "Browse 102 AI voices in five languages. Hear a sample of every voice, then use it for text to speech. 5,000 characters a week are free."
+      "title": "AI Voice Library: 37 Natural Voices | KUKU Labs",
+      "description": "Browse 37 English AI voices, including character voices. Hear a sample of every voice, then use it for text to speech. 5,000 characters a week are free."
     },
     {
       "url": "https://kukulabs.online/english-text-to-speech",
@@ -117,24 +113,19 @@
       "description": "English text to speech with 25 AI voices: American and British voices. Hear a sample of each, then paste your script. Free to try."
     },
     {
-      "url": "https://kukulabs.online/french-text-to-speech",
-      "title": "French Text to Speech Online: AI Voices | KUKU Labs",
-      "description": "French text to speech with 15 AI voices from France. Hear the sample of each voice first, then paste your script. 5,000 characters a week are free."
-    },
-    {
       "url": "https://kukulabs.online/german-text-to-speech",
       "title": "German Text to Speech Online: AI Voices | KUKU Labs",
-      "description": "German text to speech with 13 AI voices. Hear the sample of each voice first, then paste your script. 5,000 characters a week are free."
+      "description": "German text to speech in your browser, with the classic German voices and voice cloning. 5,000 characters a week are free."
     },
     {
       "url": "https://kukulabs.online/spanish-text-to-speech",
-      "title": "Spanish Text to Speech: Spain and Mexico Voices | KUKU Labs",
-      "description": "Spanish text to speech with 25 AI voices from Spain and Mexico. Hear a sample of each voice, then paste your script. 5,000 characters a week are free."
+      "title": "Spanish Text to Speech Online: AI Voices | KUKU Labs",
+      "description": "Spanish text to speech in your browser, with the classic Spanish voices and voice cloning. 5,000 characters a week are free."
     },
     {
       "url": "https://kukulabs.online/portuguese-text-to-speech",
-      "title": "Portuguese Text to Speech: Brazilian AI Voices | KUKU Labs",
-      "description": "Portuguese text to speech with 12 Brazilian AI voices. Hear the sample of each voice first, then paste your script. 5,000 characters a week are free."
+      "title": "Portuguese Text to Speech Online: AI Voices | KUKU Labs",
+      "description": "Portuguese text to speech in your browser, with the classic Portuguese voices and voice cloning. 5,000 characters a week are free."
     },
     {
       "url": "https://kukulabs.online/character-voices",

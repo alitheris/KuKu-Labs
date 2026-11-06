@@ -50,7 +50,7 @@ export function mountTts(body, host) {
       <div class="vsec-h res-head" id="resHead" hidden>Your audio</div>
       <div class="tt-results" id="results"></div>
       <div class="card" id="voicesCard">
-        <div class="vc-head"><div class="lbl" style="font-size:15px">Voices</div><a class="btn-ghost vc-browse" href="#/voices">Browse all 102 voices</a></div>
+        <div class="vc-head"><div class="lbl" style="font-size:15px">Voices</div><a class="btn-ghost vc-browse" href="#/voices">Browse all voices</a></div>
         <div class="vc-err" id="fastErr" role="alert" hidden></div>
         <div class="vsec-h">My cloned voices</div>
         <div id="cloned" class="vgrid"></div>
@@ -85,7 +85,7 @@ export function mountTts(body, host) {
 
   // ------------------------------------------------------------------ voices
   // ------------------------------------------------------------------ voices
-  // The picker: "My cloned voices" first, then "My voices" — the library voices (all 102 Phonon voices) added to this studio, spoken by the fast
+  // The picker: "My cloned voices" first, then "My voices" — the library voices (the English Phonon voices) added to this studio, spoken by the fast
   // engine. Only when the fast engine can't run here, or the person asks for it (Italian, the older voices), the classic engine's own list is shown.
   const uid = () => (ctx.user && ctx.user.id) || "guest";
   let fastError = S.fastError || ""; // why the voice model couldn't be loaded (a message for the person), else ""
@@ -158,13 +158,13 @@ export function mountTts(body, host) {
       else if (catalogState === "error") grid.innerHTML = `<div class="empty">${esc(catalogError)} <button class="linkbtn" data-act="retry-list">Try again</button></div>`;
       else {
         const list = all.filter((v) => matchesVoice(v, { q: all.length > 12 ? mineQuery : "" }));
-        const add = `<a class="voice add" href="#/voices"><span class="add-plus">+</span><span class="vname">Add voices</span><span class="vsub">from the library of 102</span></a>`;
+        const add = `<a class="voice add" href="#/voices"><span class="add-plus">+</span><span class="vname">Add voices</span><span class="vsub">from the voice library</span></a>`;
         grid.innerHTML = list.map((v) => {
           const on = S.voice && S.voice.kind === "builtin" && S.voice.engine === ENGINE_PHONON && S.voice.name === v.id;
           return `<div class="voice ${on ? "on" : ""}" role="button" tabindex="0" data-b="${esc(v.id)}" data-e="phonon"><button class="del" data-rm="${esc(v.id)}" aria-label="Remove ${esc(v.name)} from my voices" title="Remove from my voices">✕</button><span style="display:flex;align-items:center;gap:10px;padding-right:16px"><span class="dot" style="background:${dotFor(v.id)}"></span><span class="vname">${esc(v.name)}</span></span><span class="vsub">${esc(describeVoice(v))}</span><span class="smp-row"><button class="smp" type="button" data-smp="${esc(v.id)}" aria-label="Hear a sample of ${esc(v.name)}">▶ Sample</button><a class="smp-more" href="#/voices/${encodeURIComponent(v.id)}" aria-label="About ${esc(v.name)}">Details</a></span></div>`;
         }).join("") + (mineQuery && !list.length ? `<div class="empty">No voice in your studio matches “${esc(mineQuery)}”.</div>` : "") + add;
       }
-      $("#classicNote").innerHTML = !phonon.supported() ? "" : `Need Italian, or the older voices? <button class="linkbtn" data-act="classic">Use classic voices</button> (they take longer).`;
+      $("#classicNote").innerHTML = !phonon.supported() ? "" : `Need German, Spanish, Portuguese or Italian? <button class="linkbtn" data-act="classic">Use classic voices</button> and choose the language (they take longer).`;
     } else {
       $("#mineTools").innerHTML = "";
       $("#biNote").innerHTML = phonon.supported() ? `· Classic, takes longer · <button class="linkbtn" data-act="fast-again">Try the fast voices again</button>` : "· Classic, takes longer";

@@ -1,4 +1,4 @@
-// voice-catalog.js — the Voice Library's data: all 102 Phonon voices (built by scripts/build-voice-catalog.js from Gradium's official list,
+// voice-catalog.js — the Voice Library's data: the English Phonon voices (built by scripts/build-voice-catalog.js from Gradium's official list,
 // gradium/phonon-voices, Apache-2.0). The list itself ships with this site; each voice's file and sample are fetched from Hugging Face,
 // pinned to ONE commit of that repository so they can never change under you.
 export const CATALOG_REV = "0ee17205f254b5abc43b266c8a0f215565c352f7";

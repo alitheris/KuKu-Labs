@@ -30,7 +30,7 @@ const esm = (file) => import("data:text/javascript;base64," + Buffer.from(fs.rea
 const NAMES = Object.fromEntries(pages.map((p) => [p.slug, p.kicker.replace(/ · Coming soon/, "")]));
 NAMES.pricing = "Pricing";
 const BLURBS = {
-  "text-to-speech": "Natural speech from any text, in five languages.",
+  "text-to-speech": "Natural speech from any text, in English and four more languages.",
   "voice-cloning": "A reusable digital voice from a short sample.",
   "voice-enhancer": "Remove noise and echo, even out the volume, set the loudness.",
   "voice-editor": "A multitrack editor: arrange, trim and export your voices.",
@@ -90,7 +90,7 @@ const OFFERS = [
   sub("100", "year", "Basic plan, yearly subscription (renews until cancelled)"),
 ];
 // What the app does, in plain words (read by search engines and AI assistants).
-const FEATURES = [`Text to speech with ${VOICES.length} natural voices in five languages`, "Voice cloning from a short sample", "Voice Enhancer: removes noise and echo and evens out the volume", "Voice Editor: a multitrack audio editor", "MP3 and WAV downloads", "Runs in the browser: text and audio are not uploaded"];
+const FEATURES = [`Text to speech with ${VOICES.length} natural English voices, plus classic voices in German, Spanish, Portuguese and Italian`, "Voice cloning from a short sample", "Voice Enhancer: removes noise and echo and evens out the volume", "Voice Editor: a multitrack audio editor", "MP3 and WAV downloads", "Runs in the browser: text and audio are not uploaded"];
 const app = (name, description, url) => ({ "@type": "WebApplication", "@id": `${url}#app`, name, url, description, applicationCategory: "MultimediaApplication", operatingSystem: "Any (web browser)", browserRequirements: "A modern browser with WebAssembly", featureList: FEATURES, screenshot: `${BASE}/og-image.png`, offers: OFFERS, publisher: { "@id": `${BASE}/#org` } });
 
 async function main() {
@@ -283,14 +283,14 @@ ${urls.map((u) => `  <url>\n    <loc>${BASE}${u.p}</loc>\n    <lastmod>${u.lastm
   // ai-catalog.json: the same facts as llms.txt for programs that prefer structured data; made from the same pages and the same plan prices, so it can't drift
   const { PLANS } = require("../server/utils/config");
   fs.writeFileSync(path.join(OUT, "ai-catalog.json"), JSON.stringify({
-    name: SITE, url: BASE, updated: "2026-10-24",
+    name: SITE, url: BASE, updated: "2026-11-06",
     description: "A web studio for text to speech, voice cloning and voice enhancing. The voice engine runs in the visitor's own browser: what they type and the recordings they use are not uploaded to our servers.",
     capabilities: [
-      { id: "text-to-speech", url: `${BASE}/text-to-speech`, summary: "Turns text into natural speech with a library of ready-made voices; downloads as WAV.", limits: "One generation up to 10,000 characters on the Basic plan (unlimited generations); a free account gets 5,000 characters a week, in as many generations as it likes." },
-      { id: "voice-cloning", url: `${BASE}/voice-cloning`, summary: "Learns a voice from a short, clear recording of 10 to 30 seconds; only for voices the user owns or has permission to use.", languages: ["English", "German", "Italian", "Portuguese", "Spanish"], plan: "Basic" },
-      { id: "voice-enhancer", url: `${BASE}/voice-enhancer`, summary: "Removes noise and echo from speech recordings, evens out the volume and sets the loudness.", limits: "5 a month (up to 10 minutes each) free; 30 a month (up to 30 minutes each) on Basic." },
+      { id: "text-to-speech", url: `${BASE}/text-to-speech`, summary: "Turns text into natural speech: English with a library of ready-made voices, German, Spanish, Portuguese and Italian with the classic voices; downloads as MP3 or WAV.", limits: "One generation up to 10,000 characters on the Basic plan (unlimited generations); a free account gets 5,000 characters a week, in as many generations as it likes." },
+      { id: "voice-cloning", url: `${BASE}/voice-cloning`, summary: "Learns a voice from a short, clear recording of 10 to 30 seconds; only for voices the user owns or has permission to use.", languages: ["English", "German", "Italian", "Portuguese", "Spanish"], plan: "Free (speaking uses the weekly characters); unlimited on Basic" },
+      { id: "voice-enhancer", url: `${BASE}/voice-enhancer`, summary: "Removes noise and echo from speech recordings, evens out the volume and sets the loudness.", limits: "Free and unlimited for everyone, up to 30 minutes per recording." },
     ],
-    voices: { count: VOICES.length, library: `${BASE}/voices`, languages: ["English (US and UK)", "French", "German", "Spanish (Spain and Mexico)", "Portuguese (Brazil)"], note: "Every voice has a sample; cloning is separate from the library." },
+    voices: { count: VOICES.length, library: `${BASE}/voices`, languages: ["English (US and UK)"], note: "Every voice has a sample. German, Spanish, Portuguese and Italian are spoken by the classic voices in the Studio; cloning is separate from the library." },
     pricing: { currency: "USD", free: "5,000 free characters every week, in as many generations as you like.", plans: [{ name: "Basic", monthly: PLANS.monthly.amountCents / 100, yearly: PLANS.yearly.amountCents / 100, renews: "automatically until cancelled; cancel any time" }] },
     affiliateProgram: `${BASE}/affiliate-program`,
     pages: pages.map((x) => ({ url: `${BASE}/${x.slug}`, title: x.title.replace(/ \| ${SITE}$/, ""), description: x.description })),
@@ -304,7 +304,7 @@ ${urls.map((u) => `  <url>\n    <loc>${BASE}${u.p}</loc>\n    <lastmod>${u.lastm
 > ${SITE} is a web studio for text to speech, voice cloning and voice enhancing. The voice engine runs in the visitor's own browser, so what they type and the recordings they use are not uploaded to our servers.
 
 ## Facts
-- Voice library: ${VOICES.length} ready-made voices: English (US and UK), French, German, Spanish and Portuguese, plus English character voices. Every voice has a sample.
+- Voice library: ${VOICES.length} ready-made English voices (US and UK), including English character voices. Every voice has a sample. German, Spanish, Portuguese and Italian are spoken by the classic voices in the Studio.
 - Price: free up to 5,000 characters a week (as many generations as you like), then the Basic plan at $10 a month or $100 a year. Basic has unlimited generations of up to 10,000 characters each, unlimited voice cloning and unlimited generation in the Voice Editor. The Voice Enhancer is free and unlimited for everyone. It renews until cancelled.
 - Voice cloning supports English, German, Italian, Portuguese and Spanish, and only for voices the user owns or has permission to use.
 

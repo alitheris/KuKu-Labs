@@ -45,9 +45,19 @@ test("licences travel with the code (MIT OR Apache-2.0), and the notice says the
 });
 
 const phonon = read("public/assets/js/phonon.js");
-test("it runs the safe, simple way: one thread, on the CPU, quantised weights — no cross-origin isolation needed", () => {
+test("it runs the safe, simple way: one thread, on the CPU — no cross-origin isolation needed; the full model on computers, the light one on phones", () => {
   const o = phonon.match(/const OPTIONS = \{([^}]*)\}/)[1];
-  assert.ok(/threads: 1\b/.test(o) && /device: "cpu"/.test(o) && /quant: "q8"/.test(o), o); // (the text language comes from each voice)
+  assert.ok(/threads: 1\b/.test(o) && /device: "cpu"/.test(o) && /quant: quantFor\(\)/.test(o), o); // (the text language comes from each voice)
+  // quantFor, run as written in phonon.js, for the devices that matter
+  const src = phonon.slice(phonon.indexOf("export function quantFor"), phonon.indexOf("const OPTIONS"));
+  const quantFor = new Function(src.replace("export function quantFor", "return function quantFor").replace(/nav = typeof navigator[^)]*\)/, "nav)"))();
+  const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+  const android = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36";
+  const desk = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+  assert.deepStrictEqual([
+    quantFor({ userAgent: desk, deviceMemory: 8 }), quantFor({ userAgent: desk }), quantFor({ userAgent: desk, deviceMemory: 2 }),
+    quantFor({ userAgent: iphone }), quantFor({ userAgent: android, deviceMemory: 8 }), quantFor({ userAgent: "Mozilla/5.0 (Macintosh)", platform: "MacIntel", maxTouchPoints: 5 }),
+  ], ["f32", "f32", "q8", "q8", "q8", "q8"]);
 });
 test("the site still sends NO cross-origin-isolation headers (they once stopped the voice model loading for everyone)", () => {
   const all = read("netlify.toml") + read("server/app.js") + read("server/routes/engine.js") + read("server/utils/csp.js");

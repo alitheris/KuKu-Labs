@@ -2,8 +2,8 @@
 //
 // Pure functions (no browser, no imports), so they can be tested on their own. The rules:
 //   • a CLONED voice is always spoken by the classic engine ("pocket"): it is the one that can clone and play cloned voices;
-//   • a BUILT-IN voice is a library voice (all 102 Phonon voices) spoken by the fast engine ("phonon"); only when the fast engine can't run
-//     here (or the person chooses "classic voices", e.g. for Italian) are the classic engine's own built-in voices listed instead;
+//   • a BUILT-IN voice is a library voice (an English Phonon voice) spoken by the fast engine ("phonon"); only when the fast engine can't run
+//     here (or the person chooses "classic voices", for German, Spanish, Portuguese or Italian) are the classic engine's own built-in voices listed instead;
 //   • in the list, CLONED voices come first and BUILT-IN voices ("My voices") come underneath.
 export const ENGINE_POCKET = "pocket";
 export const ENGINE_PHONON = "phonon";
@@ -26,10 +26,8 @@ export const LOCALES = {
   "es-mx": { label: "Spanish (Mexico)", group: "es" },
   "pt-br": { label: "Portuguese (Brazil)", group: "pt" },
 };
-export const GROUPS = [
-  { id: "all", label: "All" }, { id: "en", label: "English" }, { id: "characters", label: "Characters" }, { id: "fr", label: "French" },
-  { id: "de", label: "German" }, { id: "es", label: "Spanish" }, { id: "pt", label: "Portuguese" },
-];
+// (the library has English voices only: the site's speech model speaks English. Other languages use the classic voices in the Studio.)
+export const GROUPS = [{ id: "all", label: "All" }, { id: "en", label: "English" }, { id: "characters", label: "Characters" }];
 export const localeLabel = (v) => (LOCALES[v.locale] && LOCALES[v.locale].label) || String(v.locale || "");
 export const groupOf = (v) => (LOCALES[v.locale] && LOCALES[v.locale].group) || v.lang;
 const capWord = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "");

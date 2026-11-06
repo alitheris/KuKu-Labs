@@ -53,7 +53,7 @@ function legalConfig(req) {
     siteUrl: baseUrl(req),
     price: "US$10",
     priceYearly: "US$100",
-    updated: "October 30, 2026",
+    updated: "November 6, 2026",
   };
 }
 

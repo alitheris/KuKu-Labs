@@ -180,7 +180,7 @@ function html() {
   <div style="position:relative;max-width:900px;margin:0 auto">
     <div style="animation:kin 1.2s cubic-bezier(.16,1,.3,1) both;font-size:15px;font-weight:500;color:#6e6e73"><a href="${signedIn ? "#/studio" : "/voice-editor"}" class="hero-new"><b>New</b> The Voice Editor is here →</a></div>
     <h1 class="hero-h" style="animation:kin 1.3s .1s cubic-bezier(.16,1,.3,1) both;margin:14px 0 0;line-height:1;letter-spacing:-.05em;font-weight:600">Unlimited voiceovers.<br>One flat price.</h1>
-    <p class="hero-p" style="animation:kin 1.3s .25s cubic-bezier(.16,1,.3,1) both;margin:28px auto 0;max-width:600px;line-height:1.45;color:#515154;font-weight:400">Natural AI voices in five languages, voice cloning, a studio-grade enhancer and a multitrack Voice Editor, in your browser. No credits, no per-character pricing: $10 a month, and 5,000 characters a week are free.</p>
+    <p class="hero-p" style="animation:kin 1.3s .25s cubic-bezier(.16,1,.3,1) both;margin:28px auto 0;max-width:600px;line-height:1.45;color:#515154;font-weight:400">Natural AI voices, voice cloning, a studio-grade enhancer and a multitrack Voice Editor, in your browser. No credits, no per-character pricing: $10 a month, and 5,000 characters a week are free.</p>
     <div style="animation:kin 1.3s .4s cubic-bezier(.16,1,.3,1) both;margin-top:36px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
       <a data-cta data-cta-hero href="${signedIn ? "#/studio" : "#/login"}" class="btn-dark" style="padding:14px 26px">${signedIn ? "Open Studio" : "Start free"}</a>
       <a href="/pricing" class="btn-ghost">See pricing</a>
@@ -235,7 +235,7 @@ function html() {
     <p style="max-width:620px;margin:18px auto 0;font-size:19px;line-height:1.5;color:#515154">Most voice tools sell credits that run out halfway through the month. KUKU Labs is one flat price, so a retake or a new version never costs extra.</p></div>
   <div class="value-grid" data-r="2">
     <div class="value-col"><div class="value-h">Typical AI voice tools</div><ul><li>Monthly credits or character limits</li><li>Every retake uses up your allowance</li><li>Pay more for longer scripts</li><li>Your text and audio go to their servers</li></ul></div>
-    <div class="value-col on glass"><div class="value-h">KUKU Labs Basic <span>$10 a month</span></div><ul><li>Unlimited text to speech, 10,000 characters each</li><li>Unlimited voice cloning</li><li>102 voices in five languages</li><li>The Voice Editor, and unlimited enhancing</li><li>MP3 and WAV downloads</li><li>Runs on your device: your audio stays with you</li></ul>
+    <div class="value-col on glass"><div class="value-h">KUKU Labs Basic <span>$10 a month</span></div><ul><li>Unlimited text to speech, 10,000 characters each</li><li>Unlimited voice cloning</li><li>37 English voices, plus German, Spanish, Portuguese and Italian</li><li>The Voice Editor, and unlimited enhancing</li><li>MP3 and WAV downloads</li><li>Runs on your device: your audio stays with you</li></ul>
       <a data-cta href="${signedIn ? "#/buy" : "#/login"}" class="btn-dark" style="margin-top:22px;padding:13px 24px">${signedIn ? "Get Basic" : "Start free"}</a><a href="/pricing" class="value-more">Compare plans</a></div>
   </div>
 </section>

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // scripts/build-voice-catalog.js — `npm run build:voices`
 //
-// Builds the Voice Library's catalog (all 102 Phonon voices) from Gradium's official list, scripts/data/phonon-voices.jsonl — a verbatim copy of
+// Builds the Voice Library's catalog (the English Phonon voices; see MODEL_LANGS below) from Gradium's official list, scripts/data/phonon-voices.jsonl — a verbatim copy of
 // https://huggingface.co/gradium/phonon-voices (voices.jsonl), Apache-2.0 — into public/assets/vendor/phonon-voices-<rev>/voices.json.
 //
 // Every address in the catalog is pinned to ONE commit of that repository (REV), so a voice, and its sample, can never change under you.
@@ -42,16 +42,24 @@ if (voices.length !== 102 || official.length !== 102 || missing.length || extra.
   process.exit(1);
 }
 
+// --- which voices the site offers: only those the speech model can really speak. The site runs phonon-31m-en (the one Phonon model whose
+// licence, Apache-2.0, allows a paid service), and it speaks English only: a French or German voice read by it sounds wrong. So the library
+// keeps the English voices and the English character voices. (The multilingual Phonon models are CC BY-NC 4.0: not for commercial use.)
+// German, Spanish, Portuguese and Italian are spoken by the classic engine instead.
+const MODEL_LANGS = ["en"];
+const offered = voices.filter((v) => MODEL_LANGS.includes(v.lang));
+
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
-const catalog = { repo: "gradium/phonon-voices", rev: REV, license: "Apache-2.0", count: voices.length, voices };
+const catalog = { repo: "gradium/phonon-voices", rev: REV, license: "Apache-2.0", count: offered.length, voices: offered };
 fs.writeFileSync(path.join(OUT, "voices.json"), JSON.stringify(catalog));
-fs.writeFileSync(path.join(OUT, "NOTICE.txt"), `Phonon voice catalog — ${voices.length} voices (90 catalogue voices in 7 locales + 12 English character voices).
+fs.writeFileSync(path.join(OUT, "NOTICE.txt"), `Phonon voice catalog — ${offered.length} voices: the English voices and the English character voices of the ${voices.length} in the official list
+(the site's speech model, phonon-31m-en, speaks English only).
 Source: https://huggingface.co/gradium/phonon-voices @ ${REV} (voices.jsonl), by Gradium, licence Apache-2.0.
 This file lists the voices (name, language, locale, gender, age, description, and the path of each voice's sample).
 The voice files (.safetensors) and the samples (.ogg) are NOT copied here: the browser fetches them from Hugging Face, pinned to that commit.
 Regenerate with: npm run build:voices
 `);
 for (const d of fs.readdirSync(path.join(ROOT, "public", "assets", "vendor"))) if (/^phonon-voices-/.test(d) && d !== path.basename(OUT)) fs.rmSync(path.join(ROOT, "public", "assets", "vendor", d), { recursive: true, force: true });
-const byLocale = voices.reduce((a, v) => ((a[v.locale] = (a[v.locale] || 0) + 1), a), {});
-console.log(`${voices.length} voices → ${path.relative(ROOT, OUT)}/voices.json (${(fs.statSync(path.join(OUT, "voices.json")).size / 1024).toFixed(0)} KB). ${JSON.stringify(byLocale)}. All ${official.length} sample paths match the official list.`);
+const byLocale = offered.reduce((a, v) => ((a[v.locale] = (a[v.locale] || 0) + 1), a), {});
+console.log(`${offered.length} of ${voices.length} voices → ${path.relative(ROOT, OUT)}/voices.json (${(fs.statSync(path.join(OUT, "voices.json")).size / 1024).toFixed(0)} KB). ${JSON.stringify(byLocale)}. All ${official.length} sample paths match the official list.`);
