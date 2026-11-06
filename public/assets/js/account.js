@@ -1,5 +1,6 @@
 // account.js — "Account": who you are, your plan, and control over your data.
 // Only reachable when signed in (app.js sends everyone else to the login page).
+import { regular, bothPlans } from "./prices.js";
 import { ctx, contactHref, payEnabled } from "./ctx.js";
 import { clearSaved } from "./saved-results.js";
 import { clearMine } from "./my-voices.js";
@@ -15,7 +16,7 @@ function freeVoiceRow(free) {
   return free ? `<div class="acct-row"><span>Free this week</span><b>${free.remaining.toLocaleString()} of ${free.weekly.toLocaleString()} characters left</b></div>` : "";
 }
 
-const priceOf = (plan) => (plan === "yearly" ? "$100 a year" : "$10 a month");
+const priceOf = (plan) => (plan === "yearly" ? `${regular("yearly")} a year` : `${regular("monthly")} a month`);
 const planName = (plan) => (plan === "yearly" ? "Basic (yearly)" : "Basic");
 
 function planView(plan, free) {
@@ -52,7 +53,7 @@ function planView(plan, free) {
     tag: "off",
     label: "No plan yet",
     lines: [`<div class="acct-row"><span>Plan</span><b>None</b></div>`, freeVoiceRow(free)],
-    note: `${payEnabled() ? "Subscribe to the Basic plan" : "Contact us to activate the Basic plan"}: $10 a month, or $100 a year, for unlimited text to speech and unlimited voice cloning. The Voice Enhancer is free for everyone. It renews automatically and you can cancel any time.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
+    note: `${payEnabled() ? "Subscribe to the Basic plan" : "Contact us to activate the Basic plan"}: ${bothPlans()}, for unlimited text to speech and unlimited voice cloning. The Voice Enhancer is free for everyone. It renews automatically and you can cancel any time.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
   };
 }
 

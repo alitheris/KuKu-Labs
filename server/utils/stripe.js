@@ -164,7 +164,10 @@ async function fulfillInvoice(invoice, { client } = {}) {
   if (invoice.status !== "paid" || !(invoice.amount_paid > 0 || (invoice.amount_paid === 0 && meta.owner_coupon))) return { status: "ignored" };
   const plan = has(PLANS, meta.plan) ? PLANS[meta.plan] : null;
   const paidCents = invoice.subtotal != null ? invoice.subtotal : invoice.amount_paid; // before tax, so Stripe Tax can be switched on later
-  const looksRight = !!plan && paidCents === plan.amountCents && String(invoice.currency || "").toLowerCase() === plan.currency;
+  // the price the subscription was made at (written on it by our checkout); older subscriptions: the built-in price
+  const signedUp = Number(meta.price_cents);
+  const expected = Number.isInteger(signedUp) && signedUp >= 100 ? signedUp : plan ? plan.amountCents : NaN;
+  const looksRight = !!plan && paidCents === expected && String(invoice.currency || "").toLowerCase() === plan.currency;
   const months = plan ? plan.months : 1;
   const customerId = piOf(invoice.customer);
   const email = invoice.customer_email || null;

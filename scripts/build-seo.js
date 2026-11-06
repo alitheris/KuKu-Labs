@@ -162,11 +162,12 @@ ${headTags({ title: homeTitle, description: homeDesc, p: "/", ld: homeLd, extra:
     const both = (o, kind) => (typeof o === "string" ? esc(o) : `<span class="pm">${esc(o.monthly)}</span><span class="py">${esc(o.yearly)}</span>`);
     const card = (pl) => `<div class="mk-plan${pl.featured ? " feat" : ""}${pl.soon ? " mk-upcoming" : ""}" data-plan="${pl.key}">
       <div class="mk-pn">${esc(pl.name)}${pl.soon ? `<span class="mk-tag">Coming soon</span>` : pl.featured ? `<span class="mk-tag">Popular</span>` : ""}</div>
-      <div class="mk-price">${both(pl.price)}</div>
+      <div class="mk-price">${pl.key === "basic" ? `<span class="pm" data-price="monthly">${esc(pl.price.monthly)}</span><span class="py" data-price="yearly">${esc(pl.price.yearly)}</span>` : both(pl.price)}</div>
       <div class="mk-psub">${both(pl.per)}</div>
-      <div class="mk-alt">${both(pl.alt)}</div>
+      ${pl.key === "basic" ? `<span class="mk-salenote" data-salenote hidden></span>` : ""}
+      <div class="mk-alt"${pl.key === "basic" ? " data-alt" : ""}>${both(pl.alt)}</div>
       <ul>${pl.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
-      ${pl.button.href ? (typeof pl.button.href === "string" ? `<a class="mk-btn ghost" href="${esc(pl.button.href)}">${esc(pl.button.label)}</a>` : `<a class="mk-btn pm" href="${esc(pl.button.href.monthly)}">${esc(pl.button.label.monthly)}</a><a class="mk-btn py" href="${esc(pl.button.href.yearly)}">${esc(pl.button.label.yearly)}</a>`) : `<button class="mk-btn off" type="button" disabled aria-disabled="true">${esc(pl.button.label)}</button>`}
+      ${pl.button.href ? (typeof pl.button.href === "string" ? `<a class="mk-btn ghost" href="${esc(pl.button.href)}">${esc(pl.button.label)}</a>` : `<a class="mk-btn pm" href="${esc(pl.button.href.monthly)}"${pl.key === "basic" ? ' data-pay="monthly"' : ""}>${esc(pl.button.label.monthly)}</a><a class="mk-btn py" href="${esc(pl.button.href.yearly)}"${pl.key === "basic" ? ' data-pay="yearly"' : ""}>${esc(pl.button.label.yearly)}</a>`) : `<button class="mk-btn off" type="button" disabled aria-disabled="true">${esc(pl.button.label)}</button>`}
     </div>`;
     const plans = pg.plans ? section("mk-plans-sec", `<h2>${esc(pg.plansTitle || "Plans")}</h2>
       <div class="mk-toggle" role="group" aria-label="Billing period"><button type="button" class="on" data-period="monthly" aria-pressed="true">Monthly</button><button type="button" data-period="yearly" aria-pressed="false">Yearly <span class="mk-save">Save up to $40</span></button></div>

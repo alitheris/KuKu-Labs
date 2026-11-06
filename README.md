@@ -150,6 +150,11 @@ are fine for short clips.
 
 ## Payments (Stripe subscriptions)
 
+**Prices and sales (Admin → Prices and sale).** The owner can change the Monthly and Yearly price and start a sale; both are stored in the database (`app_settings`), see `server/utils/pricing.js`.
+- *A new price* is for new subscribers. Checkout charges it (with `price_data`; a `STRIPE_PRICE_ID` is used only while the price is the built-in $10 / $100) and writes it on the subscription (`price_cents` in its metadata). Every renewal is checked against that price, so people who subscribed earlier keep paying what they signed up at.
+- *A sale* is a percentage off one or both plans, for the first payment, a number of months (monthly only) or every payment, with an optional end date and name. Starting it makes a Stripe coupon (it ends with the sale); checkout applies it automatically. It doesn't combine with the owner's coupon codes; with an affiliate's code or link the bigger discount wins and the affiliate is still credited. Ending a sale deletes its coupon at once; people who bought at it keep it for as long as it said.
+- *Where it shows:* the home page (a sale pill and the prices), the pricing page (the Basic card and a ribbon; the static page asks `/api/pricing` and corrects itself), the Buy page, Account and the Studio. The other written text on the marketing pages (FAQ answers and similar, built at deploy time) still says $10 / $100: after a lasting price change, ask for those texts to be updated too.
+
 **What is on sale:** the **Basic** plan as a **subscription that renews automatically**: **$10 a month** or **$100 a year**, until the person cancels. On Stripe's checkout page it appears only as **"Basic plan"** or **"Basic plan (yearly)"**.
 **Pro** ($20 / $200) is shown as "Coming soon" and **cannot be bought**: the server only accepts the plan names in `PLANS` (`server/utils/config.js`), so a made-up or Pro plan name is refused. The browser can only name a plan, never a price or a length.
 

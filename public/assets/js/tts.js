@@ -5,6 +5,7 @@ import { mountResult, stopAllPlayback } from "./results.js";
 import { SR, splitText, calmSettings, calmLabel, stretch, toInt16, wavBlob, peaks } from "./audio.js";
 import { api, esc, toast } from "./api.js";
 import { deleteVoice } from "./voice-store.js";
+import { regular, onSale } from "./prices.js";
 import { ctx, contactHref, payEnabled } from "./ctx.js";
 import { phonon, friendlyError, loadProgress } from "./phonon.js";
 import { ENGINE_PHONON, ENGINE_POCKET, engineOf, buildSections, stillOffered, defaultSelection, phononTemperature, describeVoice, phononLang, matchesVoice } from "./voices.js";
@@ -263,7 +264,7 @@ export function mountTts(body, host) {
     const title = kind === "out" ? `You’ve used this week’s ${f.weekly.toLocaleString()} free characters.`
       : kind === "over" ? `This script is ${need.toLocaleString()} characters. You have ${f.remaining.toLocaleString()} left this week.`
       : `You’ve used ${(f.weekly - f.remaining).toLocaleString()} of your ${f.weekly.toLocaleString()} free characters this week.`;
-    el.innerHTML = `<div class="up-text"><b>${title}</b><span>Basic removes the limit: whole scripts of up to 10,000 characters at once, with any voice, as often as you like. $10 a month, cancel any time.</span></div>
+    el.innerHTML = `<div class="up-text"><b>${title}</b><span>Basic removes the limit: whole scripts of up to 10,000 characters at once, with any voice, as often as you like. ${onSale("monthly") ? `${onSale("monthly")} a month on sale now` : `${regular("monthly")} a month`}, cancel any time.</span></div>
       <div class="up-acts"><a class="btn-dark" href="#/buy">Go unlimited</a>${kind === "out" ? `<span class="up-note">or wait until ${when}</span>` : `<button type="button" class="btn-ghost" id="upClose">${kind === "over" ? "I’ll shorten it" : "Not now"}</button>`}</div>`;
     el.querySelector("#upClose")?.addEventListener("click", () => { upsellClosed = true; el.hidden = true; upsellShown = null; if (kind === "over") txt.focus(); });
     if (upsellShown !== kind) { el.hidden = false; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); } // enters once per new message

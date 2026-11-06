@@ -1,6 +1,7 @@
 // home.js — the marketing page. Layout, copy and motion follow the approved
 // design; the animation is driven by one requestAnimationFrame loop that only
 // touches the parts currently on screen (keeps phones smooth).
+import { paintPrices } from "./prices.js";
 import { ctx } from "./ctx.js";
 
 const cl = (v) => Math.max(0, Math.min(1, v));
@@ -178,9 +179,9 @@ function html() {
 <section class="hero" style="position:relative;text-align:center;overflow:hidden">
   <div id="blob" class="glow" style="position:absolute;left:50%;top:20px;width:1100px;height:640px;transform:translate(-50%,0);pointer-events:none;background:radial-gradient(closest-side at 28% 55%,rgba(110,150,255,.32),transparent),radial-gradient(closest-side at 70% 40%,rgba(255,170,200,.28),transparent),radial-gradient(closest-side at 52% 75%,rgba(150,225,215,.30),transparent)"></div>
   <div style="position:relative;max-width:900px;margin:0 auto">
-    <div style="animation:kin 1.2s cubic-bezier(.16,1,.3,1) both;font-size:15px;font-weight:500;color:#6e6e73"><a href="${signedIn ? "#/studio" : "/voice-editor"}" class="hero-new"><b>New</b> The Voice Editor is here →</a></div>
+    <div style="animation:kin 1.2s cubic-bezier(.16,1,.3,1) both;font-size:15px;font-weight:500;color:#6e6e73"><a href="${signedIn ? "#/buy" : "#/login"}" class="hero-new hero-sale" data-sale-pill hidden></a><a href="${signedIn ? "#/studio" : "/voice-editor"}" class="hero-new" data-sale-hide><b>New</b> The Voice Editor is here →</a></div>
     <h1 class="hero-h" style="animation:kin 1.3s .1s cubic-bezier(.16,1,.3,1) both;margin:14px 0 0;line-height:1;letter-spacing:-.05em;font-weight:600">Unlimited voiceovers.<br>One flat price.</h1>
-    <p class="hero-p" style="animation:kin 1.3s .25s cubic-bezier(.16,1,.3,1) both;margin:28px auto 0;max-width:600px;line-height:1.45;color:#515154;font-weight:400">Natural AI voices in five languages, voice cloning, a studio-grade enhancer and a multitrack Voice Editor, in your browser. No credits, no per-character pricing: $10 a month, and 5,000 characters a week are free.</p>
+    <p class="hero-p" style="animation:kin 1.3s .25s cubic-bezier(.16,1,.3,1) both;margin:28px auto 0;max-width:600px;line-height:1.45;color:#515154;font-weight:400">Natural AI voices in five languages, voice cloning, a studio-grade enhancer and a multitrack Voice Editor, in your browser. No credits, no per-character pricing: <span data-price="monthly">$10</span> a month, and 5,000 characters a week are free.</p>
     <div style="animation:kin 1.3s .4s cubic-bezier(.16,1,.3,1) both;margin-top:36px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
       <a data-cta data-cta-hero href="${signedIn ? "#/studio" : "#/login"}" class="btn-dark" style="padding:14px 26px">${signedIn ? "Open Studio" : "Start free"}</a>
       <a href="/pricing" class="btn-ghost">See pricing</a>
@@ -235,14 +236,14 @@ function html() {
     <p style="max-width:620px;margin:18px auto 0;font-size:19px;line-height:1.5;color:#515154">Most voice tools sell credits that run out halfway through the month. KUKU Labs is one flat price, so a retake or a new version never costs extra.</p></div>
   <div class="value-grid" data-r="2">
     <div class="value-col"><div class="value-h">Typical AI voice tools</div><ul><li>Monthly credits or character limits</li><li>Every retake uses up your allowance</li><li>Pay more for longer scripts</li><li>Your text and audio go to their servers</li></ul></div>
-    <div class="value-col on glass"><div class="value-h">KUKU Labs Basic <span>$10 a month</span></div><ul><li>Unlimited text to speech, 10,000 characters each</li><li>Unlimited voice cloning</li><li>102 voices in five languages</li><li>The Voice Editor, and unlimited enhancing</li><li>MP3 and WAV downloads</li><li>Runs on your device: your audio stays with you</li></ul>
+    <div class="value-col on glass"><div class="value-h">KUKU Labs Basic <span><span data-price="monthly">$10</span> a month</span></div><ul><li>Unlimited text to speech, 10,000 characters each</li><li>Unlimited voice cloning</li><li>102 voices in five languages</li><li>The Voice Editor, and unlimited enhancing</li><li>MP3 and WAV downloads</li><li>Runs on your device: your audio stays with you</li></ul>
       <a data-cta href="${signedIn ? "#/buy" : "#/login"}" class="btn-dark" style="margin-top:22px;padding:13px 24px">${signedIn ? "Get Basic" : "Start free"}</a><a href="/pricing" class="value-more">Compare plans</a></div>
   </div>
 </section>
 
 <section class="cta" style="text-align:center;position:relative;overflow:hidden">
   <div class="glow" style="position:absolute;left:50%;top:50%;width:900px;height:420px;transform:translate(-50%,-50%);background:radial-gradient(closest-side at 30% 50%,rgba(110,150,255,.25),transparent),radial-gradient(closest-side at 70% 50%,rgba(255,170,200,.22),transparent);pointer-events:none"></div>
-  <div data-r="1" style="position:relative"><h2 style="margin:0;font-size:clamp(38px,6vw,72px);letter-spacing:-.045em;font-weight:600;line-height:1.02">Start creating.<br><span style="color:#86868b">$10 a month.</span></h2>
+  <div data-r="1" style="position:relative"><h2 style="margin:0;font-size:clamp(38px,6vw,72px);letter-spacing:-.045em;font-weight:600;line-height:1.02">Start creating.<br><span style="color:#86868b"><span data-price="monthly">$10</span> a month.</span></h2>
   <p style="margin:18px 0 0;font-size:18px;color:#6e6e73">5,000 characters a week are free. Sign in with Google in seconds.</p>
   <a data-cta href="${signedIn ? "#/studio" : "#/login"}" class="btn-dark" style="margin-top:32px;padding:15px 30px">${signedIn ? "Open Studio" : "Start free"}</a></div>
 </section>`;
@@ -355,10 +356,12 @@ export function mount(view) {
   const onVis = () => { if (!document.hidden && visible.size && !raf && !still) raf = requestAnimationFrame(loop); };
   document.addEventListener("visibilitychange", onVis);
   onScroll();
+  paintPrices(view);
 
   return {
     // called when the sign-in answer arrives after the page is already on screen: fix the buttons without redrawing anything
     refresh() {
+      paintPrices(view); // the prices (and the sale) arrive with the same answer
       const inn = !!ctx.user;
       view.querySelectorAll("[data-cta]").forEach((a) => { const buy = a.getAttribute("href") === "#/buy" || a.textContent === "Get Basic"; a.setAttribute("href", inn ? (buy ? "#/buy" : "#/studio") : "#/login"); a.textContent = inn ? (buy ? "Get Basic" : "Open Studio") : "Start free"; });
     },

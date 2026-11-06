@@ -1,4 +1,5 @@
 // admin.js — the owner's panel: activate a month, continue it, or end it.
+import { regular, pricing } from "./prices.js";
 import { api, esc, toast, fmtDate } from "./api.js";
 
 const DAY = 864e5;
@@ -26,6 +27,11 @@ export function mountAdmin(body) {
     <div class="card" id="payCard">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="lbl" style="font-size:15px">Payments</div><span id="payMode"></span></div>
       <div id="payBody"><div class="empty">Loading…</div></div>
+    </div>
+    <div class="card" id="prCard">
+      <div class="lbl" style="font-size:15px">Prices and sale <span style="color:#86868b;font-weight:500">· only you can see this</span></div>
+      <p class="adm-p">Change what Basic costs, or start a sale. A sale shows on the home page, the pricing page and the payment page, and Stripe charges the sale price automatically. A new price is for new subscribers: people who already pay keep their price.</p>
+      <div id="prBody"><div class="empty">Loading…</div></div>
     </div>
     <div class="card" id="cpCard">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="lbl" style="font-size:15px">Coupon codes <span style="color:#86868b;font-weight:500">· only you can see this</span></div></div>
@@ -166,6 +172,7 @@ export function mountAdmin(body) {
   loadLog();
   loadPayments();
   loadAffiliates();
+  mountPricing(document.querySelector("#prBody"));
   mountCoupons(document.querySelector("#cpBody"));
   const email = mountEmail($("#emBody"));
   return { destroy: () => { clearTimeout(timer); email.destroy(); } };
@@ -191,14 +198,98 @@ async function loadPayments() {
   } catch (e) { box.innerHTML = `<div class="empty">Couldn’t load payments.</div>`; }
 }
 
+// ---------------------------------------------------------------------------- plan prices and the sale
+function mountPricing(box) {
+  if (!box) return;
+  const m$ = (c) => `$${(c / 100).toFixed(2).replace(/\.00$/, "")}`;
+  const dollars = (c) => (c / 100).toFixed(2).replace(/\.00$/, "");
+  let d = null;
+  async function load() {
+    try { d = await api.get("/api/admin/pricing"); } catch (e) { box.innerHTML = `<div class="empty">Couldn’t load prices.</div>`; return; }
+    paint();
+  }
+  function saleText(s) {
+    const span = s.duration === "once" ? "the first payment" : s.duration === "repeating" ? `the first ${s.months} months` : "every payment, for as long as they stay";
+    const plans = s.plans.map((p) => (p === "yearly" ? "Yearly" : "Monthly")).join(" and ");
+    return `${s.label ? `<b>${esc(s.label)}</b> · ` : ""}${s.percent}% off ${plans}, for ${span}${s.endsAt ? ` · ends ${esc(fmtDate(s.endsAt))}` : " · no end date"}`;
+  }
+  function paint() {
+    const live = d.sale;
+    box.innerHTML = `
+      <div class="pr-grid">
+        <div class="pr-col">
+          <div class="lbl" style="font-size:13.5px;margin-bottom:8px">Regular prices</div>
+          <form class="pr-price" data-plan="monthly"><span>Monthly</span><div class="cp-price"><b>$</b><input class="inp" type="number" min="${d.limits.monthly[0] / 100}" max="${d.limits.monthly[1] / 100}" step="0.01" value="${dollars(d.monthly.cents)}" aria-label="Monthly price in dollars"></div><button class="pillbtn dark" type="submit">Save</button></form>
+          <form class="pr-price" data-plan="yearly"><span>Yearly</span><div class="cp-price"><b>$</b><input class="inp" type="number" min="${d.limits.yearly[0] / 100}" max="${d.limits.yearly[1] / 100}" step="0.01" value="${dollars(d.yearly.cents)}" aria-label="Yearly price in dollars"></div><button class="pillbtn dark" type="submit">Save</button></form>
+          <p class="adm-sub" style="white-space:normal;margin-top:8px">${d.monthly.cents !== 1000 || d.yearly.cents !== 10000 ? `<button class="linkbtn" id="prReset" type="button">Back to $10 and $100</button> · ` : ""}Yearly saves ${m$(Math.max(0, d.monthly.cents * 12 - d.yearly.cents))} against 12 months.</p>
+        </div>
+        <div class="pr-col">
+          <div class="lbl" style="font-size:13.5px;margin-bottom:8px">Sale ${live ? `<span class="us-pill" style="font-size:11px;padding:1px 8px">On now</span>` : ""}</div>
+          ${live ? `<div class="pr-live"><div>${saleText(live)}</div><div class="adm-sub" style="white-space:normal;margin-top:4px">${live.plans.map((p) => `${p === "yearly" ? "Yearly" : "Monthly"}: ${m$(d[p].saleCents)} instead of ${m$(d[p].cents)}`).join(" · ")}</div><button class="pillbtn" id="prEnd" style="margin-top:10px;color:#c4302b">End the sale now</button></div>` : ""}
+          ${d.payments ? `<form class="pr-sale" id="prSale">
+            <label class="cp-f"><span>Discount</span><div class="cp-price"><input class="inp" id="psPct" type="number" min="1" max="95" step="1" value="${live ? live.percent : 30}"><b>%</b></div></label>
+            <div class="cp-f"><span>Plans</span><div class="pr-checks"><label><input type="checkbox" id="psM" ${!live || live.plans.includes("monthly") ? "checked" : ""}> Monthly</label><label><input type="checkbox" id="psY" ${!live || live.plans.includes("yearly") ? "checked" : ""}> Yearly</label></div></div>
+            <label class="cp-f"><span>Sale price lasts for</span><select class="inp" id="psDur"><option value="once">The first payment</option><option value="repeating">A number of months (monthly plan)</option><option value="forever">Every payment, for as long as they stay</option></select></label>
+            <label class="cp-f" id="psMonthsF" hidden><span>Months</span><input class="inp" id="psMonths" type="number" min="2" max="36" value="3"></label>
+            <label class="cp-f"><span>Ends on (optional)</span><input class="inp" id="psEnd" type="date"></label>
+            <label class="cp-f"><span>Name (optional, shown to visitors)</span><input class="inp" id="psLabel" maxlength="40" placeholder="e.g. Black Friday"></label>
+            <div class="cp-go"><span id="psSum"></span><button class="act" style="width:auto;padding:12px 22px" type="submit">${live ? "Replace the sale" : "Start the sale"}</button></div>
+          </form>` : `<div class="empty">Online payment isn’t set up, so a sale can’t be started.</div>`}
+        </div>
+      </div>`;
+    box.querySelectorAll(".pr-price").forEach((f) => f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const plan = f.dataset.plan, cents = Math.round(+f.querySelector("input").value * 100), b = f.querySelector("button");
+      if (cents === d[plan].cents) return toast("That is already the price.");
+      if (!confirm(`Change the ${plan} price to ${m$(cents)}? New subscribers pay this; people who already subscribed keep their price.`)) return;
+      b.disabled = true;
+      try { d = { ...d, ...(await api.post("/api/admin/pricing/price", { plan, cents })) }; toast(`The ${plan} price is now ${m$(d[plan].cents)}.`); paint(); }
+      catch (er) { toast(er.message); b.disabled = false; }
+    }));
+    box.querySelector("#prReset")?.addEventListener("click", async () => {
+      if (!confirm("Put the prices back to $10 a month and $100 a year (for new subscribers)?")) return;
+      try { await api.post("/api/admin/pricing/price", { plan: "monthly", cents: null }); d = { ...d, ...(await api.post("/api/admin/pricing/price", { plan: "yearly", cents: null })) }; toast("Prices are back to $10 and $100."); paint(); }
+      catch (er) { toast(er.message); }
+    });
+    box.querySelector("#prEnd")?.addEventListener("click", async () => {
+      if (!confirm("End the sale now? The sale price disappears from the site at once. People who already bought at the sale price keep it for as long as the sale said.")) return;
+      try { d = { ...d, ...(await api.post("/api/admin/pricing/sale/end", {})) }; toast("The sale has ended."); paint(); } catch (er) { toast(er.message); }
+    });
+    const f = box.querySelector("#prSale");
+    if (!f) return;
+    const sum = () => {
+      const pct = Math.max(0, Math.min(95, Math.round(+f.querySelector("#psPct").value || 0))), dur = f.querySelector("#psDur").value;
+      f.querySelector("#psMonthsF").hidden = dur !== "repeating";
+      const plans = [["monthly", "#psM"], ["yearly", "#psY"]].filter(([, id]) => f.querySelector(id).checked).map(([p]) => p);
+      const span = dur === "once" ? "for the first payment" : dur === "repeating" ? `for ${+f.querySelector("#psMonths").value || 3} months` : "for every payment";
+      f.querySelector("#psSum").textContent = plans.length && pct ? plans.map((p) => `${p === "yearly" ? "Yearly" : "Monthly"} ${m$(d[p].cents - Math.round((d[p].cents * pct) / 100))} instead of ${m$(d[p].cents)}`).join(" · ") + ` ${span}.` : "Choose a discount and at least one plan.";
+    };
+    f.addEventListener("input", sum); f.addEventListener("change", sum); sum();
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const end = f.querySelector("#psEnd").value;
+      const body = {
+        percent: Math.round(+f.querySelector("#psPct").value), duration: f.querySelector("#psDur").value, months: +f.querySelector("#psMonths").value || null,
+        plans: [["monthly", "#psM"], ["yearly", "#psY"]].filter(([, id]) => f.querySelector(id).checked).map(([p]) => p),
+        endsAt: end ? new Date(end + "T23:59:59").getTime() : null, label: f.querySelector("#psLabel").value.trim(),
+      };
+      if (!confirm(`${live ? "Replace the current sale with this one" : "Start this sale"}? It shows on the site at once.\n\n${f.querySelector("#psSum").textContent}`)) return;
+      const b = f.querySelector('button[type="submit"]'); b.disabled = true;
+      try { d = { ...d, ...(await api.post("/api/admin/pricing/sale", body)) }; toast("The sale is on."); paint(); }
+      catch (er) { toast(er.message); b.disabled = false; }
+    });
+  }
+  load();
+}
+
 // ---------------------------------------------------------------------------- the owner's coupon codes
 function mountCoupons(box) {
   if (!box) return;
-  const full = { monthly: 10, yearly: 100 };
+  const full = { monthly: pricing().monthly.cents / 100, yearly: pricing().yearly.cents / 100 }; // the regular prices now
   const form = () => `
     <form class="cp-form" id="cpForm">
       <label class="cp-f"><span>Code</span><input class="inp" id="cpCode" maxlength="20" placeholder="Leave empty for a random one" autocomplete="off" spellcheck="false"></label>
-      <label class="cp-f"><span>Plan</span><select class="inp" id="cpPlan"><option value="monthly">Monthly ($10)</option><option value="yearly">Yearly ($100)</option></select></label>
+      <label class="cp-f"><span>Plan</span><select class="inp" id="cpPlan"><option value="monthly">Monthly (${regular("monthly")})</option><option value="yearly">Yearly (${regular("yearly")})</option></select></label>
       <label class="cp-f"><span>Their price</span><div class="cp-price"><b>$</b><input class="inp" id="cpPrice" type="number" min="0" max="9.99" step="0.01" value="0" required></div><i id="cpPriceHint">$0 = free · up to $9.99</i></label>
       <label class="cp-f"><span>For how long</span><select class="inp" id="cpDur"><option value="once">The first month</option><option value="repeating">A number of months</option><option value="forever">Every month, for as long as they stay</option></select></label>
       <label class="cp-f" id="cpMonthsF" hidden><span>Months</span><input class="inp" id="cpMonths" type="number" min="2" max="36" value="3"></label>
