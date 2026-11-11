@@ -13,10 +13,6 @@ import { toggleSample, onSampleState, sampleState, stopSample } from "./voice-sa
 const dotFor = (id) => GRADS[[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % GRADS.length];
 const mmss = (t) => `${Math.floor((t || 0) / 60)}:${String(Math.floor((t || 0) % 60)).padStart(2, "0")}`;
 
-function needLogin(back) {
-  try { sessionStorage.setItem("kuku_after_login", back); } catch (e) { /* private mode */ }
-  location.hash = "#/login";
-}
 
 export async function mount(view, { params } = {}) {
   view.innerHTML = '<div class="boot" aria-label="Loading"><span></span></div>';
@@ -31,13 +27,13 @@ export async function mount(view, { params } = {}) {
 
 // ------------------------------------------------------------------------------------------------- shared: add / remove, samples
 function bindShared(root, { onMineChange }) {
-  const uid = () => ctx.user && ctx.user.id;
+  const uid = () => (ctx.user && ctx.user.id) || "guest"; // without an account the list is kept for this browser, and comes along on signing in
   const paintAdd = () => {
-    const mine = new Set(uid() ? getMine(uid()) : []);
+    const mine = new Set(getMine(uid()));
     root.querySelectorAll("[data-add]").forEach((b) => {
       const inIt = mine.has(b.dataset.add);
       b.dataset.in = inIt ? "1" : "0";
-      b.textContent = !ctx.user ? "Sign in to add" : inIt ? "✓ In my studio" : "+ Add to my studio";
+      b.textContent = inIt ? "✓ In my studio" : "+ Add to my studio";
       b.setAttribute("aria-pressed", String(inIt));
     });
   };
@@ -60,10 +56,9 @@ function bindShared(root, { onMineChange }) {
     if (smp) { const v = voiceById(smp.dataset.smp); if (v) toggleSample(v); return; }
     const add = e.target.closest("[data-add]");
     if (add) {
-      if (!ctx.user) return needLogin(location.hash);
       const vid = add.dataset.add, v = voiceById(vid);
-      if (getMine(ctx.user.id).includes(vid)) { removeVoice(ctx.user.id, vid); toast(`${v ? v.name : "Voice"} removed from your studio.`); }
-      else { addVoice(ctx.user.id, vid); toast(`${v ? v.name : "Voice"} added to your studio.`); }
+      if (getMine(uid()).includes(vid)) { removeVoice(uid(), vid); toast(`${v ? v.name : "Voice"} removed from your studio.`); }
+      else { addVoice(uid(), vid); toast(`${v ? v.name : "Voice"} added to your studio.`); }
     }
   };
   const onMine = () => { paintAdd(); if (onMineChange) onMineChange(); };
@@ -98,9 +93,9 @@ function mountList(view) {
       <div class="lib-filters">
         <div class="lib-chips" id="groups" role="group" aria-label="Language">${GROUPS.map((g) => `<button type="button" class="chip${g.id === "all" ? " on" : ""}" data-group="${g.id}">${g.label}</button>`).join("")}</div>
         <div class="lib-chips" id="genders" role="group" aria-label="Voice type">${[["all", "Any voice"], ["female", "Female"], ["male", "Male"]].map(([id, l]) => `<button type="button" class="chip${id === "all" ? " on" : ""}" data-gender="${id}">${l}</button>`).join("")}</div>
-        ${ctx.user ? `<button type="button" class="chip" id="onlyMine" aria-pressed="false">My studio</button>` : ""}
+        <button type="button" class="chip" id="onlyMine" aria-pressed="false">My studio</button>
       </div>
-      <div class="lib-meta"><span id="count"></span>${ctx.user ? `<a class="linkbtn" href="#/studio" id="toStudio"></a>` : `<a class="linkbtn" href="#/login" id="signin">Sign in to build your studio</a>`}</div>
+      <div class="lib-meta"><span id="count"></span><a class="linkbtn" href="#/studio" id="toStudio"></a></div>
           </div>
     <div class="lib-grid" id="grid" data-r="2"></div>
     <p class="lib-fine">Voices and samples by <a href="https://huggingface.co/gradium/phonon-voices" target="_blank" rel="noopener">Gradium</a> (Apache-2.0). </p>
@@ -109,7 +104,7 @@ function mountList(view) {
   const grid = $("#grid");
 
   function render() {
-    const mine = ctx.user ? new Set(getMine(ctx.user.id)) : null;
+    const mine = new Set(getMine((ctx.user && ctx.user.id) || "guest")); // without an account: this browser's own list
     const list = allVoices().filter((v) => matchesVoice(v, { q: state.q, group: state.group, gender: state.gender, ids: state.onlyMine ? mine : null }));
     $("#count").textContent = `${list.length} of ${total} voices`;
     grid.innerHTML = list.length ? list.map(card).join("") : `<div class="empty lib-empty">No voice matches. Try fewer words, or <button class="linkbtn" id="clear">clear the filters</button>.</div>`;
@@ -159,8 +154,7 @@ function mountDetail(view, id) {
   </section>`;
   const shared = bindShared(view, {});
   view.querySelector("#use").addEventListener("click", () => {
-    if (!ctx.user) return needLogin(location.hash);
-    addVoice(ctx.user.id, v.id);
+    addVoice((ctx.user && ctx.user.id) || "guest", v.id); // no account needed: the Studio opens with this voice chosen
     S.voice = { kind: "builtin", engine: "phonon", name: v.id };
     S.tool = "tts";
     location.hash = "#/studio";

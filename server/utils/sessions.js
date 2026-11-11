@@ -43,4 +43,10 @@ async function destroySession(token) {
   if (token) await db.run(`DELETE FROM sessions WHERE token_hash = ?`, [hash(token)]);
 }
 
-module.exports = { COOKIE, cookieOptions, createSession, userForToken, destroySession };
+/** Ends every session of this account and starts a fresh one (used when a password is set or changed: other devices are signed out). */
+async function rotateSessions(userId) {
+  await db.run(`DELETE FROM sessions WHERE user_id = ?`, [userId]);
+  return createSession(userId);
+}
+
+module.exports = { COOKIE, cookieOptions, createSession, userForToken, destroySession, rotateSessions };

@@ -2,7 +2,7 @@
 //
 // Studio-grade speech clean-up that runs entirely on the person's own device: neural noise + room removal
 // (DeepFilterNet3 on ONNX Runtime), then hum removal, de-essing, clarity EQ, volume levelling and true
-// broadcast loudness normalisation. The server is only asked "may this person run one more?" (monthly allowance).
+// broadcast loudness normalisation. It is free and unlimited: the server only counts each run (for the Account page) and refuses a recording longer than the limit.
 import { ctx } from "./ctx.js";
 import { api, esc, toast, fmtTime } from "./api.js";
 import { EnhanceEngine, decodeToMono48k, probeDuration, ReadError, PRESETS } from "./enhance-engine.js";

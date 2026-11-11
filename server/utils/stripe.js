@@ -4,6 +4,7 @@
 // trail), and the payments table's primary key (the Checkout Session id) makes it happen once, however many times Stripe
 // repeats its message or two arrive at the same moment.
 const crypto = require("crypto");
+const Events = require("./events");
 const Stripe = require("stripe");
 const db = require("../db");
 const { stripeSettings, addMonths, baseUrl, PLANS, SUB_GRACE_MS } = require("./config");
@@ -173,7 +174,7 @@ async function fulfillInvoice(invoice, { client } = {}) {
   const email = invoice.customer_email || null;
   const first = invoice.billing_reason === "subscription_create";
 
-  return withRetry(() => db.transaction(async (tx) => {
+  const result = await withRetry(() => db.transaction(async (tx) => {
     if (await tx.get(`SELECT session_id FROM payments WHERE session_id = ?`, [invoice.id])) return { status: "already" };
     const now = Date.now();
     const user = await userForSubscription(tx, { userId: meta.user_id, subId, customerId });
@@ -199,6 +200,9 @@ async function fulfillInvoice(invoice, { client } = {}) {
     if (first && meta.owner_coupon) await Coupons.countUseTx(tx, meta.owner_coupon, user.id); // one more person used the owner's coupon (each person once)
     return { status: "fulfilled", userId: user.id, expiresAt: after, renewal: !first, affiliate: credit && credit.status };
   }));
+  // the plan is on: record the sale (once per invoice, whichever of the webhook or the "did it go through?" check got here first)
+  if (result && result.status === "fulfilled") await Events.purchase({ invoice, userId: result.userId, planKey: plan.key, renewal: result.renewal, coupon: meta.owner_coupon ? "owner_coupon" : meta.affiliate_id ? "referral" : "", affiliate: !!meta.affiliate_id });
+  return result;
 }
 
 /** A renewal payment failed: mark it (Stripe retries and emails the customer). The plan is not cut: it simply isn't extended. */
@@ -226,7 +230,7 @@ async function syncSubscription(sub) {
 
 /** The subscription has ENDED (cancelled and the paid period is over, or cancelled at once): access stops now. */
 async function endSubscription(sub) {
-  return withRetry(() => db.transaction(async (tx) => {
+  const result = await withRetry(() => db.transaction(async (tx) => {
     const meta = sub.metadata || {};
     const user = await userForSubscription(tx, { userId: meta.app === APP_TAG ? meta.user_id : null, subId: sub.id, customerId: null });
     if (!user) return { status: "ignored" };
@@ -238,6 +242,11 @@ async function endSubscription(sub) {
     if (after !== before) await audit(tx, user.id, "stripe_cancel", 0, before, after);
     return { status: "ended", userId: user.id, expiresAt: after };
   }));
+  if (result && result.status === "ended") {
+    const reason = sub.cancellation_details && (sub.cancellation_details.feedback || sub.cancellation_details.reason);
+    await Events.subscriptionCancelled({ subId: sub.id, userId: result.userId, startedAt: msOf(sub.start_date || sub.created), reason });
+  }
+  return result;
 }
 
 /** What the Stripe checkout page looks like: your logo, black and white. Only when the site is on https (Stripe fetches the images). */

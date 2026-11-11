@@ -881,3 +881,86 @@ textarea#txt{min-height:340px;max-height:75vh;padding:16px 18px;line-height:1.65
 .pr-checks input{accent-color:#1d1d1f;margin-right:6px}
 .pr-live{padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#fff8e8,#fff0f5);margin-bottom:14px;font-size:14.5px;line-height:1.5}
 @media (max-width:900px){.pr-grid{grid-template-columns:1fr}}
+
+/* ---- admin: the funnel card ---- */
+.fn-days{display:flex;gap:6px;flex-wrap:wrap}
+.fn-rows{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.fn-row{display:grid;grid-template-columns:150px minmax(60px,1fr) 64px 190px 150px;gap:12px;align-items:center;font-size:14px}
+.fn-row b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.fn-name{font-weight:600}
+.fn-bar{height:10px;border-radius:5px;background:rgba(0,0,0,.06);overflow:hidden}
+.fn-bar i{display:block;height:100%;border-radius:5px;background:#1d1d1f}
+.fn-rate,.fn-prev{color:#6e6e73;font-size:13px;font-variant-numeric:tabular-nums}
+@media (max-width:760px){
+  .fn-row{grid-template-columns:1fr auto;gap:4px 12px}
+  .fn-bar{grid-column:1 / -1;order:3}
+  .fn-rate{order:4}
+  .fn-prev{order:5;text-align:right}
+}
+
+/* ---------------------------------------------------------------- the Studio on a phone
+   1. Generate stays within reach of the thumb: the voice + Generate bar sits at the bottom of the screen for as long as the text and
+      the voices are on screen, above the home indicator (safe area) and above the on-screen keyboard (--kb, set in app.js).
+      It shows the character count, so nothing has to be scrolled to while typing.
+   2. Everything that can be tapped has a touch area of at least 44 × 44 px. Small text links keep their look: an invisible ::after
+      enlarges the area that responds, without moving anything. */
+.tt-count{display:none}
+@media (max-width:760px){
+  .tt-dock{order:99;top:auto;bottom:calc(10px + env(safe-area-inset-bottom) + var(--kb,0px));flex-wrap:wrap;row-gap:6px;border-radius:26px;padding:8px 10px 10px;background:rgba(255,255,255,.97);box-shadow:0 -8px 30px -16px rgba(0,0,0,.4),0 12px 32px -20px rgba(0,0,0,.3)}
+  .tt-count{display:block;flex:1 0 100%;text-align:center;font-size:12.5px;line-height:1.3;color:#515154;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tt-dock .tt-voice,.tt-dock .tt-go{min-height:48px}
+  body:has(.tt-dock) .toast{bottom:calc(132px + env(safe-area-inset-bottom) + var(--kb,0px))}
+  textarea#txt{scroll-margin-top:90px}
+}
+@media (max-width:760px),(pointer:coarse){
+  .nav-links a,.nav-pill,.badge-up,.fm-top a,.linkbtn,.smp-more,.smp,.vc-browse,.up-acts .btn-dark,.up-acts .btn-ghost{position:relative}
+  .nav-links a::after,.nav-pill::after,.badge-up::after,.fm-top a::after,.linkbtn::after,.smp-more::after,.smp::after,.vc-browse::after,.up-acts .btn-dark::after,.up-acts .btn-ghost::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
+  .brand{min-height:44px;min-width:44px}
+  .voice .del{width:44px;height:44px;top:0;right:0;font-size:15px;line-height:44px}
+  input[type=range]{height:44px}
+  .smp-row{gap:14px}
+}
+
+/* ---------------------------------------------------------------- signing in by email; the password card */
+.lg-form{margin-top:26px;display:flex;flex-direction:column;gap:10px;text-align:left}
+.lg-lbl{font-size:13px;font-weight:600;color:#3a3a3d;margin-top:4px}
+.lg-form .inp,.pw-form .inp{font-size:16px;background:#fff}
+.lg-form .act{margin-top:6px}
+.lg-msg{margin:6px 0 0;font-size:14px;line-height:1.5;color:#1d5e33}
+.lg-msg.bad{color:#b3261e}
+.lg-msg[hidden]{display:none}
+.lg-switch{align-self:center;margin-top:6px;font-size:14px;color:#3a3a3d;min-height:44px}
+.lg-or{display:flex;align-items:center;gap:12px;margin:14px 0 16px;color:#6e6e73;font-size:13px}
+.lg-or::before,.lg-or::after{content:"";flex:1;height:1px;background:rgba(0,0,0,.12)}
+.lg-or[hidden]{display:none}
+.pw-form{display:flex;flex-direction:column;gap:8px;margin-top:12px;max-width:340px}
+
+/* ---------------------------------------------------------------- the first-visit guide (onboard.js) */
+.ob{position:fixed;inset:0;z-index:250;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:rgba(245,245,247,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow-y:auto;animation:ob-in .28s cubic-bezier(.23,1,.32,1) both}
+.ob-card{width:100%;max-width:520px;margin:auto;background:#fff;border-radius:28px;padding:32px 28px 22px;box-shadow:0 40px 90px -30px rgba(40,60,120,.35),0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:12px}
+.ob-dots{display:flex;gap:6px}
+.ob-dots i{width:22px;height:4px;border-radius:2px;background:rgba(0,0,0,.12)}
+.ob-dots i.on{background:#1d1d1f}
+.ob-step{margin:6px 0 0;font-size:13px;font-weight:600;color:#6e6e73}
+.ob-card h2{margin:0;font-size:28px;letter-spacing:-.035em;font-weight:600;line-height:1.15;outline:0}
+.ob-sub{margin:0;color:#515154;font-size:16px;line-height:1.5}
+.ob-uses{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.ob-use{min-height:52px;padding:12px 14px;border-radius:16px;border:1.5px solid rgba(0,0,0,.12);background:#fbfbfd;font:inherit;font-size:15px;font-weight:500;color:#1d1d1f;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,transform .16s cubic-bezier(.23,1,.32,1)}
+.ob-use:hover{border-color:#1d1d1f;background:#fff}
+.ob-use:active{transform:scale(.98)}
+.ob-voices{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.ob-voice{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:16px;border:1.5px solid rgba(0,0,0,.1);background:#fbfbfd}
+.ob-voice b{display:block;font-size:16px}
+.ob-voice span{display:block;font-size:13px;color:#6e6e73;margin-top:2px}
+.ob-vacts{display:flex;gap:8px;flex-wrap:wrap}
+.ob-vacts .pillbtn{min-height:44px;padding:10px 16px;font-size:14px}
+.ob-text{min-height:132px;font-size:17px;line-height:1.55;resize:vertical}
+.ob-back{align-self:flex-start;min-height:44px;font-size:14px}
+.ob-skip{align-self:center;margin-top:4px;min-height:44px;padding:8px 14px;border:0;background:none;font:inherit;font-size:14px;color:#6e6e73;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ob-skip:hover{color:#1d1d1f}
+.ob button:focus-visible,.ob textarea:focus-visible,.lg-form .inp:focus-visible{outline:2px solid #0066ff;outline-offset:2px}
+@keyframes ob-in{from{opacity:0}to{opacity:1}}
+@media (max-width:520px){.ob-card{padding:24px 18px 16px;border-radius:24px}.ob-card h2{font-size:24px}.ob-uses{grid-template-columns:1fr}.ob-vacts{width:100%}.ob-vacts .pillbtn{flex:1}}
+@media (prefers-reduced-motion:reduce){.ob{animation:none}}
+
+.gbtn[hidden]{display:none}

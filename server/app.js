@@ -28,6 +28,9 @@ const account = require("./routes/account");
 const enhance = require("./routes/enhance");
 const usage = require("./routes/usage");
 const stripeRoutes = require("./routes/stripe");
+const events = require("./routes/events");
+const guest = require("./routes/guest");
+const authEmail = require("./routes/auth-email");
 
 const app = express();
 app.set("trust proxy", 1);
@@ -122,12 +125,18 @@ app.get("/api/me", auth.me);
 app.use("/api/account", account);
 app.use("/api/enhance", enhance);
 app.use("/api/usage", usage);
+app.use("/api/events", limiter(240, 10 * 60 * 1000), events.publicRouter); // funnel events from the browser (allowlisted names and figures only)
 app.use("/api/stripe", limiter(40, 60 * 60 * 1000), stripeRoutes.router);
 app.use("/api/auth", auth.router);
+app.use("/api/auth/magic", limiter(12, 15 * 60 * 1000)); // sign-in links: asking for one, and using one
+app.use("/api/auth/password", limiter(20, 15 * 60 * 1000));
+app.use("/api/auth", authEmail);
+app.use("/api/guest", limiter(90, 10 * 60 * 1000), guest); // Text to Speech without an account
 app.use("/api/affiliate", limiter(240, 10 * 60 * 1000), affiliate);
 app.use("/api/admin/affiliates", affiliateAdmin);
 app.use("/api/admin/coupons", couponsAdmin);
 app.use("/api/admin/pricing", pricing.admin);
+app.use("/api/admin/funnel", events.admin);
 app.use("/api/pricing", pricing.publicRouter);
 app.use("/api/admin", admin);
 app.use("/api/engine", engine);

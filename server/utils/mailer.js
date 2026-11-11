@@ -5,7 +5,7 @@
 // twin, and every message carries the headers Gmail / Apple Mail / Outlook use to show a one-click
 // "Unsubscribe" button (RFC 8058), and a visible unsubscribe link.
 const nodemailer = require("nodemailer");
-const { emailConfig, legalConfig } = require("./config");
+const { emailConfig, legalConfig, devMailLog } = require("./config");
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -107,4 +107,26 @@ async function sendNotice({ to, subject, text, replyTo }) {
   return transport().sendMail({ from: cfg.from, to, subject: cleanSubject(subject), text, replyTo: replyTo || undefined });
 }
 
-module.exports = { renderEmail, cleanSubject, explainMailError, sendUpdate, sendNotice };
+/**
+ * The sign-in link. Plain text first, one link, nothing else. With no email server on a developer's own computer the link is printed in
+ * the server's console instead (never on a live site).
+ */
+async function sendLoginLink({ to, link, req }) {
+  const cfg = emailConfig();
+  const legal = legalConfig(req);
+  const text = `Sign in to ${legal.name}:\n\n${link}\n\nThe link works once, for 15 minutes. If you didn't ask for it, ignore this email: nobody can sign in without the link.\n\n${legal.name}\n`;
+  if (!cfg.configured) {
+    if (devMailLog()) { console.log(`[auth] (no email server: development only) sign-in link for ${to}: ${link}`); return { dev: true }; }
+    throw Object.assign(new Error("Email isn't set up yet."), { code: "NOT_CONFIGURED" });
+  }
+  const html = `<!doctype html><html><body style="margin:0;padding:0;background:#f5f5f7"><div style="max-width:560px;margin:0 auto;padding:32px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+  <div style="font-size:18px;font-weight:600;color:#1d1d1f;margin:0 0 16px 4px">${esc(legal.name)}</div>
+  <div style="background:#ffffff;border-radius:18px;padding:32px 28px">
+    <p style="margin:0 0 20px;font-size:16px;line-height:1.6;color:#1d1d1f">Press the button to sign in. The link works once, for 15 minutes.</p>
+    <p style="margin:0 0 20px"><a href="${esc(link)}" style="display:inline-block;background:#1d1d1f;color:#ffffff;text-decoration:none;font-size:16px;font-weight:500;padding:14px 28px;border-radius:999px">Sign in to ${esc(legal.name)}</a></p>
+    <p style="margin:0;font-size:14px;line-height:1.6;color:#6e6e73">If you didn’t ask for this, ignore this email: nobody can sign in without the link.</p>
+  </div></div></body></html>`;
+  return transport().sendMail({ from: cfg.from, to, subject: `Your sign-in link for ${legal.name}`, text, html, headers: { "X-Auto-Response-Suppress": "OOF, AutoReply" } });
+}
+
+module.exports = { sendLoginLink, renderEmail, cleanSubject, explainMailError, sendUpdate, sendNotice };

@@ -1,5 +1,6 @@
 // account.js — "Account": who you are, your plan, and control over your data.
 // Only reachable when signed in (app.js sends everyone else to the login page).
+import { track } from "./track.js";
 import { regular, bothPlans } from "./prices.js";
 import { ctx, contactHref, payEnabled } from "./ctx.js";
 import { clearSaved } from "./saved-results.js";
@@ -53,7 +54,7 @@ function planView(plan, free) {
     tag: "off",
     label: "No plan yet",
     lines: [`<div class="acct-row"><span>Plan</span><b>None</b></div>`, freeVoiceRow(free)],
-    note: `${payEnabled() ? "Subscribe to the Basic plan" : "Contact us to activate the Basic plan"}: ${bothPlans()}, for unlimited text to speech and unlimited voice cloning. The Voice Enhancer is free for everyone. It renews automatically and you can cancel any time.${trial && trial.state === "available" ? " You also have one free voice waiting in the Studio." : ""}`,
+    note: `${payEnabled() ? "Subscribe to the Basic plan" : "Contact us to activate the Basic plan"}: ${bothPlans()}, for unlimited text to speech and unlimited voice cloning. The Voice Enhancer is free for everyone. It renews automatically and you can cancel any time.`,
   };
 }
 
@@ -77,7 +78,7 @@ export function mount(view, { params } = {}) {
         <div class="acct-top"><span class="acct-avatar">${esc(initial)}</span>
           <div style="min-width:0"><div class="acct-name">${esc(u.name || u.email)}</div><div class="acct-mail">${esc(u.email)}</div></div></div>
         <div class="acct-rows">
-          <div class="acct-row"><span>Signed in with</span><b>Google</b></div>
+          <div class="acct-row"><span>Sign-in</span><b>${[u.hasGoogle ? "Google" : "", "Email link", u.hasPassword ? "Password" : ""].filter(Boolean).join(" · ")}</b></div>
           <div class="acct-row"><span>Member since</span><b>${u.createdAt ? fmtDate(u.createdAt) : "—"}</b></div>
           <div class="acct-row"><span>Last sign-in</span><b>${u.lastLogin ? fmtDate(u.lastLogin) : "—"}</b></div>
           ${u.isAdmin ? `<div class="acct-row"><span>Role</span><b>Administrator</b></div>` : ""}
@@ -107,6 +108,19 @@ export function mount(view, { params } = {}) {
         <div class="lbl" style="font-size:15px">Affiliate program</div>
         <p class="acct-note" style="margin:8px 0 14px">${ctx.user.affiliate === "active" ? "You’re an affiliate. See your clicks, sales and earnings, and request your payout." : ctx.user.affiliate === "suspended" ? "Your affiliate account is paused. Open it to see where things stand." : "Earn $2 for every person who subscribes with your own coupon code or link. They save $2 on their first month. It’s free to join."}</p>
         <div class="acct-btns"><a class="${ctx.user.affiliate ? "btn-dark" : "btn-ghost"}" href="#/affiliate" style="padding:12px 22px;font-size:15px">${ctx.user.affiliate ? "Open affiliate dashboard" : "Become an affiliate"}</a></div>
+      </div>
+
+      <div class="card" data-card="password" data-r="1" data-d="160">
+        <div class="lbl" style="font-size:15px">Password <span style="color:#86868b;font-weight:500">· optional</span></div>
+        <p class="acct-note" style="margin-top:10px" id="pwNote"></p>
+        <form id="pwForm" class="pw-form" novalidate>
+          <input type="text" name="username" autocomplete="username" value="${esc(u.email)}" hidden readonly>
+          <div id="pwCurRow" hidden><label class="lg-lbl" for="pwCur">Current password</label><input id="pwCur" class="inp" type="password" autocomplete="current-password"></div>
+          <label class="lg-lbl" for="pwNew" id="pwNewLbl">New password</label>
+          <input id="pwNew" class="inp" type="password" autocomplete="new-password" minlength="10" maxlength="200" aria-describedby="pwMsg">
+          <div class="acct-btns"><button class="pillbtn dark" id="pwBtn" type="submit">Set password</button></div>
+          <p id="pwMsg" class="lg-msg" role="status" aria-live="polite" hidden></p>
+        </form>
       </div>
 
       <div class="card" data-card="emails" data-r="1" data-d="175">
@@ -265,6 +279,31 @@ export function mount(view, { params } = {}) {
     }
   });
 
+  // ---- password: optional. Setting or changing it signs every other device out.
+  function paintPassword() {
+    const has = !!(ctx.user && ctx.user.hasPassword);
+    $("#pwNote").textContent = has ? "You can sign in with your email and this password. Changing it signs you out on your other devices." : "You sign in with a link we email you" + (ctx.user && ctx.user.hasGoogle ? ", or with Google" : "") + ". If you would rather type a password, set one here: at least 10 characters.";
+    $("#pwCurRow").hidden = !has;
+    $("#pwNewLbl").textContent = has ? "New password" : "Password";
+    $("#pwBtn").textContent = has ? "Change password" : "Set password";
+  }
+  paintPassword();
+  $("#pwForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = $("#pwMsg"), btn = $("#pwBtn"), next = $("#pwNew").value;
+    const say = (text, bad) => { msg.hidden = !text; msg.textContent = text; msg.classList.toggle("bad", !!bad); };
+    if (next.length < 10) { say("Use at least 10 characters.", true); return $("#pwNew").focus(); }
+    btn.disabled = true;
+    try {
+      await api.post("/api/account/password", { password: next, current: $("#pwCur").value });
+      if (ctx.user) ctx.user.hasPassword = true;
+      $("#pwNew").value = ""; $("#pwCur").value = "";
+      paintPassword();
+      say("Saved. Your other devices have been signed out.");
+    } catch (er) { say(er.message || "That didn’t work. Try again.", true); }
+    finally { btn.disabled = false; }
+  });
+
   $("#emOn").addEventListener("change", async (e) => {
     const on = e.target.checked;
     try {
@@ -281,6 +320,7 @@ export function mount(view, { params } = {}) {
   // ---- coming back from Stripe: the plan is switched on by Stripe's message to our server; here we just wait for it to show
   let payTimer = null;
   const banner = (kind, html) => { const b = $("#payBanner"); if (b) b.innerHTML = `<div class="pay-banner ${kind}" role="status">${html}</div>`; };
+  if (params && params.get("canceled")) track("checkout_failed", { provider: "stripe", code: "cancelled_by_user" });
   if (params && params.get("canceled")) banner("info", `<div><b>Checkout cancelled.</b> You haven’t been charged. You can subscribe any time.</div>`);
   if (params && params.get("paid")) {
     const sessionId = params.get("session_id") || "";

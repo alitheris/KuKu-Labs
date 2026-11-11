@@ -12,7 +12,7 @@ const ez = (v) => {
 const typed = (str, st, dur, ms) => str.slice(0, Math.floor(str.length * cl((ms - st) / dur)));
 const mk = (i, k) => 18 + Math.min(82, Math.abs(Math.sin(i * 0.5 + k) * 44 + Math.sin(i * 1.3 + k * 2) * 26));
 
-const TOOLS = [
+const ALL_TOOLS = [
   { title: "Text to Speech", desc: "Natural, expressive voices from any text.", kind: "wave", tag: "Text to Speech", text: "Turn any script into lifelike narration in seconds.", live: true },
   { title: "Voice Cloning", desc: "A digital voice from a short recording.", kind: "clone", tag: "Voice Cloning", text: "Create a reusable voice from thirty seconds of audio.", live: true },
   { title: "Voice Enhancer", desc: "Studio-grade clean-up for any voice.", kind: "eq", tag: "Voice Enhancer", text: "Remove noise and echo, even out the volume and reach broadcast loudness, right in your browser.", live: true },
@@ -20,6 +20,8 @@ const TOOLS = [
   { title: "Voice Editor", desc: "A multitrack studio for your voices.", kind: "crop", tag: "Voice Editor", text: "Line up several voices, trim the pauses and export as MP3 or WAV.", live: true },
   { title: "Script Writer", desc: "From idea to structured script.", kind: "script", tag: "Script Writer", text: "A sixty-second launch script with a strong opening hook." },
 ];
+// The home page shows what works today. (Thumbnail Generator and Script Writer are planned: they stay in the list above, out of sight.)
+const TOOLS = ALL_TOOLS.filter((t) => t.live);
 
 /** The state of one animated visual at time `ms` (0–7000, looping). */
 function anim(kind, ms, N) {
@@ -150,7 +152,7 @@ function html() {
     return `<span style="flex:1;height:${hgt}%;border-radius:3px;background:${i < 70 * 0.55 ? "#1d1d1f" : "rgba(0,0,0,.18)"};transform-origin:center;animation:kg .9s cubic-bezier(.16,1,.3,1) ${(i * 0.014).toFixed(3)}s both"></span>`;
   }).join("");
   const mini = TOOLS.map((t, i) => `<div style="padding:9px 10px;border-radius:10px;font-size:14px;background:${i === 0 ? "rgba(0,0,0,.06)" : "transparent"};color:${i === 0 ? "#1d1d1f" : "#6e6e73"};font-weight:${i === 0 ? 600 : 500}">${t.title}</div>`).join("");
-  const statement = "One studio for everything you make with sound, image and words."
+  const statement = "One studio for everything you make with your voice."
     .split(" ")
     .map((w) => `<span data-w style="opacity:.18;transition:opacity .35s linear">${w} </span>`)
     .join("");
@@ -183,10 +185,10 @@ function html() {
     <h1 class="hero-h" style="animation:kin 1.3s .1s cubic-bezier(.16,1,.3,1) both;margin:14px 0 0;line-height:1;letter-spacing:-.05em;font-weight:600">Unlimited voiceovers.<br>One flat price.</h1>
     <p class="hero-p" style="animation:kin 1.3s .25s cubic-bezier(.16,1,.3,1) both;margin:28px auto 0;max-width:600px;line-height:1.45;color:#515154;font-weight:400">Natural AI voices in five languages, voice cloning, a studio-grade enhancer and a multitrack Voice Editor, in your browser. No credits, no per-character pricing: <span data-price="monthly">$10</span> a month, and 5,000 characters a week are free.</p>
     <div style="animation:kin 1.3s .4s cubic-bezier(.16,1,.3,1) both;margin-top:36px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
-      <a data-cta data-cta-hero href="${signedIn ? "#/studio" : "#/login"}" class="btn-dark" style="padding:14px 26px">${signedIn ? "Open Studio" : "Start free"}</a>
+      <a data-cta data-cta-hero href="#/studio" class="btn-dark" style="padding:14px 26px">${signedIn ? "Open Studio" : "Try it — no sign-up"}</a>
       <a href="/pricing" class="btn-ghost">See pricing</a>
     </div>
-    <div class="hero-trust" style="animation:kin 1.3s .5s cubic-bezier(.16,1,.3,1) both"><span>No card needed to try</span><span>Cancel any time</span><span>Your audio stays on your device</span></div>
+    <div class="hero-trust" style="animation:kin 1.3s .5s cubic-bezier(.16,1,.3,1) both"><span>No account or card needed to try</span><span>Cancel any time</span><span>Your audio stays on your device</span></div>
   </div>
 
   <div class="hero-win" style="position:relative;max-width:1000px;animation:kin 1.6s .55s cubic-bezier(.16,1,.3,1) both">
@@ -244,8 +246,8 @@ function html() {
 <section class="cta" style="text-align:center;position:relative;overflow:hidden">
   <div class="glow" style="position:absolute;left:50%;top:50%;width:900px;height:420px;transform:translate(-50%,-50%);background:radial-gradient(closest-side at 30% 50%,rgba(110,150,255,.25),transparent),radial-gradient(closest-side at 70% 50%,rgba(255,170,200,.22),transparent);pointer-events:none"></div>
   <div data-r="1" style="position:relative"><h2 style="margin:0;font-size:clamp(38px,6vw,72px);letter-spacing:-.045em;font-weight:600;line-height:1.02">Start creating.<br><span style="color:#86868b"><span data-price="monthly">$10</span> a month.</span></h2>
-  <p style="margin:18px 0 0;font-size:18px;color:#6e6e73">5,000 characters a week are free. Sign in with Google in seconds.</p>
-  <a data-cta href="${signedIn ? "#/studio" : "#/login"}" class="btn-dark" style="margin-top:32px;padding:15px 30px">${signedIn ? "Open Studio" : "Start free"}</a></div>
+  <p style="margin:18px 0 0;font-size:18px;color:#6e6e73">Try it now with no account. A free account gives you 5,000 characters a week.</p>
+  <a data-cta href="#/studio" class="btn-dark" style="margin-top:32px;padding:15px 30px">${signedIn ? "Open Studio" : "Try it — no sign-up"}</a></div>
 </section>`;
 }
 
@@ -363,7 +365,7 @@ export function mount(view) {
     refresh() {
       paintPrices(view); // the prices (and the sale) arrive with the same answer
       const inn = !!ctx.user;
-      view.querySelectorAll("[data-cta]").forEach((a) => { const buy = a.getAttribute("href") === "#/buy" || a.textContent === "Get Basic"; a.setAttribute("href", inn ? (buy ? "#/buy" : "#/studio") : "#/login"); a.textContent = inn ? (buy ? "Get Basic" : "Open Studio") : "Start free"; });
+      view.querySelectorAll("[data-cta]").forEach((a) => { const buy = a.getAttribute("href") === "#/buy" || a.textContent === "Get Basic"; a.setAttribute("href", buy ? (inn ? "#/buy" : "#/login") : "#/studio"); a.textContent = buy ? (inn ? "Get Basic" : "Start free") : inn ? "Open Studio" : "Try it — no sign-up"; });
     },
     destroy() {
       cancelAnimationFrame(raf); raf = -1; // (-1: never restart)

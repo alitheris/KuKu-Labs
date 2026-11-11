@@ -10,6 +10,7 @@
 //
 // Block types:  ["p", text]  ["h3", text]  ["ul", [items]]  ["table", { head: [...], rows: [[...]] }]
 
+const { TOKENS: F } = require("../utils/facts"); // prices and limits: the same numbers the server enforces and the pages show
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function privacy(c) {
@@ -27,7 +28,8 @@ function privacy(c) {
           [
             "ul",
             [
-              "You sign in with Google. We keep your name, email address and Google account ID, and the date your plan ends.",
+              "You sign in with a link we email you, with Google, or with a password you set. We keep your name, email address, your Google account ID if you use Google, and the date your plan ends.",
+              "You can try Text to Speech without an account. We then count your tries with a random code in a cookie and a one-way code made from your IP address: never what you typed, never the audio.",
               "What you type, the audio you upload and the voices you create are processed in your browser and are not sent to our servers.",
               "Voices you clone are saved only in your own browser, and the Voice Enhancer cleans up your recordings on your device too: we only count how many times you use it.",
               "We do not sell your information, show advertising, or use your information to train AI models.",
@@ -50,7 +52,13 @@ function privacy(c) {
           ["h3", "From your Google account"],
           ["p", "When you choose <em>Continue with Google</em>, Google asks for your permission and then tells us three things: your name, your email address (and whether Google has verified it), and your Google account ID, a unique number that identifies your Google account. We ask only for the basic sign-in permissions (<code>openid</code>, <code>email</code> and <code>profile</code>). We never receive your Google password, and we do not access your Gmail, Google Drive, Contacts, Calendar or any other Google service. We do not store your profile picture."],
           ["h3", "Account and plan information"],
-          ["p", "When you first sign in we create an account record containing a random internal ID, your email address, your name, your Google account ID, the date you joined, the time you last signed in, the date your plan ends (if you have one), if you subscribe your Stripe customer and subscription references, which plan you chose (monthly or yearly), whether the subscription is active, set to end or ended, and the date it next renews, whether you came through an affiliate\u2019s link or coupon code (and which affiliate, by their account ID, and when), the date a ban was applied if the owner has banned the account, how many free text-to-speech characters you have used this week (see the Terms), and whether you have switched off update emails. When the owner of the service activates, continues or ends a plan we also keep a record of that action: which account, what was done, who did it and when."],
+          ["p", "When you first sign in we create an account record containing a random internal ID, your email address, your name, your Google account ID (if you use Google), how you first signed in (Google or an emailed link), the date you joined, the time you last signed in, the date your plan ends (if you have one), if you subscribe your Stripe customer and subscription references, which plan you chose (monthly or yearly), whether the subscription is active, set to end or ended, and the date it next renews, whether you came through an affiliate\u2019s link or coupon code (and which affiliate, by their account ID, and when), the date a ban was applied if the owner has banned the account, how many free text-to-speech characters you have used this week (see the Terms), and whether you have switched off update emails. When the owner of the service activates, continues or ends a plan we also keep a record of that action: which account, what was done, who did it and when."],
+          ["h3", "Signing in by email"],
+          ["p", "If you ask for a sign-in link, we keep your email address, a one-way hash of the link (never the link itself), when it was asked for and when it stops working (15 minutes later), and a keyed one-way code made from the IP address that asked, which we use only to stop one network from asking for links without end. These records are deleted after two days. The first time you use a link we create an account record for that address. If you set a password, we store only a salted, one-way hash of it (scrypt): we cannot read it. To slow down guessing we keep, per email address, how many wrong passwords were tried recently and when."],
+          ["h3", "Trying without an account"],
+          ["p", "You can make a few short voiceovers a day without signing in. To count them, your browser gets a cookie (kuku_g) holding a random code, and we store that code, a keyed one-way code made from your IP address (so that clearing cookies does not reset the count), the time and the number of characters. We do not store the IP address itself, the text or the audio, and these rows are deleted after two days. What you typed and the voice you chose are kept in your own browser, so that they are still there after you sign in."],
+          ["h3", "The first-visit question"],
+          ["p", "The first time you open the Studio we ask what you are making (for example a YouTube video or a podcast). If you answer, we keep the answer on your account and use it to choose a starting script and voices. You can skip it."],
           ["h3", "Sign-in sessions"],
           ["p", "To keep you signed in, your browser holds a session cookie. On our server we store only a one-way hash of the session token, the account it belongs to and when it expires (30 days after you sign in). A separate short-lived cookie is used during the sign-in itself, to protect it from forgery."],
           ["h3", "Update emails"],
@@ -59,6 +67,8 @@ function privacy(c) {
           ["p", "To show you your usage on the Account page, your browser tells us each time you finish a generation: the time, how many characters it had and how long the audio is. We do not receive the text or the audio."],
           ["h3", "Voice Enhancer usage"],
           ["p", "The Voice Enhancer is free and unlimited. So that your Account page can show how much you have enhanced, we record each time you start the enhancer: the time, how long the audio was, and whether you started it in the Voice Enhancer or in the Voice Editor. We never receive the audio itself."],
+          ["h3", "Product events"],
+          ["p", "To see which parts of the site work and which do not, your browser sends us a short record when certain things happen: a page opens, a generation finishes, a file is downloaded, an upgrade offer is shown or pressed, a checkout starts. Each record holds the name of the event, the time, the page, and a few figures such as the number of characters, the voice’s ID and the plan. It never holds the text you typed or any audio. If you are signed in, the record is linked to your account. If you are not, it is linked to a code worked out from your IP address and browser type together with a secret that changes every day: that lets us count a visitor for one day without storing the IP address and without placing anything on your device. Payments and cancellations are recorded the same way by our server when Stripe confirms them."],
           ["h3", "Technical information"],
           ["p", "Like any website, the providers that host our site and database process technical information needed to deliver the service, such as your IP address, browser type and the time of each request. We also use your IP address briefly, in memory, to limit how many requests a single visitor can make, which protects the service from abuse. We do not use this information to build advertising or behavioural profiles."],
           ["h3", "What we do not collect"],
@@ -135,7 +145,7 @@ function privacy(c) {
                 ["Netlify", "Hosts the website and runs our server code", "Technical information (IP address, browser, request details) and the data our server processes."],
                 ["Turso", "Hosts our account database", "The account and plan records described above."],
           ["Stripe", "Takes card and other payments for plans", "The payment details, billing details and email address you enter on Stripe’s checkout page. We receive only confirmations: the date, amount, currency, a payment or invoice reference, your email and the state of your subscription. See Stripe’s Privacy Policy."],
-          ["Email delivery provider (for example Gmail or Brevo)", "Delivers the update emails", "Your name, your email address and the message we send you."],
+          ["Email delivery provider (for example Gmail or Brevo)", "Delivers the sign-in links and the update emails", "Your name, your email address and the message we send you."],
                 ["jsDelivr (cdn.jsdelivr.net)", "Delivers the ONNX Runtime library used by the voice engine", "Your IP address and browser details when the Studio loads."],
                 ["Hugging Face (huggingface.co)", "Hosts the voice model, the voice files and the voice samples downloaded into your browser", "Your IP address and browser details when the voice model, a voice file or a voice sample downloads."],
                 ["Google Analytics (Google)", "Measures how the website is used: which pages are visited, how people arrive and roughly where they are", "Your IP address, browser and device details, the pages you view and a random identifier stored in a cookie. Never what you type or the audio you make. See Google’s Privacy Policy and how Google uses information from sites that use its services."],
@@ -156,6 +166,10 @@ function privacy(c) {
               rows: [
                 ["kuku_session", "Cookie (HTTP-only, secure)", "Keeps you signed in", "Up to 30 days, or until you sign out"],
                 ["kuku_oauth_state", "Cookie (HTTP-only, secure)", "Protects the Google sign-in from forgery", "10 minutes"],
+                ["kuku_ml", "Cookie (HTTP-only, secure)", "Lets the browser that asked for a sign-in link use it straight away", "15 minutes"],
+                ["kuku_g", "Cookie (HTTP-only, secure)", "Counts the voiceovers made without an account (a random code, signed so it cannot be altered)", "30 days"],
+                ["kuku_draft, kuku_guest_dl (localStorage)", "Browser storage", "Without an account: the text you typed and the voice you chose (so signing in does not lose them), and which file formats you have downloaded", "The draft: one day. The rest: until you clear site data"],
+                ["kuku_ev:… (localStorage), kuku_entry (sessionStorage)", "Browser storage", "Makes sure a once-only event (your first played voiceover, reaching a weekly limit) is reported once, and remembers which page your visit started on", "Until you clear site data; kuku_entry until you close the tab"],
                 ["kuku_v", "Cookie (HTTP-only)", "Counts a visit through an affiliate link once per visitor per day (only a keyed hash of it is stored)", "Up to 6 months"],
                 ["kuku_ref (localStorage)", "Browser storage", "Remembers the affiliate link you came through, so your discount can be applied", "30 days, or until you subscribe or clear site data"],
                 ["kuku-voices", "Browser storage (IndexedDB)", "Your cloned voices", "Until you delete them or clear site data"],
@@ -168,7 +182,7 @@ function privacy(c) {
               ],
             },
           ],
-          ["p", "These are all strictly necessary for the service to work. We do not use advertising, analytics or tracking cookies."],
+          ["p", "Everything in this table except the Google Analytics cookies is strictly necessary for the service to work. The Google Analytics cookies are analytics cookies. We do not use advertising cookies."],
         ],
       },
       {
@@ -181,7 +195,7 @@ function privacy(c) {
               "<strong>Account records</strong> — until you delete your account or ask us to.",
               "<strong>Sign-in sessions</strong> — each expires 30 days after you sign in, and all are removed when your account is deleted.",
               "<strong>Plan activity records</strong> — kept with your account and removed with it.",
-              "<strong>Voice Enhancer usage records</strong> (time, length and which tool only) — kept to apply the monthly allowance, and removed with your account.",
+              "<strong>Voice Enhancer usage records</strong> (time, length and which tool only) — kept so your Account page can show how much you have enhanced, and removed with your account.",
               "<strong>Usage records</strong> (time, number of characters and length of audio only) — kept to show your usage, and removed with your account.",
               "<strong>Payment records</strong> (date, amount, currency, Stripe’s payment or invoice reference and the email you paid with) — kept for our accounting records for as long as the law requires. If you delete your account, the link to you (your account ID and email) is removed from the record; the amount and date stay.",
               "<strong>Update email records</strong> (which update emails were sent to you, and delivery status) — removed with your account. Your unsubscribe choice is kept for as long as your account exists.",
@@ -270,7 +284,8 @@ function terms(c) {
           [
             "ul",
             [
-              "You sign in with Google. Keep access to your Google account secure.",
+              "You sign in with a link we email you, with Google, or with a password you set. Keep access to your email and your Google account secure, and keep your password to yourself.",
+              "You can try Text to Speech without an account, within a small daily allowance that we may change or end.",
               "You are responsible for everything done through your account.",
               "Accounts and plans are personal. Do not share, sell or transfer them.",
               "Tell us promptly if you think someone else has used your account.",
@@ -283,17 +298,17 @@ function terms(c) {
         id: "plans",
         title: "Plans, payment and access",
         blocks: [
-          ["p", `Using the Studio requires an active plan. The Basic plan is a subscription costing <strong>${esc(c.price)}</strong> a month, or <strong>${esc(c.priceYearly)}</strong> a year (shown on the checkout page as “Basic plan” and “Basic plan (yearly)”), and includes text to speech and voice cloning with no limit on the number of generations, subject to the fair-use rule and the per-generation limit below. The Voice Enhancer is free for everyone, with or without a plan. The price shown when you subscribe applies to the period you choose. A Pro plan (US$20 a month or US$200 a year) is coming soon: it cannot be bought yet, and its price and contents may change before it launches.`],
+          ["p", `You can use the Studio with a free account, within the free allowance described below; a plan is not required. The Basic plan is a subscription costing <strong>${esc(c.price)}</strong> a month, or <strong>${esc(c.priceYearly)}</strong> a year (shown on the checkout page as “Basic plan” and “Basic plan (yearly)”), and includes text to speech and voice cloning with no limit on the number of generations, subject to the fair-use rule and the per-generation limit below. The Voice Enhancer is free for everyone, with or without a plan. The price shown when you subscribe applies to the period you choose. A Pro plan (US$20 a month or US$200 a year) is coming soon: it cannot be bought yet, and its price and contents may change before it launches.`],
           [
             "ul",
             [
-              "<strong>How you pay.</strong> You pay for a plan by card, or another method Stripe offers where you live, on Stripe’s secure checkout page. Stripe processes the payment; this website never sees or stores your payment details. The price is shown before you pay, and is charged in US dollars. If you would rather pay another way, contact us.",
-              "<strong>Free allowance.</strong> Without a plan, every account can generate Text to Speech as often as it likes, up to 5,000 characters a week in all. The week runs from Monday 00:00 UTC; unused characters do not carry over. A generation that fails or that you cancel is not counted. It includes voice cloning: speaking with a cloned voice uses the same characters. It is offered at our discretion and we may change or end it.",
+              "<strong>How you pay.</strong> You pay for a plan by card, or another method Stripe offers where you live, on Stripe’s secure checkout page. Stripe processes the payment; this website never sees or stores your payment details. The price is shown before you pay, and is charged in US dollars.",
+              `<strong>Free allowance.</strong> Without a plan, every account can generate Text to Speech as often as it likes, up to ${F.FREE_CHARS} characters a week in all. The week runs from Monday 00:00 UTC; unused characters do not carry over. A generation that fails or that you cancel is not counted. It includes voice cloning: speaking with a cloned voice uses the same characters. It is offered at our discretion and we may change or end it.`,
               "<strong>Activation.</strong> Your plan switches on automatically as soon as Stripe confirms your first payment, which is usually within seconds. If it does not, contact us with the email you paid with and we will activate it by hand. Your plan period starts when it is activated and ends on the same date the next month (or the next year, if you chose yearly): for example, a plan bought on 4 December runs until 4 January. Where the next month has no such date, it ends on that month’s last day.",
               "<strong>Automatic renewal and cancellation.</strong> The Basic plan renews automatically at the end of each month (or year) and we charge your payment method the price shown at checkout, until you cancel. You can cancel at any time from the Account page. Cancelling stops future renewals, and you keep your plan until the end of the period you have already paid for. We do not refund a period that has already started, unless the law says otherwise. If a renewal payment fails, Stripe will try again for a while and may email you; if it cannot be collected, the subscription ends. If we change the price, we will tell you before it applies to you, and you can cancel before then.",
-              "<strong>When a plan ends.</strong> Access to the Studio stops automatically at the end of the period you have paid for if you have cancelled (or if a renewal cannot be collected), and returns when you subscribe again (or we continue it). Voices saved in your browser stay there but cannot be used until your plan is active again.",
-              "<strong>Voice Enhancer.</strong> The Voice Enhancer is free and unlimited for every signed-in account, with or without a plan: enhance as many recordings as you like, each up to 30 minutes long, in the Voice Enhancer or the Voice Editor. Enhancing happens on your device and the result is not stored by us, so download it when it is ready.",
-              "<strong>Limits.</strong> A single generation can contain up to 10,000 characters with a plan (on the free account, up to 5,000 characters a week in all). We may adjust limits to keep the Service reliable.",
+              `<strong>When a plan ends.</strong> If you have cancelled (or a renewal cannot be collected), unlimited generation stops at the end of the period you have paid for and your account goes back to the free allowance of ${F.FREE_CHARS} characters a week. Voices saved in your browser stay there and can still be used within that allowance. Unlimited generation returns when you subscribe again (or we continue your plan).`,
+              `<strong>Voice Enhancer.</strong> The Voice Enhancer is free and unlimited for every signed-in account, with or without a plan: enhance as many recordings as you like, each up to ${F.ENH_MIN} minutes long, in the Voice Enhancer or the Voice Editor. Enhancing happens on your device and the result is not stored by us, so download it when it is ready.`,
+              `<strong>Limits.</strong> A single generation can contain up to ${F.MAX_CHARS} characters with a plan (on the free account, up to ${F.FREE_CHARS} characters a week in all). We may adjust limits to keep the Service reliable.`,
               "<strong>Coupon codes and referral links.</strong> A coupon code or a referral link can reduce the price of your <em>first</em> payment: US$2.00 off the monthly plan or US$10.00 off the yearly plan. It is for new subscribers only, one per customer, cannot be combined with another offer, has no cash value, and does not change the price of renewals. You cannot use your own affiliate code. We may refuse or withdraw a code that is misused.",
               "<strong>Sales.</strong> From time to time we may offer the Basic plan at a sale price. The site and the checkout show the sale price, how long it lasts (your first payment, a number of months, or every payment while you stay subscribed) and, where there is one, the date the sale ends. The sale price is what you are charged; when it stops applying, you pay the regular price shown when you subscribed. A sale does not combine with a coupon code; with a referral link or code you get whichever discount is bigger. Ending a sale does not change the price of anyone who already bought at it.",
               "<strong>Fair use.</strong> “No limit” means no cap on the number of generations for ordinary personal and business use. We may limit or end use that is automated, abusive, or places an unreasonable load on the Service.",

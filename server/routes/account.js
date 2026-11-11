@@ -2,7 +2,10 @@
 const express = require("express");
 const db = require("../db");
 const { requireAuth } = require("../utils/guards");
-const { COOKIE } = require("../utils/sessions");
+const { COOKIE, cookieOptions, rotateSessions } = require("../utils/sessions");
+const Passwords = require("../utils/passwords");
+const Events = require("../utils/events");
+const { USE_CASES } = require("../utils/config");
 const { stripeClient } = require("../utils/stripe");
 const A = require("../utils/affiliate");
 
@@ -44,10 +47,13 @@ router.post("/delete", async (req, res) => {
   }
   await db.run(`UPDATE users SET referred_by = NULL WHERE referred_by = ? `, [aff ? aff.id : "-"]);
   await db.run(`DELETE FROM sessions WHERE user_id = ?`, [user.id]);
+  await db.run(`DELETE FROM login_tokens WHERE email = ?`, [user.email]);
+  await db.run(`DELETE FROM login_failures WHERE key = ?`, ["pw:" + String(user.email).toLowerCase()]);
   await db.run(`DELETE FROM activations WHERE user_id = ?`, [user.id]);
   await db.run(`DELETE FROM enhance_usage WHERE user_id = ?`, [user.id]);
   await db.run(`DELETE FROM cloud_jobs WHERE user_id = ?`, [user.id]).catch(() => {}); // (an older database may still hold records from the removed Cloud voices)
   await db.run(`DELETE FROM tts_usage WHERE user_id = ?`, [user.id]);
+  await db.run(`DELETE FROM events WHERE user_id = ?`, [user.id]); // the funnel events linked to this account
   await db.run(`UPDATE payments SET user_id = NULL, email = NULL WHERE user_id = ?`, [user.id]); // the amount and date stay (accounting); the person goes
   await db.run(`DELETE FROM email_recipients WHERE user_id = ?`, [user.id]);
   await db.run(`UPDATE activations SET admin_email = '(deleted admin)' WHERE lower(admin_email) = lower(?)`, [user.email]);
@@ -61,6 +67,36 @@ router.post("/email", async (req, res) => {
   const optOut = req.body?.optOut ? 1 : 0;
   await db.run(`UPDATE users SET email_opt_out = ? WHERE id = ?`, [optOut, req.user.id]);
   res.json({ ok: true, emailOptOut: !!optOut });
+});
+
+// Set a password (or change it). Only someone already signed in can: the address was proven by Google or by a sign-in link first.
+// Changing one needs the current one. Every other device is signed out, and this one gets a fresh session.
+router.post("/password", async (req, res) => {
+  const user = await db.get(`SELECT id, email, password_hash FROM users WHERE id = ?`, [req.user.id]);
+  const next = req.body?.password, current = String(req.body?.current || "");
+  if (user.password_hash) {
+    const wait = await Passwords.lockedFor(user.email);
+    if (wait > 0) return res.status(429).json({ error: `Too many wrong passwords. Try again in ${Math.ceil(wait / 60000)} minute${Math.ceil(wait / 60000) === 1 ? "" : "s"}.` });
+    if (!(await Passwords.verify(current, user.password_hash))) { await Passwords.noteFailure(user.email); return res.status(403).json({ code: "wrong_current", error: "Your current password isn’t right." }); }
+  }
+  const why = Passwords.problem(next);
+  if (why) return res.status(400).json({ code: "weak", error: why });
+  await db.run(`UPDATE users SET password_hash = ?, password_set_at = ? WHERE id = ?`, [await Passwords.hash(next), Date.now(), user.id]);
+  await Passwords.clearFailures(user.email);
+  res.cookie(COOKIE, await rotateSessions(user.id), cookieOptions(req));
+  res.json({ ok: true, hasPassword: true });
+});
+
+// The first visit to the Studio: what the person is making (or that they skipped the question). Asked once.
+router.post("/onboarding", async (req, res) => {
+  const useCase = USE_CASES.includes(req.body?.useCase) ? req.body.useCase : null;
+  const skipped = !!req.body?.skipped;
+  await db.run(`UPDATE users SET use_case = COALESCE(?, use_case), onboarded_at = COALESCE(onboarded_at, ?) WHERE id = ?`, [useCase, Date.now(), req.user.id]);
+  if (!skipped && useCase) {
+    const seconds = Math.max(0, Math.min(3600, Math.round(Number(req.body?.seconds) || 0)));
+    await Events.record("onboarding_completed", { use_case: useCase, voice_id: String(req.body?.voiceId || "").slice(0, 40), seconds }, { userId: req.user.id, dedup: `onboarding_completed:${req.user.id}` });
+  }
+  res.json({ ok: true, useCase });
 });
 
 module.exports = router;

@@ -8,6 +8,7 @@ const { isSecure, configuredUrl, planInfo, freeInfo, enhanceInfo, isAdminEmail, 
 const { usedThisMonth } = require("./enhance");
 const P = require("../utils/pricing");
 const { freeUsedThisWeek } = require("./usage");
+const Events = require("../utils/events");
 
 const router = express.Router();
 const STATE_COOKIE = "kuku_oauth_state";
@@ -68,11 +69,12 @@ router.get("/google/callback", async (req, res) => {
       } else {
         const id = crypto.randomUUID();
         await db.run(
-          `INSERT INTO users (id, email, name, google_id, created_at, plan_expires_at) VALUES (?, ?, ?, ?, ?, 0)`,
+          `INSERT INTO users (id, email, name, google_id, created_at, plan_expires_at, signup_method) VALUES (?, ?, ?, ?, ?, 0, 'google')`,
           [id, email, profile.name || email.split("@")[0], profile.sub, now]
         );
         user = await db.get(`SELECT * FROM users WHERE id = ?`, [id]);
         created = true;
+        await Events.record("sign_up", { method: "google" }, { userId: id, dedup: `sign_up:${id}` });
       }
     }
 
@@ -115,7 +117,11 @@ async function me(req, res) {
       lastLogin: req.user.last_login || null,
       emailOptOut: !!req.user.email_opt_out, // has switched off the owner's update emails
       affiliate: aff ? aff.status : null, // null | active | suspended
+      hasPassword: !!req.user.password_hash,
+      hasGoogle: !!req.user.google_id,
     },
+    // the first visit to the Studio asks what the person is making: only while they have never generated anything and haven't answered or skipped
+    onboarding: { needed: !req.user.onboarded_at && !(await db.get(`SELECT 1 AS x FROM tts_usage WHERE user_id = ? LIMIT 1`, [req.user.id])), useCase: req.user.use_case || null },
     plan: planInfo(req.user),
     free: freeInfo(req.user, await freeUsedThisWeek(req.user.id)), // the free weekly allowance (null with a plan)
     enhance, // the Voice Enhancer (free and unlimited): { unlimited, used this month, maxSeconds, resetsAt }

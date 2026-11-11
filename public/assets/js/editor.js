@@ -916,7 +916,7 @@ const isDesktop = () => innerWidth >= 1024 && innerHeight >= 560 && !(matchMedia
   const intro = playIntro({ mode: "loading", subtitle: "Opening your studio…", until: new Promise((r) => (window.__edReady = r)) });
   try {
     await ctx.refresh();
-    if (!ctx.user) { intro.close(); return gate("Sign in to open your studio.", "The Voice Editor is free to open with a KUKU Labs account. Sign in with Google and come back here.", `<a class="ed-btn ed-primary" href="/#/login">Sign in</a>`); }
+    if (!ctx.user) { intro.close(); return gate("Sign in to open your studio.", "The Voice Editor is free to open with a KUKU Labs account. Sign in and come back here.", `<a class="ed-btn ed-primary" href="/#/login">Sign in</a>`); }
     intro.setProgress(0.3);
     shell();
     $(".ed-left [data-tab=media]").setAttribute("aria-selected", "true");

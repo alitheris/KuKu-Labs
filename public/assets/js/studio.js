@@ -14,8 +14,13 @@ import { mountClone } from "./clone.js";
 import { mount as mountEnhance } from "./enhance.js";
 import { soonBody } from "./soon.js";
 import { mountAdmin } from "./admin.js";
+import { guestInfo, refreshGuest, takeDraft, promptCopy, promptShown, promptClicked } from "./guest.js";
+import { adoptGuest } from "./saved-results.js";
+import { addVoice, adoptGuestVoices } from "./my-voices.js";
+import { ENGINE_PHONON } from "./voices.js";
 
 let ownerId = null; // whose state S currently holds
+const DEFAULT_TEXT = S.text; // the placeholder sentence the text box starts with
 const POLL_MS = 45000;
 
 const friendly = (e) => {
@@ -56,10 +61,25 @@ async function launchEditor() {
 }
 
 export function mount(view) {
-  if (ownerId !== ctx.user.id) {
+  // Without an account the Studio still opens: Text to Speech works (a few short voiceovers a day); the other tools ask for a free account.
+  const guest = !ctx.user;
+  const me = guest ? "guest" : ctx.user.id;
+  if (ownerId !== me) {
     resetForUser();
-    ownerId = ctx.user.id;
+    ownerId = me;
   }
+  if (guest && S.tool !== "tts") S.tool = "tts";
+  // Signing in after trying as a guest: what they made, the voices they added and what they had typed come along (all of it is in this browser).
+  let ready = Promise.resolve();
+  if (!guest) {
+    ready = adoptGuest(ctx.user.id).catch(() => 0);
+    adoptGuestVoices(ctx.user.id);
+  }
+  let carried = false; // this account arrived with work made as a guest (audio or a script): it doesn't need the first-visit guide
+  ready.then((n) => { if (n > 0) carried = true; });
+  const draft = takeDraft(!guest); // a guest keeps theirs (a reload doesn't lose the text); once signed in it is used and removed
+  if (draft && !guest) carried = true;
+  if (draft && (S.text === DEFAULT_TEXT || !guest)) { S.text = draft.text; if (draft.voice && !S.voice) S.voice = draft.voice; }
   let alive = true;
   let tool = null;
   let booting = false;
@@ -81,22 +101,24 @@ export function mount(view) {
   const active = () => !!(ctx.plan && ctx.plan.active);
   // Every signed-in account can use Text to Speech and Voice Cloning: free accounts within their weekly allowance (5,000 characters,
   // which speaking with a cloned voice uses too), plans without a limit.
-  const canUse = () => !!ctx.user;
+  const canUse = () => !!ctx.user || S.tool === "tts";
   const toolOpen = () => canUse(); // may this tool load its engine for this account?
   const currentTool = () => (S.tool === "admin" ? { id: "admin", label: "Admin", desc: "Activate and continue people’s plans." } : TOOLS.find((t) => t.id === S.tool) || TOOLS[0]);
 
   // ------------------------------------------------------------------ chrome
   function paintSide() {
-    const items = TOOLS.map((t) => {
-      const b = `<button class="tool ${S.tool === t.id ? "on" : ""}" data-tool="${t.id}"><span class="ico"></span>${t.label}${t.live ? "" : `<span class="soon">Soon</span>`}</button>`;
+    // only the tools that work are listed (what is planned lives on its own public page, not in the navigation)
+    const items = TOOLS.filter((t) => t.live).map((t) => {
+      const b = `<button class="tool ${S.tool === t.id ? "on" : ""}" data-tool="${t.id}"><span class="ico"></span>${t.label}</button>`;
       // the Voice Library is its own page (a link, not a tool inside the Studio): it sits right after Text to Speech's neighbours
       return t.id === "clone" ? b + `<a class="tool" href="#/voices"><span class="ico"></span>Voice Library</a>` : b;
     }).join("");
-    const admin = ctx.user.isAdmin ? `<div class="side-sep"></div><button class="tool ${S.tool === "admin" ? "on" : ""}" data-tool="admin"><span class="ico"></span>Admin</button>` : "";
+    const admin = ctx.user && ctx.user.isAdmin ? `<div class="side-sep"></div><button class="tool ${S.tool === "admin" ? "on" : ""}" data-tool="admin"><span class="ico"></span>Admin</button>` : "";
     $("#sideList").innerHTML = items + admin;
   }
 
   function badge() {
+    if (guest) { const g = guestInfo(); return `No account · ${g.generationsLeft} of ${g.dailyGenerations} tries left today`; }
     const p = ctx.plan;
     if (p && p.active) return `Active · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"} left`;
     if (p && p.everActive) return "Plan ended";
@@ -110,7 +132,7 @@ export function mount(view) {
     const soon = t.id !== "admin" && !t.live;
     $("#head").innerHTML = `
       <div><div class="crumb">Studio / ${t.label}</div><h1>${t.label}</h1><p>${t.desc}</p></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${soon ? `<span class="badge">Coming soon</span>` : ""}<span class="badge" id="planBadge">${badge()}</span>${ctx.plan && ctx.plan.active ? "" : `<a class="badge badge-up" href="#/buy">Go unlimited</a>`}</div>`;
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${soon ? `<span class="badge">Coming soon</span>` : ""}<span class="badge" id="planBadge">${badge()}</span>${guest ? `<a class="badge badge-up" href="#/login" data-sp-head>Create free account</a>` : ctx.plan && ctx.plan.active ? "" : `<a class="badge badge-up" href="#/buy" data-pw="studio_badge">Go unlimited</a>`}</div>`;
   }
 
   function lockedCard() {
@@ -136,11 +158,12 @@ export function mount(view) {
   const needsPocket = () => S.tool === "clone" || (S.tool === "tts" && !phononFirst());
   const needsFast = () => S.tool === "tts" && phononFirst();
   async function loadCloned() {
-    S.cloned = await listVoices(ctx.user.id).catch(() => []);
+    S.cloned = guest ? [] : await listVoices(ctx.user.id).catch(() => []);
     if (tool && tool.refreshVoices) tool.refreshVoices();
   }
 
   const host = {
+    ready, // (a guest's saved audio has been moved to this account: Text to Speech restores it after this)
     toast,
     ensureActive,
     ensureAccess,
@@ -163,7 +186,23 @@ export function mount(view) {
     const t = currentTool();
 
     if (t.id === "admin") {
-      if (ctx.user.isAdmin) tool = mountAdmin(body, host);
+      if (ctx.user && ctx.user.isAdmin) tool = mountAdmin(body, host);
+      return;
+    }
+    if (guest && t.id !== "tts") {
+      // a tool that needs an account: say why, in place (never a pop-up), and keep what they typed
+      const trigger = t.id === "clone" ? "clone" : "save", c = promptCopy(trigger);
+      body.innerHTML = `<div class="card locked">
+        <div style="font-size:24px;font-weight:600;letter-spacing:-.03em">${esc(c.title)}</div>
+        <p>${esc(c.text)}</p>
+        <div style="margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <a class="btn-dark" href="#/login" id="gpGo">Create free account</a>
+          <button class="btn-ghost" id="gpBack">Back to Text to Speech</button>
+        </div>
+      </div>`;
+      promptShown(trigger);
+      $("#gpGo").addEventListener("click", () => promptClicked(trigger, { text: S.text, voice: S.voice }));
+      $("#gpBack").addEventListener("click", () => host.openTool("tts"));
       return;
     }
     if (!t.live) {
@@ -176,8 +215,8 @@ export function mount(view) {
       body.querySelector("#launchEditor").addEventListener("click", launchEditor);
       return;
     }
-    // The Voice Enhancer runs on its own small model and has its own monthly allowance (free for everyone
-    // signed in, bigger with a plan), so it never waits for a plan or for the voice engine to load.
+    // The Voice Enhancer runs on its own small model and is free and unlimited for everyone signed in,
+    // so it never waits for a plan or for the voice engine to load.
     if (t.id === "enh") {
       tool = mountEnhance(body, host);
       return;
@@ -245,6 +284,7 @@ export function mount(view) {
       if (needsFast() && !S.fastError) { // Text to Speech: its voice model, then the screen (after a failure it is tried again on a fresh load, or with "Try again": not on every visit)
         await bootFast();
         if (alive) paintBody();
+        if (alive) firstVisit();
         return;
       }
       if (!needsPocket() || needsFast()) { overlay.cancelLoading(); if (alive && !tool) paintBody(); return; } // (needsFast() here means it failed earlier: show the screen with its "Try again")
@@ -254,6 +294,27 @@ export function mount(view) {
     } finally {
       booting = false;
     }
+  }
+
+  /** An account that has never generated anything gets a three-step guide to its first voiceover, once (skippable; see onboard.js). */
+  let guided = false;
+  async function firstVisit() {
+    if (guided || guest || !ctx.onboarding || !ctx.onboarding.needed || S.tool !== "tts" || S.fastError || !tool) return;
+    guided = true;
+    ctx.onboarding.needed = false;
+    if (carried) { api.post("/api/account/onboarding", { skipped: true }).catch(() => {}); return; } // their own script is already in the box
+    const { startOnboarding, USE_CASES } = await import("./onboard.js");
+    if (!alive) return;
+    startOnboarding({
+      onFinish({ useCase, voiceId, text, generate }) {
+        if (!alive) return;
+        const script = text || USE_CASES[USE_CASES.length - 1].script;
+        if (voiceId) { addVoice(ctx.user.id, voiceId); S.voice = { kind: "builtin", engine: ENGINE_PHONON, name: voiceId }; }
+        S.text = script;
+        if (S.tool !== "tts") host.openTool("tts");
+        if (tool && tool.setText) { tool.setText(script); tool.refresh(); if (generate && tool.generateNow) tool.generateNow(); }
+      },
+    });
   }
 
   /** The Text to Speech language: English uses the fast voices (nothing to load); another language loads the classic engine for it. */
@@ -294,6 +355,7 @@ export function mount(view) {
 
   // ---------------------------------------------------------- plan lifecycle
   async function ensureActive() {
+    if (guest) return false;
     await ctx.refresh();
     if (!ctx.user) {
       location.hash = "#/login";
@@ -306,6 +368,12 @@ export function mount(view) {
 
   /** Like ensureActive, but for Text to Speech: any signed-in account (free accounts within their weekly allowance). */
   async function ensureAccess() {
+    if (guest) { // no account: today's tries (the server keeps the count)
+      await refreshGuest();
+      const gb = $("#planBadge");
+      if (gb) gb.textContent = badge();
+      return true;
+    }
     await ctx.refresh();
     if (!ctx.user) {
       location.hash = "#/login";
@@ -327,6 +395,11 @@ export function mount(view) {
 
   async function check() {
     if (!alive || document.hidden) return;
+    if (guest) { // signed in from another tab meanwhile? then this is their Studio now (what they typed is kept as a draft)
+      await ctx.refresh();
+      if (alive && ctx.user) location.reload();
+      return;
+    }
     const was = active();
     await ctx.refresh();
     if (!alive) return;
@@ -347,7 +420,8 @@ export function mount(view) {
   }
   const onVisible = () => document.visibilityState === "visible" && check();
   document.addEventListener("visibilitychange", onVisible);
-  poll = setInterval(check, POLL_MS);
+  if (!guest) poll = setInterval(check, POLL_MS);
+  view.addEventListener("click", (e) => { if (e.target.closest("[data-sp-head]")) promptClicked("header", { text: S.text, voice: S.voice }); });
 
   // ------------------------------------------------------------------ events
   $("#sideList").addEventListener("click", (e) => {

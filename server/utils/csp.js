@@ -14,7 +14,9 @@ function directives({ workerEval = false } = {}) {
   return {
     defaultSrc: ["'self'"],
     // 'wasm-unsafe-eval' lets ONNX Runtime compile WebAssembly (no string eval).
-    // (Google Analytics: its library comes from googletagmanager.com; it reports to google-analytics.com)
+    // (Google Analytics: its library comes from googletagmanager.com; it reports to google-analytics.com or, depending on the visitor's
+    // region, to analytics.google.com itself. A wildcard (*.analytics.google.com) does NOT cover that bare address, so it is listed too:
+    // without it every report from those regions was blocked. The advertising hosts Google also tries (doubleclick, google.com/ads) stay blocked.)
     scriptSrc: ["'self'", "'wasm-unsafe-eval'", ...(workerEval ? ["'unsafe-eval'"] : []), "https://cdn.jsdelivr.net", "https://www.googletagmanager.com"],
     scriptSrcAttr: ["'none'"],
     workerSrc: ["'self'", "blob:"],
@@ -24,7 +26,7 @@ function directives({ workerEval = false } = {}) {
     mediaSrc: ["'self'", "blob:"],
     // ONNX Runtime comes from jsDelivr; model files from Hugging Face, which
     // redirects large files to *.hf.co hosts.
-    connectSrc: ["'self'", "https://cdn.jsdelivr.net", "https://huggingface.co", "https://*.huggingface.co", "https://*.hf.co", "https://*.google-analytics.com", "https://*.analytics.google.com", "https://*.googletagmanager.com"],
+    connectSrc: ["'self'", "https://cdn.jsdelivr.net", "https://huggingface.co", "https://*.huggingface.co", "https://*.hf.co", "https://*.google-analytics.com", "https://analytics.google.com", "https://*.analytics.google.com", "https://*.googletagmanager.com"],
     objectSrc: ["'none'"],
     baseUri: ["'self'"],
     formAction: ["'self'"],

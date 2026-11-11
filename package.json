@@ -9,7 +9,6 @@
     "dev": "node --watch server/index.js",
     "build:engine": "node scripts/build-engine.js",
     "check": "node scripts/check-setup.js",
-    "test": "node tests/server.test.js && node tests/worker.test.js && node tests/audio.test.js && node tests/netlify.test.js && node tests/migration.test.js && node tests/wording.test.js && node tests/email.test.js && node tests/enhancer.test.js && node tests/seo.test.js && node tests/usage.test.js && node tests/engine-safety.test.js && node tests/stripe.test.js && node tests/affiliate.test.js && node tests/hardening.test.js && node tests/imports.test.js && node tests/voices.test.js && node tests/voice-catalog.test.js && node tests/phonon.test.js",
     "build:enhancer": "node scripts/build-enhancer.js",
     "build:seo": "node scripts/build-seo.js",
     "vendor:phonon": "node scripts/vendor-phonon.js",

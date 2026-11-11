@@ -1,6 +1,7 @@
 // buy.js — subscribe to the Basic plan: choose monthly or yearly, then Stripe's secure checkout page.
 // The plan renews by itself every month (or year) until the person cancels it from their Account page. The price and length are decided by the
 // server; this page only names the plan ("monthly" or "yearly") and asks it to start a checkout.
+import { track } from "./track.js";
 import { api, esc } from "./api.js";
 import { ctx, contactHref, payEnabled } from "./ctx.js";
 import { storedReferral } from "./referral.js";
@@ -151,8 +152,11 @@ export function mount(view, { params } = {}) {
       const { url } = await api.post("/api/stripe/checkout", { plan, ...(referral ? (referral.via === "coupon" ? { code: referral.code } : { ref: referral.ref }) : {}) });
       const u = new URL(url);
       if (u.protocol !== "https:" || !/(^|\.)stripe\.com$/.test(u.hostname)) throw new Error("Unexpected checkout address.");
+      const pr = pricing()[plan];
+      track("begin_checkout", { provider: "stripe", plan: "basic", billing: plan, value: (pr.saleCents != null ? pr.saleCents : pr.cents) / 100 });
       location.href = url;
     } catch (e) {
+      track("checkout_failed", { provider: "stripe", code: (e.data && e.data.code) || (e.status ? `http_${e.status}` : "client_error") });
       err.textContent = e.message || "We couldn’t start the checkout. Please try again.";
       err.hidden = false;
       reset();

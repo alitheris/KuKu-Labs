@@ -6,6 +6,8 @@ import { engine } from "./engine.js";
 import { overlay } from "./overlay.js";
 import { navHtml, footHtml, FOOT_STYLE } from "./shell.js";
 import { captureReferral } from "./referral.js";
+import { track, reportSignUp } from "./track.js";
+import { regular, onSale } from "./prices.js";
 captureReferral(); // "?ref=CODE" on a link: remember it for 30 days and count the visit
 
 // Pages are loaded when they're needed, so the home page doesn't pay for the whole Studio.
@@ -20,7 +22,8 @@ const LOADERS = {
   voices: () => import("./library.js"), // the Voice Library (open to everyone) …
   voice: () => import("./library.js"), // … and a page for each voice: #/voices/<id>
 };
-const NEEDS_USER = new Set(["studio", "account", "buy", "affiliate"]);
+const NEEDS_USER = new Set(["account", "buy", "affiliate"]);
+const WAITS = new Set([...NEEDS_USER, "studio"]); // screens that must know who is signed in before they draw (the Studio opens without an account too)
 let current = null;
 let io = null;
 let routeToken = 0;
@@ -65,6 +68,9 @@ document.addEventListener("click", (e) => {
     logout();
     return;
   }
+  // an upgrade link outside the upgrade card (the Studio's badge, the free meter): which one was pressed
+  const pw = e.target.closest("[data-pw]");
+  if (pw) track("paywall_cta_clicked", { reason: "always_on", surface: pw.dataset.pw, price_shown: onSale("monthly") || regular("monthly") });
   const tools = e.target.closest("#navTools");
   if (tools && (location.hash || "#/") === "#/") {
     e.preventDefault();
@@ -126,7 +132,7 @@ async function route() {
   const vm = /^voices\/([\w-]+)$/.exec(path);
   if (vm) { name = "voice"; params.set("id", vm[1]); }
 
-  if (NEEDS_USER.has(name) && !ctx.loaded) {
+  if (WAITS.has(name) && !ctx.loaded) {
     // the Studio and Account need to know who you are: wait for the answer, with a spinner (and no footer) meanwhile
     foot.hidden = true;
     view.innerHTML = '<div class="boot" aria-label="Loading"><span></span></div>';
@@ -140,7 +146,7 @@ async function route() {
     let next = null;
     try { next = sessionStorage.getItem("kuku_after_login"); sessionStorage.removeItem("kuku_after_login"); } catch (e) { /* private mode */ }
     // sign in, then carry on to what they were doing: buying, or the voice they were looking at
-    const back = /^#\/(buy|voices(\/[\w-]+)?)$/.test(next || "") ? next : null;
+    const back = /^#\/(buy|studio|voices(\/[\w-]+)?)$/.test(next || "") ? next : null;
     if (back && location.hash !== back) return location.replace(back);
   }
   if (name === "login" && ctx.user) return location.replace("#/studio");
@@ -148,7 +154,7 @@ async function route() {
   const token = ++routeToken;
   // Opening the Studio on a fresh page: its first screen (Text to Speech) loads a voice model behind the loading screen. Show that screen
   // now, before the Studio's own files arrive, so the visitor sees it at once instead of an empty page (the Studio takes it over, or away).
-  if (name === "studio" && ctx.user && !studioOpened) overlay.loading(0);
+  if (name === "studio" && !studioOpened) overlay.loading(0);
   if (name === "studio") studioOpened = true;
   const page = await LOADERS[name]();
   if (token !== routeToken) return; // the person has already gone somewhere else
@@ -157,6 +163,7 @@ async function route() {
   view.innerHTML = "";
   window.scrollTo(0, 0);
   if (params.get("welcome") === "1" && ctx.user) { // a brand-new account: the logo animation and a welcome, once
+    reportSignUp(params.get("m") === "magic_link" ? "magic_link" : "google");
     history.replaceState(null, "", location.pathname + "#/" + path);
     const first = String(ctx.user.name || "").trim().split(/\s+/)[0];
     import("./brand-intro.js").then(({ playIntro }) => playIntro({ mode: "welcome", sound: true, subtitle: `Welcome to KUKU Labs${first ? `, ${first}` : ""}. ${ctx.plan && ctx.plan.active ? "Your studio is ready." : "Your studio is ready, with 5,000 free characters every week."}` })).catch(() => {});
@@ -168,6 +175,20 @@ async function route() {
 }
 
 window.addEventListener("hashchange", route);
+
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  let last = -1;
+  const setKb = () => {
+    const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    if (kb === last) return;
+    last = kb;
+    document.documentElement.style.setProperty("--kb", (kb > 80 ? kb : 0) + "px"); // small differences are the browser's own bars, not a keyboard
+  };
+  vv.addEventListener("resize", setKb);
+  vv.addEventListener("scroll", setKb);
+  setKb();
+}
 
 // After Google sends someone back, its one-time sign-in parameters (code, state…) can be left in the
 // address bar. They're single-use and no longer needed, so tidy them away; the #/… part stays.

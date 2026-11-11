@@ -1,5 +1,6 @@
 // results.js — one generated voice = one card. The card's equalizer is its
 // progress bar while it's being made, and its player once it's done.
+import { track, tier, reportActivation } from "./track.js";
 import { createEq, barCountFor } from "./eq.js";
 import { placeholderBars } from "./audio.js";
 import { fmtTime, esc, toast } from "./api.js";
@@ -9,6 +10,12 @@ const PLAY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor
 const PAUSE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>`;
 
 let nowPlaying = null; // the one card allowed to play at a time
+
+// The screen showing the results may put a condition on downloading (without an account: one WAV and one MP3). It returns false to refuse,
+// after telling the person why. With no condition every download goes ahead.
+let downloadGate = null;
+export function setDownloadGate(fn) { downloadGate = typeof fn === "function" ? fn : null; }
+const mayDownloadNow = (format) => !downloadGate || downloadGate(format) !== false;
 
 export function stopAllPlayback() {
   if (nowPlaying) nowPlaying.pause();
@@ -73,6 +80,7 @@ export function mountResult(container, r, { prepend = false } = {}) {
     const a = new Audio(r.url);
     a.preload = "auto";
     a.addEventListener("play", () => {
+      reportActivation(); // an account's first generation that was also played
       setPlaying(true);
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(tick);
@@ -159,7 +167,8 @@ export function mountResult(container, r, { prepend = false } = {}) {
     if (b.dataset.a === "dl-wav" || b.dataset.a === "dl-mp3") {
       const dl = acts.querySelector('[data-a="dl"]');
       acts.querySelector(".dl-menu").hidden = true; dl.setAttribute("aria-expanded", "false");
-      if (b.dataset.a === "dl-wav") { saveBlob(r.blob, r.filename); r.downloaded = true; return; }
+      if (!mayDownloadNow(b.dataset.a === "dl-wav" ? "wav" : "mp3")) return;
+      if (b.dataset.a === "dl-wav") { saveBlob(r.blob, r.filename); r.downloaded = true; track("download_clicked", { format: "wav", tier: tier(), chars: r.chars }); return; }
       if (dl.disabled) return;
       dl.disabled = true;
       try {
@@ -170,11 +179,13 @@ export function mountResult(container, r, { prepend = false } = {}) {
         }
         saveBlob(r.mp3, r.filename.replace(/\.wav$/i, "") + ".mp3");
         r.downloaded = true;
+        track("download_clicked", { format: "mp3", tier: tier(), chars: r.chars });
       } catch (err) { toast(err.message || "The MP3 couldn’t be made. Try WAV."); }
       finally { dl.disabled = false; dl.textContent = "Download"; }
       return;
     }
     if (b.dataset.a === "share") {
+      track("share_clicked", { surface: "result" });
       const file = new File([r.blob], r.filename, { type: "audio/wav" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try { await navigator.share({ files: [file], title: "KUKU Labs" }); r.downloaded = true; } catch (err) { /* cancelled */ }

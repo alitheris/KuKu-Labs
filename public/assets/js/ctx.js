@@ -5,6 +5,8 @@ export const ctx = {
   user: null,
   plan: null,
   enhance: null, // the Voice Enhancer's monthly allowance: { tier, limit, used, remaining, maxSeconds, resetsAt }
+  guest: null, // without an account: today's tries { maxChars, dailyGenerations, generationsLeft, charsLeft, resetsAt } (see guest.js)
+  onboarding: null, // { needed, useCase }: is the first-visit guide still to be shown?
   free: null, // the free weekly allowance: { weekly, used, remaining, resetsAt } (null with a plan: unlimited)
   config: {},
   loaded: false,
@@ -24,6 +26,7 @@ export const ctx = {
       ctx.plan = j.plan || null;
       ctx.free = j.free || null;
       ctx.enhance = j.enhance || null;
+      ctx.onboarding = j.onboarding || null;
       ctx.config = j.config || {};
       ctx.setHint(!!j.user);
     } catch (e) {

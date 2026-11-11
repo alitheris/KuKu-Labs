@@ -27,3 +27,15 @@ export function addVoice(uid, id) {
 export function removeVoice(uid, id) { save(uid, getMine(uid).filter((x) => x !== id)); }
 /** Forgets the list (account deletion). */
 export function clearMine(uid) { try { localStorage.removeItem(KEY(uid)); } catch (e) { /* nothing to clear */ } }
+/** Signing in after trying without an account: voices the guest added to their studio are added to the account's list. */
+export function adoptGuestVoices(uid) {
+  if (!uid || uid === "guest") return;
+  try {
+    const raw = localStorage.getItem(KEY("guest"));
+    if (raw == null) return;
+    localStorage.removeItem(KEY("guest"));
+    const extra = getMineFrom(raw).filter((id) => !STARTER.includes(id));
+    if (extra.length) save(uid, [...new Set([...getMine(uid), ...extra])]);
+  } catch (e) { /* no storage */ }
+}
+function getMineFrom(raw) { try { const l = JSON.parse(raw); return Array.isArray(l) ? l.filter((x) => typeof x === "string" && ID.test(x)) : []; } catch (e) { return []; } }

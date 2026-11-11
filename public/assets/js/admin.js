@@ -16,6 +16,13 @@ function status(u) {
 export function mountAdmin(body) {
   body.innerHTML = `
   <div style="display:flex;flex-direction:column;gap:20px">
+    <div class="card" id="fnCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="lbl" style="font-size:15px">Funnel <span style="color:#86868b;font-weight:500">· people at each step</span></div>
+        <div class="fn-days" role="group" aria-label="Period">${[7, 30, 90].map((d) => `<button type="button" class="pillbtn${d === 30 ? " dark" : ""}" data-fn-days="${d}" aria-pressed="${d === 30}">${d} days</button>`).join("")}</div>
+      </div>
+      <div id="fnBody"><div class="empty">Loading…</div></div>
+    </div>
     <div class="card">
       <div class="lbl" style="font-size:15px">Activate someone’s plan</div>
       <p class="adm-p">Enter their Google email. They get one month from now — it works even if they haven’t signed in yet.</p>
@@ -57,6 +64,7 @@ export function mountAdmin(body) {
     <div class="card"><div class="lbl" style="font-size:15px">Recent activity</div><div id="log" class="adm-log"><div class="empty">Loading…</div></div></div>
   </div>`;
   const $ = (id) => body.querySelector(id);
+  mountFunnel(body.querySelector("#fnCard"));
   let users = [];
   let timer = null;
   let showAll = false; // false: the newest 200; true: everyone
@@ -180,6 +188,29 @@ export function mountAdmin(body) {
 
 
 // ---------------------------------------------------------------------------- payments (Stripe)
+// The funnel: how many PEOPLE reached each step in the period, the share that came from the step before, and the period before it.
+// (Counted from the site's own event log, so ad blockers don't hide it; "Paid" is written by the server when Stripe confirms a first payment.)
+function mountFunnel(card) {
+  const box = card.querySelector("#fnBody");
+  async function load(days) {
+    try {
+      const j = await api.get(`/api/admin/funnel?days=${days}`);
+      const max = Math.max(1, ...j.steps.map((s) => s.people));
+      box.innerHTML = `<div class="fn-rows">${j.steps.map((s) => {
+        const diff = s.people - s.previousPeople;
+        return `<div class="fn-row"><span class="fn-name">${esc(s.label)}</span><span class="fn-bar" aria-hidden="true"><i style="width:${Math.max(s.people ? 2 : 0, (s.people / max) * 100)}%"></i></span><b>${s.people.toLocaleString()}</b><span class="fn-rate">${s.fromPrevious === null ? "" : s.fromPrevious + "% of the step before"}</span><span class="fn-prev">${s.previousPeople.toLocaleString()} before${diff ? ` (${diff > 0 ? "+" : "−"}${Math.abs(diff).toLocaleString()})` : ""}</span></div>`;
+      }).join("")}</div><p class="adm-p" style="margin:12px 0 0">The last ${j.days} days, next to the ${j.days} days before them. Targets: guest generations ≥ 25% of visitors, sign-ups ≥ 20% of guests, activated ≥ 60% of sign-ups, paid ≥ 8% of activated. Guest generations stay at 0 until trying without an account is switched on.</p>`;
+    } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message || "The funnel couldn’t be loaded.")}</div>`; }
+  }
+  card.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-fn-days]");
+    if (!b) return;
+    card.querySelectorAll("[data-fn-days]").forEach((x) => { x.classList.toggle("dark", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+    load(Number(b.dataset.fnDays));
+  });
+  load(30);
+}
+
 async function loadPayments() {
   const box = document.querySelector("#payBody");
   if (!box) return;

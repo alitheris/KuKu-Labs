@@ -84,3 +84,18 @@ export async function restoreInto(S, userId) {
   S.results.sort((a, b) => (b.createdAt || Date.now()) - (a.createdAt || Date.now()));
   return added;
 }
+
+/** Signing in after trying without an account: the guest's saved generations become this account's (still only in this browser). */
+export async function adoptGuest(userId) {
+  if (!userId || userId === "guest") return 0;
+  const db = await open();
+  try {
+    const t = db.transaction(STORE, "readwrite"), st = t.objectStore(STORE);
+    const rows = await asPromise(st.index("byUser").getAll(mineRange("guest")));
+    rows.forEach((row) => st.put({ ...row, userId }));
+    const keys = await asPromise(st.index("byUser").getAllKeys(mineRange(userId)));
+    keys.slice(0, Math.max(0, keys.length - KEEP_RESULTS)).forEach((k) => st.delete(k));
+    await done(t);
+    return rows.length;
+  } finally { db.close(); }
+}

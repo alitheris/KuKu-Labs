@@ -51,8 +51,8 @@ function legalConfig(req) {
     country: (process.env.LEGAL_COUNTRY || "").trim(),
     email: contactEmail(),
     siteUrl: baseUrl(req),
-    price: "US$10",
-    priceYearly: "US$100",
+    price: `US$${PLANS.monthly.amountCents / 100}`, // from PLANS below: the Terms can never name a price the checkout doesn't charge
+    priceYearly: `US$${PLANS.yearly.amountCents / 100}`,
     updated: "October 30, 2026",
   };
 }
@@ -119,6 +119,18 @@ function freeInfo(user, used, now = Date.now()) {
   const u = Math.max(0, Number(used) || 0);
   return { weekly: FREE_WEEKLY_CHARS, used: Math.min(u, FREE_WEEKLY_CHARS), remaining: Math.max(0, FREE_WEEKLY_CHARS - u), resetsAt: weekBounds(now).end };
 }
+
+// ---- Trying without an account --------------------------------------------------------------
+// A visitor with no account can make a few short voiceovers a day (server/utils/guest.js counts them per device AND per address).
+const GUEST = {
+  maxChars: 500, // one voiceover
+  dailyGenerations: 3, // per device, in any 24 hours
+  dailyChars: 1500,
+  ipDailyGenerations: 12, // per address (a household or an office shares one), so clearing cookies doesn't reset the count
+  ipDailyChars: 6000,
+};
+// What someone is making (asked once, on their first visit to the Studio): used to pick the starting script and voices.
+const USE_CASES = ["youtube", "shorts", "podcast", "audiobook", "ads", "course", "testing"];
 
 // ---- The Voice Enhancer ---------------------------------------------------------------------
 // Free and unlimited for everyone who is signed in, with a plan or without (it runs on the person's own device). Each run is still
@@ -189,8 +201,14 @@ function addMonths(timestamp, months) {
   return d.getTime();
 }
 
+/** Can people sign in with an emailed link? Yes when an email server is set up; on a developer's own computer the link is printed in the server's console instead. */
+const devMailLog = () => !emailConfig().configured && !configuredUrl().startsWith("https://") && !process.env.NETLIFY && process.env.NODE_ENV !== "production";
+const emailLoginEnabled = () => emailConfig().configured || devMailLog();
+
 function publicConfig() {
   return {
+    emailLoginEnabled: emailLoginEnabled(), // sign in with an emailed link or a password (beside Google)
+    guest: { maxChars: GUEST.maxChars, dailyGenerations: GUEST.dailyGenerations, dailyChars: GUEST.dailyChars }, // trying without an account
     paymentsEnabled: stripeSettings().enabled, // true when people can pay for a plan online
     googleEnabled: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
     // people reach the owner by email only: the contact link is always a mailto: (a WhatsApp or other link in SUPPORT_CONTACT is ignored)
@@ -211,4 +229,5 @@ function nodePatched(version = process.versions.node) {
 }
 
 module.exports = {
+  GUEST, USE_CASES, emailLoginEnabled, devMailLog,
   nodePatched, PLAN, PLANS, SUB_GRACE_MS, subscriptionInfo, stripeSettings, emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, hasEngineAccess, FREE_WEEKLY_CHARS, weekBounds, freeInfo, ENHANCE_MAX_SECONDS, monthBounds, enhanceInfo, DEVICE_MAX_CHARS, dayBounds, addMonths, publicConfig, DAY };

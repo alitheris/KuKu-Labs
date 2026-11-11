@@ -1,7 +1,9 @@
 // tts.js — the Text to Speech tool.
 import { engine, LANGUAGES } from "./engine.js";
 import { S, MAX_CHARS, GRADS, CLONE_GRAD } from "./state.js";
-import { mountResult, stopAllPlayback } from "./results.js";
+import { track, tier, reportFreeUsage } from "./track.js";
+import { isGuest, guestInfo, guestLeft, refreshGuest, comesBack, saveDraft, mayDownload, noteDownload, promptHtml, promptShown, promptClicked } from "./guest.js";
+import { mountResult, stopAllPlayback, setDownloadGate } from "./results.js";
 import { SR, splitText, calmSettings, calmLabel, stretch, toInt16, wavBlob, peaks } from "./audio.js";
 import { api, esc, toast } from "./api.js";
 import { deleteVoice } from "./voice-store.js";
@@ -33,6 +35,7 @@ const fmtWeekday = (ms) => new Date(ms).toLocaleDateString(undefined, { weekday:
 export function mountTts(body, host) {
   // Without a plan: as many generations as you like, up to 5,000 characters a week in all (a bar shows what is left). With a plan: unlimited.
   const isFree = () => !(ctx.plan && ctx.plan.active);
+  const guest = isGuest(); // no account: a few short voiceovers a day, counted by the server (/api/guest)
   const trial = isFree(); // a free account: the weekly bar is shown (cloned voices work too, within the same characters)
   const MAX = isFree() ? FREE_WEEKLY : MAX_CHARS;
   body.innerHTML = `
@@ -44,6 +47,7 @@ export function mountTts(body, host) {
         <textarea id="txt" class="inp" maxlength="${MAX}" spellcheck="true" aria-label="Your text"></textarea>
       </div>
       <div class="tt-dock">
+        <span class="tt-count" id="ccDock" aria-hidden="true"></span>
         <button type="button" class="tt-voice" id="selVoice" aria-label="Chosen voice. Press to see the voices."></button>
         <button class="act tt-go" id="go">Generate speech</button>
       </div>
@@ -251,12 +255,27 @@ export function mountTts(body, host) {
 
   // ---------------------------------------------------------------- the free weekly allowance
   /** Characters left this week (null with a plan: unlimited). */
-  const freeLeft = () => (isFree() ? (ctx.free ? ctx.free.remaining : FREE_WEEKLY) : null);
+  const freeLeft = () => (guest ? guestLeft() : isFree() ? (ctx.free ? ctx.free.remaining : FREE_WEEKLY) : null);
   // The free plan's upgrade card, shown only at the moments it helps: the week's characters are gone, a script is longer than what is
   // left, or (once) after a generation when most of the week is used. Never a pop-up: it sits under the Generate button and can be closed.
   let upsellShown = null, upsellClosed = false;
+  const PAYWALL_REASON = { out: "weekly_limit_reached", over: "script_too_long", after: "usage_high" };
+  // Without an account the same spot shows the "create a free account" card instead, and only at a moment of value: a second download,
+  // a script longer than a guest's limit, today's tries used up. It is never a pop-up and never appears before the first audio.
+  let promptOn = null; const promptClosed = new Set();
+  function prompt(trigger, message) {
+    const el = $("#upsell");
+    if (!el) return;
+    el.innerHTML = promptHtml(trigger, message);
+    el.querySelector("[data-sp-go]").addEventListener("click", () => promptClicked(trigger, { text: txt.value, voice: S.voice }));
+    el.querySelector("[data-sp-close]").addEventListener("click", () => { promptClosed.add(trigger); promptOn = null; el.hidden = true; if (trigger === "long_text") txt.focus(); });
+    if (promptOn !== trigger) { el.hidden = false; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); promptShown(trigger); }
+    promptOn = trigger;
+    el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
   function upsell(kind, need = 0) {
     const el = $("#upsell");
+    if (guest) return; // (a guest sees the sign-up card, above)
     if (!el || !isFree()) return;
     if (!kind || (upsellClosed && kind === "after")) { el.hidden = true; upsellShown = null; return; }
     const f = ctx.free || { weekly: FREE_WEEKLY, remaining: FREE_WEEKLY, resetsAt: Date.now() + 7 * 864e5 };
@@ -267,15 +286,23 @@ export function mountTts(body, host) {
     el.innerHTML = `<div class="up-text"><b>${title}</b><span>Basic removes the limit: whole scripts of up to 10,000 characters at once, with any voice, as often as you like. ${onSale("monthly") ? `${onSale("monthly")} a month on sale now` : `${regular("monthly")} a month`}, cancel any time.</span></div>
       <div class="up-acts"><a class="btn-dark" href="#/buy">Go unlimited</a>${kind === "out" ? `<span class="up-note">or wait until ${when}</span>` : `<button type="button" class="btn-ghost" id="upClose">${kind === "over" ? "I’ll shorten it" : "Not now"}</button>`}</div>`;
     el.querySelector("#upClose")?.addEventListener("click", () => { upsellClosed = true; el.hidden = true; upsellShown = null; if (kind === "over") txt.focus(); });
-    if (upsellShown !== kind) { el.hidden = false; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); } // enters once per new message
+    if (upsellShown !== kind) { el.hidden = false; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); track("paywall_viewed", { reason: PAYWALL_REASON[kind], surface: "tts_inline", price_shown: onSale("monthly") || regular("monthly") }); } // enters once per new message
+    el.querySelector('a[href="#/buy"]').onclick = () => track("paywall_cta_clicked", { reason: PAYWALL_REASON[kind], surface: "tts_inline", price_shown: onSale("monthly") || regular("monthly") });
     upsellShown = kind;
   }
   function paintFree() {
     const el = $("#freeMeter");
     if (!el) return;
+    if (guest) {
+      const g = guestInfo(), pct = Math.max(0, Math.min(100, (g.generationsLeft / g.dailyGenerations) * 100));
+      el.innerHTML = `<div class="fm-top"><span><b>${g.generationsLeft}</b> of ${g.dailyGenerations} free tries left today · no account needed</span><a href="#/login" data-sp-inline="meter">Create free account</a></div>
+        <div class="fm-bar ${g.generationsLeft <= 1 ? "low" : ""}" role="progressbar" aria-valuemin="0" aria-valuemax="${g.dailyGenerations}" aria-valuenow="${g.generationsLeft}" aria-label="Tries left today"><i style="width:${pct}%"></i></div>
+        <div class="fm-sub">${g.generationsLeft > 0 ? `Up to ${g.maxChars.toLocaleString()} characters each, with any voice. Download it as WAV or MP3.` : `You’ve used today’s tries. They come back ${esc(comesBack(g))}.`} A free account gives you 5,000 characters a week.</div>`;
+      return;
+    }
     const f = ctx.free || { weekly: FREE_WEEKLY, used: 0, remaining: FREE_WEEKLY, resetsAt: Date.now() + 7 * 864e5 };
     const pct = Math.max(0, Math.min(100, (f.remaining / f.weekly) * 100));
-    el.innerHTML = `<div class="fm-top"><span><b>${f.remaining.toLocaleString()}</b> of ${f.weekly.toLocaleString()} free characters left this week</span><a href="#/buy">Go unlimited</a></div>
+    el.innerHTML = `<div class="fm-top"><span><b>${f.remaining.toLocaleString()}</b> of ${f.weekly.toLocaleString()} free characters left this week</span><a href="#/buy" data-pw="free_meter">Go unlimited</a></div>
       <div class="fm-bar ${f.remaining <= f.weekly * 0.15 ? "low" : ""}" role="progressbar" aria-valuemin="0" aria-valuemax="${f.weekly}" aria-valuenow="${f.remaining}" aria-label="Free characters left this week"><i style="width:${pct}%"></i></div>
       <div class="fm-sub">${f.remaining > 0 ? "Generate as many voices as you like until it runs out." : "You’ve used this week’s free characters."} Resets ${esc(fmtWeekday(f.resetsAt))}.</div>`;
   }
@@ -287,11 +314,14 @@ export function mountTts(body, host) {
     $("#cav").textContent = calmLabel(S.calm);
     const left = freeLeft(), spent = left !== null && left <= 0;
     if (spent) upsell("out"); else if (upsellShown === "out") upsell(null);
+    if (guest && spent && promptOn !== "guest_limit" && !promptClosed.has("guest_limit")) prompt("guest_limit");
     const ready = !!S.voice && txt.value.trim().length > 0 && !S.busy && !spent;
     go.style.opacity = ready ? 1 : 0.4;
     go.disabled = spent;
-    go.textContent = S.busy ? "Working…" : spent ? "No free characters left this week" : "Generate speech";
-    if (left !== null) cc.textContent = `${txt.value.length.toLocaleString()} / ${Math.min(MAX, Math.max(0, left)).toLocaleString()} left this week`;
+    go.textContent = S.busy ? "Working…" : spent ? (guest ? "No tries left today" : "No free characters left this week") : "Generate speech";
+    if (guest) cc.textContent = `${txt.value.length.toLocaleString()} / ${guestInfo().maxChars.toLocaleString()} characters`;
+    else if (left !== null) cc.textContent = `${txt.value.length.toLocaleString()} / ${Math.min(MAX, Math.max(0, left)).toLocaleString()} left this week`;
+    const cd = $("#ccDock"); if (cd) cd.textContent = guest ? `${txt.value.length.toLocaleString()} / ${guestInfo().maxChars.toLocaleString()} characters · ${guestInfo().generationsLeft} of ${guestInfo().dailyGenerations} tries left today` : left !== null ? `${txt.value.length.toLocaleString()} characters · ${Math.max(0, left).toLocaleString()} free left this week` : `${txt.value.length.toLocaleString()} / ${MAX.toLocaleString()} characters`;
     paintFree();
     paintSelected();
     const rh = $("#resHead"); if (rh) rh.hidden = !S.results.length;
@@ -326,8 +356,8 @@ export function mountTts(body, host) {
   const withDelete = (r) => { r.onDelete = () => { if (confirm("Delete this audio? You can’t get it back.")) drop(r); }; return r; };
   S.results.forEach((r) => { if (!r.onDelete) withDelete(r); liveViews.set(r.id, mountResult(results, r)); });
   // after a reload: bring back the last five generations kept in this browser (not for the free voice, which is never saved)
-  if (ctx.user) {
-    restoreInto(S, ctx.user.id).then((added) => {
+  {
+    (host.ready || Promise.resolve()).then(() => restoreInto(S, uid())).then((added) => {
       added.forEach(withDelete); // (saved audio comes back without its actions)
       if (!results.isConnected) return;
       added.forEach((r) => liveViews.set(r.id, mountResult(results, r)));
@@ -335,7 +365,7 @@ export function mountTts(body, host) {
   }
 
   function drop(r) {
-    if (ctx.user) removeSaved(ctx.user.id, r.id).catch(() => {});
+    removeSaved(uid(), r.id).catch(() => {});
     liveViews.get(r.id)?.remove();
     liveViews.delete(r.id);
     S.results = S.results.filter((x) => x.id !== r.id);
@@ -374,7 +404,12 @@ export function mountTts(body, host) {
     if (!S.voice) return toast("Choose a voice first.");
     if (!(await host.ensureAccess())) return;
     const left = freeLeft();
-    if (left !== null && text.length > left) return upsell(left > 0 ? "over" : "out", text.length);
+    if (guest) { // the limit is explained, with the next step, and the text stays where it is
+      if (left <= 0) return prompt("guest_limit");
+      if (text.length > guestInfo().maxChars) return prompt("long_text");
+      if (promptOn === "long_text" || promptOn === "guest_limit") { $("#upsell").hidden = true; promptOn = null; }
+    }
+    if (!guest && left !== null && text.length > left) return upsell(left > 0 ? "over" : "out", text.length);
     if (upsellShown === "over") upsell(null);
 
     const voice = S.voice;
@@ -387,12 +422,23 @@ export function mountTts(body, host) {
 
     // a free account takes the characters from this week's allowance first (the server decides; given back if it fails or is cancelled)
     let reservation = null;
-    if (left !== null) {
-      try { const rs = await api.post("/api/usage/free/reserve", { chars: text.length }); if (rs.free !== undefined) ctx.free = rs.free; reservation = rs.id || null; }
-      catch (e) { if (e.data && e.data.free) ctx.free = e.data.free; paintControls(); return toast(e.message || "Your free characters couldn’t be checked. Please try again."); }
+    if (guest) { // no account: the server takes one of today's tries (it is given back if nothing is made)
+      track("guest_generate_started", { voice_id: voice.name, chars: text.length, language: lv ? lv.lang : S.language });
+      try { const rs = await api.post("/api/guest/reserve", { chars: text.length }); ctx.guest = rs.guest; reservation = rs.id || null; }
+      catch (e) {
+        if (e.data && e.data.guest) ctx.guest = e.data.guest;
+        paintControls();
+        if (e.data && (e.data.code === "guest_limit" || e.data.code === "address_limit")) return prompt("guest_limit", e.message);
+        if (e.data && e.data.code === "too_long") return prompt("long_text");
+        return toast(e.message || "We couldn’t check today’s free tries. Check your connection and press Generate again.");
+      }
+    } else if (left !== null) {
+      try { const rs = await api.post("/api/usage/free/reserve", { chars: text.length }); if (rs.free !== undefined) ctx.free = rs.free; reservation = rs.id || null; reportFreeUsage(ctx.free); }
+      catch (e) { if (e.data && e.data.free) { ctx.free = e.data.free; reportFreeUsage(ctx.free); } paintControls(); return toast(e.message || "Your free characters couldn’t be checked. Please try again."); }
     }
 
     S.busy = true;
+    const pressedAt = performance.now();
     paintControls();
 
     const r = {
@@ -444,6 +490,7 @@ export function mountTts(body, host) {
       const parts = [];
       let doneChars = 0, rawSec = 0, rawWords = 0, smoothLeft = null;
       const t0 = performance.now();
+      let firstAudioMs = null; // from pressing Generate to the first piece of audio
       r.status = "gen";
       refresh(r);
 
@@ -455,6 +502,7 @@ export function mountTts(body, host) {
         const expected = Math.max(1, words(chunks[i]) / (nat / 60));
 
         await synth(chunks[i], (data) => {
+          if (firstAudioMs === null) firstAudioMs = Math.round(performance.now() - pressedAt);
           bufs.push(data);
           produced += data.length / SR;
           const within = Math.min(0.97, produced / expected);
@@ -493,16 +541,19 @@ export function mountTts(body, host) {
       r.status = "done";
       refresh(r);
       // tell the server it happened (just a count, for the Account page): never the text or the audio
-      api.post("/api/usage/device", { id: reservation || r.id, chars: text.length, seconds: Math.round(seconds) }).catch(() => {});
+      if (!guest) api.post("/api/usage/device", { id: reservation || r.id, chars: text.length, seconds: Math.round(seconds) }).catch(() => {});
       reservation = null; // (kept: it was used)
+      r.chars = text.length;
+      track("generate_completed", { voice_id: voice.kind === "cloned" ? "cloned" : voice.name, chars: text.length, ms_to_first_audio: firstAudioMs === null ? undefined : firstAudioMs, engine: eng === ENGINE_PHONON ? "phonon" : "pocket", tier: tier() });
       if (isFree() && ctx.free && ctx.free.remaining > 0 && ctx.free.remaining <= ctx.free.weekly * 0.4 && !upsellShown) upsell("after"); // most of the week is used: say what Basic changes, once
       // keep it in this browser (the last five), so a reload or a closed tab doesn't lose it
-      if (ctx.user) {
-        saveResult(ctx.user.id, r).catch((e) => { if (e && e.name === "QuotaExceededError") toast("Your browser’s storage is full, so this one wasn’t kept. Download it now."); });
+      {
+        saveResult(uid(), r).catch((e) => { if (e && e.name === "QuotaExceededError") toast("Your browser’s storage is full, so this one wasn’t kept. Download it now."); });
       }
     } catch (err) {
       drop(r);
-      if (reservation) { api.post("/api/usage/free/release", { id: reservation }).then((x) => { ctx.free = x.free; repaint(); }).catch(() => {}); } // nothing was made: the characters come back
+      if (reservation && guest) { api.post("/api/guest/release", { id: reservation }).then((x) => { ctx.guest = x.guest; repaint(); }).catch(() => {}); }
+      else if (reservation) { api.post("/api/usage/free/release", { id: reservation }).then((x) => { ctx.free = x.free; repaint(); }).catch(() => {}); } // nothing was made: the characters come back
       if (r.cancelled || err.message === "cancelled") toast("Generation cancelled.");
       else toast(err.message || "Something went wrong while generating.");
     } finally {
@@ -519,6 +570,17 @@ export function mountTts(body, host) {
     }
   }
   go.addEventListener("click", generate);
+  if (guest) {
+    let draftTimer = null;
+    txt.addEventListener("input", () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => saveDraft({ text: txt.value, voice: S.voice }), 600); });
+    body.addEventListener("click", (e) => { if (e.target.closest("[data-sp-inline]")) promptClicked("meter", { text: txt.value, voice: S.voice }); });
+    setDownloadGate((format) => {
+      if (!mayDownload(format)) { prompt("second_download"); return false; }
+      noteDownload(format);
+      return true;
+    });
+    refreshGuest().then(() => { if (body.isConnected) paintControls(); });
+  } else setDownloadGate(null);
 
   // the library's voice list (a small file from this site), your studio's list changing, and a sample starting or stopping
   function startList() {
@@ -536,7 +598,10 @@ export function mountTts(body, host) {
 
   return {
     refreshVoices() { renderVoices(); paintControls(); }, // the saved cloned voices finished loading
+    generateNow: () => generate(), // (the first-visit guide presses Generate for the person)
+    setText(v) { txt.value = v; S.text = v; fit(); paintControls(); },
     destroy() {
+      setDownloadGate(null);
       offSample();
       window.removeEventListener("kuku:myvoices", onMine);
       stopAllPlayback();

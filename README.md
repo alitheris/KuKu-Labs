@@ -6,7 +6,7 @@ visitor's own device** (in the browser) using the VoiceForge engine
 who has an active plan, and handing the engine to people who are allowed to use it.
 
 - **Live tools:** Text to Speech, Voice Cloning, and the **Voice Enhancer** (see "The Voice Enhancer" below).
-- **Coming soon (UI visible, inactive):** Thumbnail Generator (for YouTube), Voice Cropping, Script Writer.
+- **Planned, not built:** Thumbnail Generator (for YouTube) and Script Writer. They are not in the navigation (the Studio sidebar and the home page list only tools that work); `/thumbnail-generator` remains as a public page that says plainly it isn't available yet.
 - **Plan:** Monthly, **$10**, unlimited text to speech and cloning for one month.
   You activate it by hand after you receive payment (see "Activating people").
 - **Sign-in:** Google only.
@@ -132,8 +132,8 @@ the room echo with **DeepFilterNet3** (a state-of-the-art neural enhancer, full 
 evens out loud and quiet passages → sets the loudness to a broadcast standard (**LUFS**, ITU-R BS.1770) under a **true-peak limiter**
 (never clips). Presets: Podcast, Interview, Noisy place, Voice-over, Light touch; every control can be changed.
 
-**Allowance:** 5 a month (each up to 10 minutes) for any signed-in account; 30 a month (each up to 30 minutes) while a plan is active.
-Counted per calendar month (UTC). Change the numbers in `ENHANCE_LIMITS` in `server/utils/config.js` (and the wording in `server/legal/content.js`).
+**Allowance:** free and unlimited for every signed-in account, with or without a plan; one recording can be up to 30 minutes. Runs are still
+counted per calendar month (UTC), only so the Account page can show them. The limit is `ENHANCE_MAX_SECONDS` in `server/utils/config.js`; every page and the Terms take the number from there (see "One source of truth" below).
 
 **How it's built / verified:** the three neural networks are the official DeepFilterNet3 release (MIT / Apache-2.0, in
 `public/assets/models/dfn3/` with their licences, 8.6 MB, downloaded once then cached by the browser). The signal processing around them
@@ -316,13 +316,13 @@ It is Google's own snippet in a file, because the security policy runs no inline
 
 A multitrack audio editor that opens in its own tab (Studio → Voice Editor → **Launch my studio**). Desktop only: on a phone it shows a message.
 Free to open for every signed-in account. Inside it people can import audio, use their saved Text to Speech generations, generate speech
-(the same allowance as Text to Speech: one free voice, unlimited with Basic), arrange clips on tracks, trim, split, fade, remove silences,
+(the same allowance as Text to Speech: 5,000 characters a week on a free account, unlimited with Basic), arrange clips on tracks, trim, split, fade, remove silences,
 close gaps, normalize, enhance a clip (free; counted with `source: "editor"`) and export MP3 (128–320 kbps) or WAV (16/24/32-bit float)
 at 22.05–96 kHz, mono or stereo. Projects and their audio are kept in the browser (IndexedDB `kuku-editor`); nothing is uploaded.
 Code: `public/editor.html`, `assets/js/editor.js` (interface), `ed-audio.js` (playback, mixing, analysis), `ed-generate.js`, `ed-store.js`, `encode.js` (WAV/MP3), `mp3-worker.js`.
 
 **Voice Enhancer:** free and unlimited for everyone (recordings up to 30 minutes). Runs are only counted, for the Account page.
-Set in `ENHANCE_LIMITS` (`server/utils/config.js`); the server enforces both limits in one atomic step.
+The recording length is `ENHANCE_MAX_SECONDS` in `server/utils/config.js`; the server refuses a longer one.
 
 **The logo animation** (`assets/js/brand-intro.js`) is SVG + Web Animations with a sound made live by the Web Audio API (no video or audio file).
 It plays while the editor opens and once after a new account is created (`/#/studio?welcome=1`). Browsers only allow sound after a click,
@@ -340,7 +340,7 @@ the served engine matches its source).
 copies at once was tried (November 2026) and taken out again: people heard cloned voices cut and glitch and the voices sound less natural.
 Don't bring it back without listening tests on real devices first.
 
-What keeps generation quick today: each on-device generation is limited to **10,000 characters** with a plan (about ten minutes of speech; 5,000 for the free voice), so it finishes in a
+What keeps generation quick today: each on-device generation is limited to **10,000 characters** with a plan (about ten minutes of speech; a free account has 5,000 characters a week in all), so it finishes in a
 reasonable time on most devices. Real multi-threading would need a different runtime build or a newer
 ONNX Runtime and must be tested against the real engine on a staging deploy first.
 
@@ -455,22 +455,67 @@ netlify.app address and the cookie isn't there. To fix it for good:
 The server now also moves anyone who starts sign-in on a different address to the `APP_URL` one first, and the page tidies
 Google's long parameters out of the address bar. `/api/setup-check` shows `APP_URL` next to the address you opened.
 
-## 4c. The free voice
+## 4c. One source of truth for prices and limits
 
-Every account that has **never had a plan** can make **one free voice**: a single Text to Speech generation of
-up to **5,000 characters**, once. Voice cloning is not included. After logging in, Text to Speech shows a
-"Make your free voice" card; pressing the button loads the model and opens a one-generation Studio.
-The voice is not saved, so the page tells people to download it (and warns before they close the page if they haven't).
+Every number a visitor is told comes from `server/utils/config.js`, where the server enforces it:
 
-How it is enforced: **the server** decides who may have it. Claiming is atomic (two tabs can't both get it), and the
-voice engine is only delivered during a 60-minute window after claiming; finishing the voice, or the hour running out,
-closes it for good. **The page** enforces the 5,000-character limit and "generate once", because the model runs on the
-visitor's own device — so a determined developer could get around those two, and someone could make several Google
-accounts to get several free voices (the Terms forbid it, but it can't be technically prevented). To change it, edit
-`TRIAL_CHARS` and `TRIAL_WINDOW_MS` in `server/utils/config.js`, and the wording in `server/legal/content.js`.
-Accounts that already had a plan are not offered a free voice, and paying accounts never see it.
+| What | Constant | Today |
+|---|---|---|
+| Free allowance | `FREE_WEEKLY_CHARS` | 5,000 characters a week (Monday 00:00 UTC to Monday) |
+| One generation, with a plan | `DEVICE_MAX_CHARS` | 10,000 characters |
+| One recording in the Voice Enhancer | `ENHANCE_MAX_SECONDS` | 30 minutes (free and unlimited for every account) |
+| Basic plan | `PLANS` | $10 a month, $100 a year |
 
----
+`server/utils/facts.js` turns those into the words the surfaces use. The page copy (`scripts/seo-content.js`) never types a price or a
+limit: it writes `{{FREE_CHARS}}`, `{{MAX_CHARS}}`, `{{ENH_MIN}}`, `{{PRICE_M}}`, `{{PRICE_Y}}`, `{{SAVE_Y}}`, and the build fills them in. The
+Terms, `llms.txt`, `ai-catalog.json` and the structured data read the same module. To change a price or a limit: change `config.js`, run
+`npm run build:seo`, and `npm test`. `tests/facts.test.js` reads every public page, the Terms, `llms.txt`, `ai-catalog.json`, this README and
+the browser's own constants, and fails if any of them states a different number, says a plan is required, gives the Voice Enhancer a
+monthly quota, or offers a manual "contact us to pay" route.
+
+(The single-generation trial described here in earlier versions no longer exists: a free account now has the weekly allowance, see
+"Free accounts: 5,000 characters a week".)
+
+## 4d. Measurement: the funnel events
+
+`window.kukuTrack(name, params)` (`public/assets/js/gtag.js`; `track()` in `public/assets/js/track.js` for the app's modules) sends one event to
+Google Analytics **and** to the site's own log (`POST /api/events` → the `events` table), which ad blockers don't stop and you can query.
+The allowlist of names and parameters is `SPEC` in `server/utils/events.js`; the server drops anything else. An event holds figures
+(characters, a voice id, a plan), never text or audio. A visitor who isn't signed in is counted by a code made from their IP address and
+browser type with a random salt that is deleted every day: the IP address is not stored and nothing is placed on their device.
+
+| Event | Fires today from | Notes |
+|---|---|---|
+| `landing_view` | every page load (`gtag.js`) | `page_type`, `referrer_group`, `utm_*` |
+| `generate_completed` | Text to Speech, when the audio is ready | `voice_id`, `chars`, `ms_to_first_audio`, `engine`, `tier` |
+| `download_clicked` | a result's Download menu | `format`, `tier`, `chars` |
+| `sign_up` | **the server**, when the account row is created; the browser adds `entry_page` | once per account |
+| `activation` | the first time a finished generation is played | once per account |
+| `free_usage_80`, `free_limit_reached` | after the server answers a free reservation | once a week each |
+| `paywall_viewed`, `paywall_cta_clicked` | the upgrade card in Text to Speech, the free meter, the Studio badge, the pricing page's plan buttons | `reason`, `surface`, `price_shown` |
+| `pricing_viewed` | `/pricing` (and its monthly/yearly switch) | `billing_toggle` |
+| `begin_checkout`, `checkout_failed` | the Buy screen; coming back from Stripe without paying | `provider`, `plan`, `billing`, `value` / `code` |
+| `purchase` | **the server**, after a paid invoice switched a plan on | one per Stripe invoice id (webhook repeats and the "did it go through?" check can't double it); `renewal: 1` on renewals |
+| `subscription_cancelled` | **the server**, when a subscription ends | one per subscription |
+| `share_clicked` | a result's Share button | `surface` |
+| `guest_generate_started`, `signup_prompt_shown`, `signup_prompt_clicked`, `onboarding_completed`, `calculator_used`, `redeem_success`, `share_link_opened` | **nothing yet** | accepted by the server; the features that fire them (guest mode, sign-up prompts, onboarding, the calculator, purchase codes, share links) are not built yet |
+
+**Admin → Funnel** shows people at each step (visitors → guest generations → sign-ups → activated → paywall views → checkouts → paid) for
+7, 30 or 90 days, next to the period before. To also send the two server-side events to Google Analytics, set `GA4_API_SECRET` (see `.env.example`).
+
+**Not done yet (legal):** Google Analytics still loads before any consent choice. EU/UK visitors need a consent banner and consent mode
+before that is lawful; it is the first item of the compliance sprint. The site's own log places nothing on the device.
+
+### Baseline (recorded 10 November 2026, before these changes)
+
+| Measure | Value | Source |
+|---|---|---|
+| Accounts created | about 380 | owner's count |
+| Paid subscriptions | 0 | owner's count |
+| URLs in `sitemap.xml` | 125 | the file |
+| Search clicks | 26, of which 21 from Pakistan | owner's Search Console |
+| Of the 380, how many ever finished a generation | **unknown**: nothing measured it. `SELECT COUNT(DISTINCT user_id) FROM tts_usage` on the live database answers it today | to fill in |
+| Sessions, impressions, average position, Bing data | not recorded | to fill in from GA4, Search Console and Bing Webmaster Tools |
 
 ## 4a. Privacy Policy, Terms and Google's branding check
 
@@ -578,7 +623,7 @@ them, they press *Check again* (or just reopen the tab) — no re-login needed.
 - Cloned voices are stored **in the person's own browser**, per account — only the
   voice "fingerprint" is kept, not their recording. Clearing browser data removes them.
 - Languages: English, German, Italian, Portuguese, Spanish (what the engine ships).
-- The per-generation limits are **10,000 characters with a plan** (`MAX_CHARS` in `public/assets/js/state.js` and `DEVICE_MAX_CHARS` in `server/utils/config.js`) and **5,000 for the free voice** (`TRIAL_CHARS`). Generations are unlimited in number.
+- The per-generation limits are **10,000 characters with a plan** (`MAX_CHARS` in `public/assets/js/state.js` and `DEVICE_MAX_CHARS` in `server/utils/config.js`) and, on a free account, **5,000 characters a week in all** (`FREE_WEEKLY_CHARS` in `server/utils/config.js`). Generations are unlimited in number.
 - If you edit `server/engine/inference-worker.js`, run `npm run build:engine`.
 - **Content-Security-Policy.** The pages people type into never allow string evaluation. The voice-engine worker is the one exception: its tokenizer library (`sentencepiece.js`) builds helper functions with `new Function(...)` at start-up, so the worker is served with its own policy that adds `'unsafe-eval'`. A worker runs under the policy in *its own* response, so this doesn't loosen the pages, and the worker has no access to the page, your cookies or the account. The policy lives in one place, `server/utils/csp.js`; `netlify.toml` must match it (a test checks that). If the browser console ever shows "violates Content Security Policy", the blocked address belongs there.
   address belongs in `server/utils/csp.js` **and** `netlify.toml` (keep the two the same).

@@ -234,6 +234,49 @@ const SCHEMA = [
     key TEXT PRIMARY KEY,
     value TEXT
   )`,
+  // The funnel event log (server/utils/events.js): a name, the time, the page and a few small figures. Never text or audio, never an IP address.
+  // dedup_key makes an event once-only (one purchase per paid invoice, one sign_up per account).
+  `CREATE TABLE IF NOT EXISTS events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    user_id TEXT,
+    visitor TEXT,
+    page TEXT,
+    params TEXT,
+    dedup_key TEXT UNIQUE,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_events_name_time ON events(name, created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_events_user ON events(user_id)`,
+  // Tries without an account (server/utils/guest.js): when, how many characters, the device's random id and a keyed hash of the address.
+  // Never the text or the audio, never the address itself. Rows older than two days are deleted.
+  `CREATE TABLE IF NOT EXISTS guest_usage (
+    id TEXT PRIMARY KEY,
+    device TEXT NOT NULL,
+    ip TEXT NOT NULL,
+    chars INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_guest_device ON guest_usage(device, created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_guest_ip ON guest_usage(ip, created_at)`,
+  // Emailed sign-in links (server/routes/auth-email.js): only a hash of the link is kept; single-use; 15 minutes.
+  `CREATE TABLE IF NOT EXISTS login_tokens (
+    token_hash TEXT PRIMARY KEY,
+    email TEXT NOT NULL,
+    nonce_hash TEXT,
+    ip TEXT,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    used_at INTEGER
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_login_tokens_email ON login_tokens(email, created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_login_tokens_ip ON login_tokens(ip, created_at)`,
+  // Wrong passwords, per email: each further try has to wait longer (server/utils/passwords.js)
+  `CREATE TABLE IF NOT EXISTS login_failures (
+    key TEXT PRIMARY KEY,
+    count INTEGER NOT NULL,
+    last_at INTEGER NOT NULL
+  )`,
 ];
 
 let ready = null;
@@ -244,7 +287,7 @@ function ensureSchema() {
       // "CREATE TABLE IF NOT EXISTS" never adds columns to a table that already exists, so a
       // database made by an earlier version is upgraded here, once, the first time it's opened.
       const have = (await client.execute(`SELECT name FROM pragma_table_info('users')`)).rows.map((r) => r.name);
-      for (const [col, type] of [["trial_claimed_at", "INTEGER"], ["trial_used_at", "INTEGER"], ["email_opt_out", "INTEGER DEFAULT 0"], ["unsub_token", "TEXT"], ["stripe_customer_id", "TEXT"], ["stripe_subscription_id", "TEXT"], ["sub_status", "TEXT"], ["sub_plan", "TEXT"], ["sub_cancel_at_period_end", "INTEGER DEFAULT 0"], ["sub_renews_at", "INTEGER"], ["referred_by", "TEXT"], ["referred_via", "TEXT"], ["referred_at", "INTEGER"], ["banned_at", "INTEGER"]]) {
+      for (const [col, type] of [["trial_claimed_at", "INTEGER"], ["trial_used_at", "INTEGER"], ["email_opt_out", "INTEGER DEFAULT 0"], ["unsub_token", "TEXT"], ["stripe_customer_id", "TEXT"], ["stripe_subscription_id", "TEXT"], ["sub_status", "TEXT"], ["sub_plan", "TEXT"], ["sub_cancel_at_period_end", "INTEGER DEFAULT 0"], ["sub_renews_at", "INTEGER"], ["referred_by", "TEXT"], ["referred_via", "TEXT"], ["referred_at", "INTEGER"], ["banned_at", "INTEGER"], ["password_hash", "TEXT"], ["password_set_at", "INTEGER"], ["signup_method", "TEXT"], ["use_case", "TEXT"], ["onboarded_at", "INTEGER"]]) {
         if (!have.includes(col)) await client.execute(`ALTER TABLE users ADD COLUMN ${col} ${type}`);
       }
       const tts = (await client.execute(`SELECT name FROM pragma_table_info('tts_usage')`)).rows.map((r) => r.name);
