@@ -9,6 +9,7 @@ const { usedThisMonth } = require("./enhance");
 const P = require("../utils/pricing");
 const { freeUsedThisWeek } = require("./usage");
 const Events = require("../utils/events");
+const CloudUsage = require("../utils/cloud-usage");
 
 const router = express.Router();
 const STATE_COOKIE = "kuku_oauth_state";
@@ -124,6 +125,7 @@ async function me(req, res) {
     onboarding: { needed: !req.user.onboarded_at && !(await db.get(`SELECT 1 AS x FROM tts_usage WHERE user_id = ? LIMIT 1`, [req.user.id])), useCase: req.user.use_case || null },
     plan: planInfo(req.user),
     free: freeInfo(req.user, await freeUsedThisWeek(req.user.id)), // the free weekly allowance (null with a plan)
+    cloud: await CloudUsage.info(req.user), // the cloud voices this month: { tier, limit, used, remaining, resetsAt, clones }
     enhance, // the Voice Enhancer (free and unlimited): { unlimited, used this month, maxSeconds, resetsAt }
     config,
   });

@@ -27,6 +27,7 @@ export const ctx = {
       ctx.free = j.free || null;
       ctx.enhance = j.enhance || null;
       ctx.onboarding = j.onboarding || null;
+      ctx.cloud = j.cloud || null; // this month's cloud characters { tier, limit, used, remaining, resetsAt, clones }
       ctx.config = j.config || {};
       ctx.setHint(!!j.user);
     } catch (e) {

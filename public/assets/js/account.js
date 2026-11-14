@@ -17,8 +17,10 @@ function freeVoiceRow(free) {
   return free ? `<div class="acct-row"><span>Free this week</span><b>${free.remaining.toLocaleString()} of ${free.weekly.toLocaleString()} characters left</b></div>` : "";
 }
 
-const priceOf = (plan) => (plan === "yearly" ? `${regular("yearly")} a year` : `${regular("monthly")} a month`);
-const planName = (plan) => (plan === "yearly" ? "Basic (yearly)" : "Basic");
+const priceOf = (plan) => `${regular(plan && regularKnown(plan) ? plan : "monthly")} ${/yearly$/.test(plan || "") ? "a year" : "a month"}`;
+const regularKnown = (plan) => ["monthly", "yearly", "pro_monthly", "pro_yearly"].includes(plan);
+const planName = (plan) => `${/^pro/.test(plan || "") ? "Pro" : "Basic"}${/yearly$/.test(plan || "") ? " (yearly)" : ""}`;
+const cloudRow = () => { const c = ctx.cloud; return c && c.limit ? `<div class="acct-row"><span>Cloud characters</span><b>${c.remaining.toLocaleString()} of ${c.limit.toLocaleString()} left this month</b></div>` : ""; };
 
 function planView(plan, free) {
   const sub = plan && plan.subscription;
@@ -26,7 +28,7 @@ function planView(plan, free) {
     const d = plan.daysLeft;
     const live = !!(sub && sub.live);
     const when = live && sub.renewsAt ? fmtDate(sub.renewsAt) : fmtDate(plan.expiresAt);
-    const lines = [`<div class="acct-row"><span>Plan</span><b>${planName(sub && sub.plan)}</b></div>`];
+    const lines = [`<div class="acct-row"><span>Plan</span><b>${planName(sub ? sub.plan : plan.tier === "pro" ? "pro_monthly" : "monthly")}</b></div>`, cloudRow()];
     let note;
     if (live && sub.cancelAtPeriodEnd) {
       lines.push(`<div class="acct-row"><span>Ends on</span><b>${when}</b></div>`);
@@ -54,7 +56,7 @@ function planView(plan, free) {
     tag: "off",
     label: "No plan yet",
     lines: [`<div class="acct-row"><span>Plan</span><b>None</b></div>`, freeVoiceRow(free)],
-    note: `${payEnabled() ? "Subscribe to the Basic plan" : "Contact us to activate the Basic plan"}: ${bothPlans()}, for unlimited text to speech and unlimited voice cloning. The Voice Enhancer is free for everyone. It renews automatically and you can cancel any time.`,
+    note: `${payEnabled() ? "Subscribe to Basic" : "Contact us to activate Basic"}: ${bothPlans()}, for unlimited private text to speech and voice cloning, plus ${(((ctx.config || {}).cloud || {}).limits || { basic: 100000 }).basic.toLocaleString()} premium cloud characters a month. Pro adds ${(((ctx.config || {}).cloud || {}).limits || { pro: 2000000 }).pro.toLocaleString()} cloud characters a month. The Voice Enhancer is free for everyone. Plans renew automatically and you can cancel any time.`,
   };
 }
 
@@ -153,7 +155,7 @@ export function mount(view, { params } = {}) {
       <p class="acct-note">${pv.note}</p>
       <div class="acct-btns">
         ${active ? `<a class="btn-dark" href="#/studio" style="${btn}">Open Studio</a>` : ""}
-        ${payEnabled() && !live ? `<a class="${active ? "btn-ghost" : "btn-dark"}" href="#/buy" style="${btn}">${active ? "Subscribe to keep going" : ended ? "Subscribe again" : "Subscribe to the Basic plan"}</a>` : ""}
+        ${payEnabled() && !live ? `<a class="${active ? "btn-ghost" : "btn-dark"}" href="#/buy" style="${btn}">${active ? "Subscribe to keep going" : ended ? "Subscribe again" : "See the plans"}</a>` : ""}
         ${live && !sub.cancelAtPeriodEnd ? `<button class="pillbtn" id="subCancel">Cancel subscription</button>` : ""}
         ${live && sub.cancelAtPeriodEnd ? `<button class="btn-ghost" id="subResume" style="${btn}">Keep my subscription</button>` : ""}
         ${href ? `<a class="btn-ghost" href="${esc(href)}" target="_blank" rel="noopener" style="${btn}">Questions? Contact us</a>` : ""}

@@ -31,6 +31,7 @@ const stripeRoutes = require("./routes/stripe");
 const events = require("./routes/events");
 const guest = require("./routes/guest");
 const authEmail = require("./routes/auth-email");
+const cloud = require("./routes/cloud-voices");
 
 const app = express();
 app.set("trust proxy", 1);
@@ -73,8 +74,9 @@ app.use(
 // before the JSON parser. It is not a browser request: the signature is its only way in, and it is checked first.
 app.post("/api/stripe/webhook", express.raw({ type: "application/json", limit: "1mb" }), stripeRoutes.webhook);
 
-// Requests are small (100 KB).
-app.use(express.json({ limit: "100kb" }));
+// Requests are small (100 KB). One exception: creating a cloud-cloned voice carries two short recordings (up to about 4 MB).
+const smallJson = express.json({ limit: "100kb" }), cloneJson = express.json({ limit: "6mb" });
+app.use((req, res, next) => (req.method === "POST" && req.path === "/api/cloud/clones" ? cloneJson : smallJson)(req, res, next));
 app.use(cookieParser());
 
 // ----------------------------------------------------------- CSRF: same-origin only
@@ -132,6 +134,9 @@ app.use("/api/auth/magic", limiter(12, 15 * 60 * 1000)); // sign-in links: askin
 app.use("/api/auth/password", limiter(20, 15 * 60 * 1000));
 app.use("/api/auth", authEmail);
 app.use("/api/guest", limiter(90, 10 * 60 * 1000), guest); // Text to Speech without an account
+app.post("/api/cloud/clones", limiter(10, 60 * 60 * 1000), cloud.createClone); // a cloud-cloned voice (its own, larger body limit: see above)
+app.use("/api/cloud/speak", limiter(240, 10 * 60 * 1000));
+app.use("/api/cloud", limiter(600, 10 * 60 * 1000), cloud.router); // premium cloud voices
 app.use("/api/affiliate", limiter(240, 10 * 60 * 1000), affiliate);
 app.use("/api/admin/affiliates", affiliateAdmin);
 app.use("/api/admin/coupons", couponsAdmin);

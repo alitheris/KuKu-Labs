@@ -665,3 +665,11 @@ server/                 Express API (sign-in, plans, admin, engine delivery)
 netlify/functions/api.js  runs the same server on Netlify
 tests/                  server and engine-worker tests
 ```
+
+## Search and AI assistants
+
+- **Every public page is real HTML**, including the home page: search engines and AI assistants that don't run JavaScript (ChatGPT, Perplexity, Claude) read the same words people see.
+- **Premium voice pages** (`/premium-ai-voices`, `/urdu-text-to-speech`, `/hindi-text-to-speech`, `/arabic-text-to-speech`) are written in `scripts/seo-cloud-pages.js`. Their voice lists come from `scripts/data/cloud-voices.json`, a snapshot of the real catalog. Refresh it with `npm run build:cloud-voices` (needs `SPEECHIFY_API_KEY` in `.env`), then `npm run build:seo`.
+- **For AI assistants:** `/llms.txt` (summary), `/llms-full.txt` (every page's answer and FAQ), `/pricing.md` (every plan in plain text), `/ai-catalog.json`. All are made from the same facts as the pages, so they can't disagree.
+- **IndexNow:** after each production deploy, `scripts/indexnow.js` tells Bing (which feeds ChatGPT search and Copilot) and the other IndexNow engines about every URL in the sitemap. The key file is `/<key>.txt` (public by design).
+- **Do once, by hand:** verify the site in Google Search Console and Bing Webmaster Tools and submit `https://kukulabs.online/sitemap.xml` in both.

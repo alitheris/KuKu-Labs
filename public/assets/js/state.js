@@ -4,8 +4,10 @@ import { DEFAULT_LANGUAGE } from "./engine.js";
 export const MAX_CHARS = 10000; // per on-device generation with a plan (a free account: up to 5,000 characters a week in all, kept by the server)
 
 export const TOOLS = [
-  { id: "tts", label: "Text to Speech", desc: "Turn any text into lifelike speech.", live: true },
-  { id: "clone", label: "Voice Cloning", desc: "Create a digital voice from a short sample.", live: true },
+  { id: "tts", label: "Private Text to Speech", desc: "Lifelike speech made on your device. Your text never leaves it.", live: true },
+  { id: "clone", label: "Private Voice Cloning", desc: "A digital voice from a short sample, made and kept on your device.", live: true },
+  { id: "ctts", label: "Cloud Text to Speech", desc: "Premium voices in 48 languages.", live: true, cloud: true },
+  { id: "cclone", label: "Cloud Voice Cloning", desc: "A voice of your own, in 48 languages.", live: true, cloud: true },
   { id: "enh", label: "Voice Enhancer", desc: "Studio-grade clean-up: noise, echo, volume and loudness.", live: true },
   { id: "thumb", label: "Thumbnail Generator", desc: "Create eye-catching YouTube thumbnails from one idea." },
   { id: "editor", label: "Voice Editor", desc: "A multitrack studio: arrange, trim, clean up and export your voices.", live: true },
@@ -36,6 +38,7 @@ export const S = {
   phononOff: false, // the fast voices couldn't start in this session: classic voices are used instead
   clone: { name: "", file: null, consent: false, language: DEFAULT_LANGUAGE },
   busy: false,
+  cloud: { voice: null, text: "", language: "", results: [], clones: [], busy: false, restoredFor: null }, // the cloud tools (see cloud.js)
 };
 
 export function resetForUser() {
@@ -49,4 +52,6 @@ export function resetForUser() {
   S.busy = false;
   S.fastError = "";
   S.clone = { name: "", file: null, consent: false, language: DEFAULT_LANGUAGE };
+  S.cloud.results.forEach((r) => r.url && URL.revokeObjectURL(r.url));
+  S.cloud = { voice: null, text: "", language: "", results: [], clones: [], busy: false, restoredFor: null };
 }

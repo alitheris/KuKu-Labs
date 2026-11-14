@@ -63,7 +63,7 @@ module.exports = fillDeep([
       ] },
     ],
     related: ["unlimited-text-to-speech", "voices", "voice-cloning"],
-    updated: "2026-10-24",
+    updated: "2026-11-14",
     priority: "0.9",
   },
   {
@@ -120,7 +120,7 @@ module.exports = fillDeep([
       ] },
     ],
     related: ["how-to-clone-a-voice", "text-to-speech", "voice-enhancer"],
-    updated: "2026-10-24",
+    updated: "2026-11-14",
     priority: "0.9",
   },
   {
@@ -154,7 +154,7 @@ module.exports = fillDeep([
       { q: "How long does it take?", a: "It depends on your device. A modern computer processes speech several times faster than real time; a very long file on a phone will be slower, so use a computer for 30-minute files." },
     ],
     related: ["text-to-speech", "voice-cloning", "pricing", "remove-background-noise-from-audio"],
-    updated: "2026-10-16",
+    updated: "2026-11-14",
     priority: "0.9",
   },
   {
@@ -188,7 +188,7 @@ module.exports = fillDeep([
       { q: "Can I edit audio I recorded myself?", a: "Yes. Drag in any WAV, MP3, M4A, OGG or FLAC file, or a video with sound, and edit it on the timeline like any other clip." },
     ],
     related: ["text-to-speech", "voice-enhancer", "pricing"],
-    updated: "2026-10-26",
+    updated: "2026-11-14",
     priority: "0.9",
   },
   {
@@ -217,43 +217,45 @@ module.exports = fillDeep([
       { q: "What can I use today?", a: "Text to speech with {{FREE_CHARS}} free characters a week, voice cloning, and a voice enhancer that is free and unlimited." },
     ],
     related: ["voice-enhancer", "text-to-speech", "pricing"],
-    updated: "2026-10-16",
+    updated: "2026-11-14",
     priority: "0.5",
   },
   {
     slug: "pricing",
     title: "Pricing — Free to Try, {{PRICE_M}} a Month | KUKU Labs",
-    description: "Free to try. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, renewing until you cancel. Pro, with scripts and thumbnails, is coming soon.",
+    description: "Free to try. Basic is {{PRICE_M}} a month with {{CLOUD_BASIC}} premium cloud characters. Pro is {{PRICE_PRO_M}} a month with {{CLOUD_PRO}}. Cancel any time.",
     kicker: "Pricing",
     h1: "Free to try. Simple plans after that.",
-    lead: "Try text to speech with no account, or create a free account and use the free tools straight away. When you want more, Basic gives you unlimited text to speech and unlimited voice cloning for {{PRICE_M}} a month, or {{PRICE_Y}} a year. It renews automatically, and you can cancel any time.",
+    lead: "Try text to speech with no account, or create a free account and use the free tools straight away. Both plans make private text to speech and voice cloning unlimited, and add premium cloud voices in 48 languages: Basic ({{PRICE_M}} a month) includes {{CLOUD_BASIC}} cloud characters a month, Pro ({{PRICE_PRO_M}} a month) includes {{CLOUD_PRO}}. Plans renew automatically, and you can cancel any time.",
     cta: { label: "Buy plan", href: "#plans" },
     cta2: { label: "Try it — no sign-up", href: "/#/studio" },
     plansTitle: "Choose your plan",
     plans: [
-      { key: "free", name: "Free", price: { monthly: "$0", yearly: "$0" }, per: { monthly: "forever", yearly: "forever" }, alt: { monthly: "With a free account", yearly: "With a free account" }, items: ["{{FREE_CHARS}} free text-to-speech characters every week, as many generations as you like", "Voice cloning: speaking with your cloned voices uses the same {{FREE_CHARS}} characters", "Unlimited voice enhancing, up to {{ENH_MIN}} minutes each", "The Voice Editor: a multitrack studio, free to open", "Hear a sample of all {{VOICES}} voices in the Voice Library"], button: { label: "Try it free", href: "/#/login" } },
-      { key: "basic", name: "Basic", featured: true, price: { monthly: "{{PRICE_M}}", yearly: "{{PRICE_Y}}" }, per: { monthly: "a month", yearly: "a year" }, alt: { monthly: "or {{PRICE_Y}} a year: save {{SAVE_Y}}", yearly: "about {{PRICE_Y_PER_M}} a month · save {{SAVE_Y}}" }, items: ["Unlimited text to speech, up to {{MAX_CHARS}} characters each", "Unlimited voice cloning: clone as many voices as you like and speak with them with no limit", "{{VOICES}} voices in five languages, each with a sample", "The Voice Editor, with unlimited voice generation inside it", "Unlimited voice enhancing (free for everyone)", "MP3 and WAV downloads", "Your last 5 generations kept in your browser", "Renews automatically · cancel any time"], button: { label: { monthly: "Subscribe · {{PRICE_M}} a month", yearly: "Subscribe · {{PRICE_Y}} a year" }, href: { monthly: "/#/buy?plan=monthly", yearly: "/#/buy?plan=yearly" } } },
-      { key: "pro", name: "Pro", soon: true, price: { monthly: "$20", yearly: "$200" }, per: { monthly: "a month", yearly: "a year" }, alt: { monthly: "or $200 a year: save $40", yearly: "about $16.67 a month · save $40" }, items: ["Everything in Basic", "Script Writer: 10 scripts a month, about 15–18 minutes each", "Thumbnail Generator: 10 professional YouTube thumbnails a month"], button: { label: "Coming soon" } },
+      { key: "free", name: "Free", price: { monthly: "$0", yearly: "$0" }, per: { monthly: "forever", yearly: "forever" }, alt: { monthly: "With a free account", yearly: "With a free account" }, items: ["Private text to speech: {{FREE_CHARS}} characters every week, as many generations as you like", "Private voice cloning, within the same {{FREE_CHARS}} characters", "Hear a sample of every premium cloud voice", "Unlimited voice enhancing, up to {{ENH_MIN}} minutes each", "The Voice Editor: a multitrack studio, free to open"], button: { label: "Try it free", href: "/#/login" } },
+      { key: "basic", name: "Basic", featured: true, price: { monthly: "{{PRICE_M}}", yearly: "{{PRICE_Y}}" }, per: { monthly: "a month", yearly: "a year" }, alt: { monthly: "or {{PRICE_Y}} a year: save {{SAVE_Y}}", yearly: "about {{PRICE_Y_PER_M}} a month · save {{SAVE_Y}}" }, items: ["Unlimited private text to speech, up to {{MAX_CHARS}} characters each", "Unlimited private voice cloning", "{{CLOUD_BASIC}} premium cloud characters a month, for cloud text to speech and cloud voice cloning together", "Every premium cloud voice, in 48 languages", "Up to {{CLOUD_CLONES_BASIC}} cloud-cloned voices", "The Voice Editor, with unlimited voice generation inside it", "MP3 and WAV downloads", "Renews automatically · cancel any time"], button: { label: { monthly: "Subscribe · {{PRICE_M}} a month", yearly: "Subscribe · {{PRICE_Y}} a year" }, href: { monthly: "/#/buy?plan=monthly", yearly: "/#/buy?plan=yearly" } } },
+      { key: "pro", name: "Pro", price: { monthly: "{{PRICE_PRO_M}}", yearly: "{{PRICE_PRO_Y}}" }, per: { monthly: "a month", yearly: "a year" }, alt: { monthly: "or {{PRICE_PRO_Y}} a year: save {{SAVE_PRO_Y}}", yearly: "save {{SAVE_PRO_Y}} on twelve months" }, items: ["Everything in Basic", "{{CLOUD_PRO}} premium cloud characters a month, for cloud text to speech and cloud voice cloning together", "Every premium cloud voice, in 48 languages", "Up to {{CLOUD_CLONES_PRO}} cloud-cloned voices", "Renews automatically · cancel any time"], button: { label: { monthly: "Subscribe · {{PRICE_PRO_M}} a month", yearly: "Subscribe · {{PRICE_PRO_Y}} a year" }, href: { monthly: "/#/buy?plan=pro_monthly", yearly: "/#/buy?plan=pro_yearly" } } },
     ],
     steps: [
       { t: "Create a free account", d: "Sign in with a link we email you, or with Google. Your account is created the first time you sign in, and the free tools work straight away." },
-      { t: "Pay on Stripe’s secure page", d: "Press “Subscribe”, choose monthly or yearly, and pay on Stripe’s checkout. Your plan switches on automatically as soon as the payment is confirmed." },
+      { t: "Pay on Stripe’s secure page", d: "Press “Subscribe”, choose Basic or Pro, monthly or yearly, and pay on Stripe’s checkout. Your plan switches on automatically as soon as the payment is confirmed." },
       { t: "Renew or cancel", d: "Your plan renews automatically each month or year. Cancel any time from your Account page and keep your plan until the period you paid for ends." },
     ],
     features: [],
     note: { t: "You always see the price first.", d: "You pay on Stripe’s secure page and your plan switches on automatically. We never see your card details. Your subscription renews until you cancel, and you can cancel any time from your Account page. See our Terms for payment and refunds." },
     faq: [
       { q: "What do I get for free?", a: "{{FREE_CHARS}} text-to-speech characters every week (as many generations as you like), voice cloning within those characters, and unlimited voice enhancing, each recording up to {{ENH_MIN}} minutes. You can also hear a sample of every voice in the Voice Library." },
-      { q: "What does Basic include?", a: "Unlimited text to speech (up to {{MAX_CHARS}} characters each), unlimited voice cloning (clone as many voices as you like and speak with them with no limit), {{VOICES}} voices in five languages, unlimited generation in the Voice Editor, and your last 5 generations kept in your browser." },
-      { q: "Is there a yearly plan?", a: "Yes. Basic is {{PRICE_Y}} a year, about {{PRICE_Y_PER_M}} a month. That saves {{SAVE_Y}} compared with paying {{PRICE_M}} twelve times. It renews automatically each year until you cancel." },
-      { q: "What is Pro?", a: "Pro is coming soon, at $20 a month or $200 a year (saving $40). It will include everything in Basic plus 10 scripts a month of about 15–18 minutes and 10 professional YouTube thumbnails a month. It can’t be bought yet, and details may change before it launches." },
+      { q: "What does Basic include?", a: "Unlimited private text to speech (up to {{MAX_CHARS}} characters each) and unlimited private voice cloning, which run on your device, plus {{CLOUD_BASIC}} premium cloud characters a month for the cloud voices and cloud voice cloning, and unlimited generation in the Voice Editor." },
+      { q: "What is the difference between private and cloud voices?", a: "Private voices run in your browser: your text never leaves your device, and they are unlimited on a plan. Premium cloud voices are hundreds of voices in 48 languages made on our cloud voice provider: your text is sent there to make the audio, and they use your monthly cloud characters. You choose which to use, every time." },
+      { q: "What are cloud characters?", a: "Every character of text spoken by a cloud voice, or by a voice you cloned in the cloud, counts once. Basic includes {{CLOUD_BASIC}} a month and Pro {{CLOUD_PRO}}. They reset on the 1st of each month; unused characters don’t carry over. Private voices never use them." },
+      { q: "Is there a yearly plan?", a: "Yes. Basic is {{PRICE_Y}} a year, saving {{SAVE_Y}} compared with paying {{PRICE_M}} twelve times, and Pro is {{PRICE_PRO_Y}} a year, saving {{SAVE_PRO_Y}}. The cloud characters are given every month. Both renew automatically each year until you cancel." },
+      { q: "What is Pro?", a: "Pro is {{PRICE_PRO_M}} a month or {{PRICE_PRO_Y}} a year. It has everything in Basic, with {{CLOUD_PRO}} premium cloud characters a month instead of {{CLOUD_BASIC}}, and room for up to {{CLOUD_CLONES_PRO}} cloud-cloned voices." },
       { q: "How do I pay?", a: "You pay by card, or another method Stripe offers where you live, on Stripe’s secure checkout page. Your plan switches on automatically within moments, and we never see your card details." },
-      { q: "Does it renew automatically?", a: "Yes. Basic renews every month (or every year, if you chose yearly) until you cancel. You can cancel any time from your Account page, and you keep your plan until the end of the period you’ve paid for." },
+      { q: "Does it renew automatically?", a: "Yes. Your plan renews every month (or every year, if you chose yearly) until you cancel. You can cancel any time from your Account page, and you keep your plan until the end of the period you’ve paid for." },
       { q: "How do I cancel?", a: "Sign in, open your Account page and press “Cancel subscription”. It won’t renew, and your plan stays on until the end of the period you’ve already paid for. Changed your mind before then? Press “Keep my subscription”." },
-      { q: "Is my content private?", a: "The tools process your text, recordings and audio in your browser, so they aren’t uploaded to our servers. See our Privacy Policy for the details." },
+      { q: "Is my content private?", a: "The private tools process your text, recordings and audio in your browser, so they aren’t uploaded. The cloud tools send the text (and, for cloud cloning, the recordings) to our cloud voice provider to make the audio, only when you use them, and every cloud screen says so. See our Privacy Policy for the details." },
     ],
-    related: ["text-to-speech", "voice-cloning", "voice-enhancer"],
-    updated: "2026-10-22",
+    related: ["premium-ai-voices", "elevenlabs-alternative", "murf-alternative"],
+    updated: "2026-11-14",
     priority: "0.9",
   },
   {
@@ -290,7 +292,7 @@ module.exports = fillDeep([
       { q: "How are sales tracked?", a: "Your link and code are unique to you. A sale is counted only when a new subscriber’s first payment has been confirmed by our payment provider, so what you see on your dashboard is what actually happened." },
     ],
     related: ["pricing", "text-to-speech", "voice-cloning"],
-    updated: "2026-10-26",
+    updated: "2026-11-14",
     priority: "0.6",
   },
   {
@@ -359,7 +361,7 @@ module.exports = fillDeep([
       { q: "What happens if I cancel?", a: "You keep your plan until the end of the period you have already paid for. Then the Studio stops until you subscribe again. Voices you saved stay in your browser." },
     ],
     related: ["text-to-speech", "voices", "pricing"],
-    updated: "2026-10-24",
+    updated: "2026-11-14",
     priority: "0.9",
   },
   {
@@ -419,7 +421,7 @@ module.exports = fillDeep([
       { q: "Where is my recording stored?", a: "Nowhere on our side. It is processed in your browser and not uploaded. Only the saved voice is kept, in your browser." },
     ],
     related: ["voice-cloning", "voice-enhancer", "text-to-speech"],
-    updated: "2026-10-24",
+    updated: "2026-11-14",
     priority: "0.7",
   },
   {
@@ -477,7 +479,7 @@ module.exports = fillDeep([
       { q: "What if I want it to sound like me?", a: "Clone your own voice from a short recording. It works on a free account too." },
     ],
     related: ["text-to-speech", "unlimited-text-to-speech", "voices"],
-    updated: "2026-10-24",
+    updated: "2026-11-14",
     priority: "0.7",
   },
   {
@@ -510,7 +512,7 @@ module.exports = fillDeep([
       { q: "Is the library free?", a: "Listening is free for everyone. You also get {{FREE_CHARS}} free characters a week to generate with, and the Basic plan ({{PRICE_M}} a month or {{PRICE_Y}} a year) gives you unlimited generations." },
     ],
     related: ["text-to-speech", "unlimited-text-to-speech", "voice-cloning"],
-    updated: "2026-10-24",
+    updated: "2026-11-14",
     priority: "0.8",
   },
   {
@@ -547,7 +549,7 @@ module.exports = fillDeep([
       { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any voice in the library, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "unlimited-text-to-speech", "text-to-speech-for-youtube"],
-    updated: "2026-10-24",
+    updated: "2026-11-14",
     priority: "0.7",
   },
   {
@@ -584,7 +586,7 @@ module.exports = fillDeep([
       { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any voice in the library, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "english-text-to-speech", "unlimited-text-to-speech"],
-    updated: "2026-10-24",
+    updated: "2026-11-14",
     priority: "0.7",
   },
   {
@@ -621,7 +623,7 @@ module.exports = fillDeep([
       { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any voice in the library, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "english-text-to-speech", "unlimited-text-to-speech"],
-    updated: "2026-10-24",
+    updated: "2026-11-14",
     priority: "0.7",
   },
   {
@@ -658,7 +660,7 @@ module.exports = fillDeep([
       { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any voice in the library, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "english-text-to-speech", "unlimited-text-to-speech"],
-    updated: "2026-10-24",
+    updated: "2026-11-14",
     priority: "0.7",
   },
   {
@@ -695,7 +697,7 @@ module.exports = fillDeep([
       { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any voice in the library, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "english-text-to-speech", "unlimited-text-to-speech"],
-    updated: "2026-10-24",
+    updated: "2026-11-14",
     priority: "0.7",
   },
   {
@@ -732,7 +734,7 @@ module.exports = fillDeep([
       { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any voice in the library, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "english-text-to-speech", "voice-cloning"],
-    updated: "2026-10-24",
+    updated: "2026-11-14",
     priority: "0.7",
   },
   {
@@ -785,7 +787,7 @@ module.exports = fillDeep([
       { q: "Can it remove music or other voices?", a: "It is made for cleaning up speech: noise, echo and uneven volume. It does not separate music or other speakers from a recording." },
     ],
     related: ["voice-enhancer", "how-to-clone-a-voice", "text-to-speech-for-youtube"],
-    updated: "2026-10-24",
+    updated: "2026-11-14",
     priority: "0.7",
   },
 ]);

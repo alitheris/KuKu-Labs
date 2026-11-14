@@ -272,6 +272,34 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS idx_login_tokens_email ON login_tokens(email, created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_login_tokens_ip ON login_tokens(ip, created_at)`,
   // Wrong passwords, per email: each further try has to wait longer (server/utils/passwords.js)
+  // Cloud voices: characters used each month (never the text), the cloud-cloned voices (the provider keeps the voice; we keep its id and
+  // label), and the consent phrases handed out (single use).
+  `CREATE TABLE IF NOT EXISTS cloud_usage (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    chars INTEGER NOT NULL,
+    kind TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_cloud_usage_user ON cloud_usage(user_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS cloud_clones (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    provider_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    gender TEXT,
+    locale TEXT,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_cloud_clones_user ON cloud_clones(user_id)`,
+  `CREATE TABLE IF NOT EXISTS cloud_challenges (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    provider_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    used_at INTEGER
+  )`,
   `CREATE TABLE IF NOT EXISTS login_failures (
     key TEXT PRIMARY KEY,
     count INTEGER NOT NULL,

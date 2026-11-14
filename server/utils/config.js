@@ -53,6 +53,8 @@ function legalConfig(req) {
     siteUrl: baseUrl(req),
     price: `US$${PLANS.monthly.amountCents / 100}`, // from PLANS below: the Terms can never name a price the checkout doesn't charge
     priceYearly: `US$${PLANS.yearly.amountCents / 100}`,
+    pricePro: `US$${PLANS.pro_monthly.amountCents / 100}`,
+    priceProYearly: `US$${PLANS.pro_yearly.amountCents / 100}`,
     updated: "October 30, 2026",
   };
 }
@@ -78,7 +80,8 @@ function subscriptionInfo(user) {
     status,
     live: ["active", "trialing", "past_due"].includes(status), // still running (it may be set to end at the end of the period)
     plan: user.sub_plan || null,
-    interval: user.sub_plan === "yearly" ? "year" : "month",
+    interval: PLANS[user.sub_plan] ? PLANS[user.sub_plan].interval : "month",
+    tier: PLANS[user.sub_plan] ? PLANS[user.sub_plan].tier : "basic",
     cancelAtPeriodEnd: !!Number(user.sub_cancel_at_period_end),
     renewsAt: Number(user.sub_renews_at) || null,
   };
@@ -92,6 +95,7 @@ function planInfo(user) {
   const active = expiresAt > now || renewing;
   return {
     active,
+    tier: active ? (PLANS[user?.sub_plan] && PLANS[user.sub_plan].tier) || "basic" : null, // a plan activated by hand (admin page) is Basic
     expiresAt: expiresAt || null,
     daysLeft: active ? Math.max(1, Math.ceil((expiresAt - now) / DAY)) : 0,
     everActive: expiresAt > 0,
@@ -162,12 +166,24 @@ function dayBounds(now = Date.now()) {
 //   STRIPE_PRICE_ID        optional: a Price you made in Stripe; without it the price below is used
 // Payments are switched on only when BOTH the key and the webhook secret are set, so nobody can pay for a plan the
 // server wouldn't be able to switch on afterwards.
-// What can be bought: the Basic plan, renewing every month or every year until the person cancels. The SERVER owns these: the browser only ever
-// names one of the keys, never a price or a length. (Pro is coming soon and deliberately not here, so it cannot be bought.)
-// `name` is the ONLY text the Stripe checkout page shows for the plan.
+// What can be bought: Basic and Pro, each renewing every month or every year until the person cancels. The SERVER owns these: the browser only
+// ever names one of the keys, never a price or a length. The Basic keys stay "monthly" and "yearly" (existing subscriptions and webhooks use them).
+// `name` is the ONLY text the Stripe checkout page shows for the plan. `tier` decides the cloud allowance (CLOUD below).
 const PLANS = {
-  monthly: { key: "monthly", interval: "month", months: 1, amountCents: 1000, currency: "usd", name: "Basic plan" },
-  yearly: { key: "yearly", interval: "year", months: 12, amountCents: 10000, currency: "usd", name: "Basic plan (yearly)" },
+  monthly: { key: "monthly", tier: "basic", interval: "month", months: 1, amountCents: 1000, currency: "usd", name: "Basic plan" },
+  yearly: { key: "yearly", tier: "basic", interval: "year", months: 12, amountCents: 10000, currency: "usd", name: "Basic plan (yearly)" },
+  pro_monthly: { key: "pro_monthly", tier: "pro", interval: "month", months: 1, amountCents: 5000, currency: "usd", name: "Pro plan" },
+  pro_yearly: { key: "pro_yearly", tier: "pro", interval: "year", months: 12, amountCents: 50000, currency: "usd", name: "Pro plan (yearly)" },
+};
+const TIER_NAMES = { basic: "Basic", pro: "Pro" };
+
+// ---- Cloud voices (Cloud Text to Speech and Cloud Voice Cloning). Characters a month, for both together; private (on-device) voices stay unlimited.
+const CLOUD = {
+  limits: { basic: 100000, pro: 2000000 },
+  clones: { basic: 3, pro: 20 }, // cloud-cloned voices an account can keep
+  maxPerRequest: 600, // one request to the server: about 4–5 seconds of work, well inside Netlify's 10-second limit (the Studio splits longer scripts at sentence ends)
+  parallel: 3, // pieces made at the same time
+  maxPerGeneration: 10000, // one generation in Cloud Text to Speech
 };
 const PLAN = PLANS.monthly; // (older code and tests)
 // A plan runs to the same date the next month (bought on 4 December: until 4 January). Stripe charges a renewal about an hour after the
@@ -182,7 +198,7 @@ function stripeSettings() {
     key,
     webhookSecret,
     priceId: String(env.STRIPE_PRICE_ID || "").trim(),
-    priceIds: { monthly: String(env.STRIPE_PRICE_ID || "").trim(), yearly: String(env.STRIPE_PRICE_ID_YEARLY || "").trim() },
+    priceIds: { monthly: String(env.STRIPE_PRICE_ID || "").trim(), yearly: String(env.STRIPE_PRICE_ID_YEARLY || "").trim(), pro_monthly: String(env.STRIPE_PRICE_ID_PRO || "").trim(), pro_yearly: String(env.STRIPE_PRICE_ID_PRO_YEARLY || "").trim() },
     hasKey: !!key,
     hasWebhookSecret: !!webhookSecret,
     enabled: !!(key && webhookSecret),
@@ -207,7 +223,9 @@ const emailLoginEnabled = () => emailConfig().configured || devMailLog();
 
 function publicConfig() {
   return {
-    emailLoginEnabled: emailLoginEnabled(), // sign in with an emailed link or a password (beside Google)
+    emailLoginEnabled: emailLoginEnabled(),
+    cloudEnabled: !!String(process.env.SPEECHIFY_API_KEY || process.env.CLOUD_TTS_API_KEY || "").trim(), // premium cloud voices are set up
+    cloud: { limits: CLOUD.limits, clones: CLOUD.clones, maxPerGeneration: CLOUD.maxPerGeneration, maxPerRequest: CLOUD.maxPerRequest, parallel: CLOUD.parallel }, // sign in with an emailed link or a password (beside Google)
     guest: { maxChars: GUEST.maxChars, dailyGenerations: GUEST.dailyGenerations, dailyChars: GUEST.dailyChars }, // trying without an account
     paymentsEnabled: stripeSettings().enabled, // true when people can pay for a plan online
     googleEnabled: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
@@ -229,5 +247,6 @@ function nodePatched(version = process.versions.node) {
 }
 
 module.exports = {
+  CLOUD, TIER_NAMES,
   GUEST, USE_CASES, emailLoginEnabled, devMailLog,
   nodePatched, PLAN, PLANS, SUB_GRACE_MS, subscriptionInfo, stripeSettings, emailConfig, contactEmail, legalConfig, configuredUrl, baseUrl, isSecure, adminEmails, isAdminEmail, planInfo, hasEngineAccess, FREE_WEEKLY_CHARS, weekBounds, freeInfo, ENHANCE_MAX_SECONDS, monthBounds, enhanceInfo, DEVICE_MAX_CHARS, dayBounds, addMonths, publicConfig, DAY };

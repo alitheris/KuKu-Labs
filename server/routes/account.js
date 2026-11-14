@@ -46,6 +46,7 @@ router.post("/delete", async (req, res) => {
     await db.run(`DELETE FROM affiliates WHERE id = ?`, [aff.id]);
   }
   await db.run(`UPDATE users SET referred_by = NULL WHERE referred_by = ? `, [aff ? aff.id : "-"]);
+  await require("./cloud-voices").forgetUser(user.id); // cloud-cloned voices are deleted at the provider as well
   await db.run(`DELETE FROM sessions WHERE user_id = ?`, [user.id]);
   await db.run(`DELETE FROM login_tokens WHERE email = ?`, [user.email]);
   await db.run(`DELETE FROM login_failures WHERE key = ?`, ["pw:" + String(user.email).toLowerCase()]);

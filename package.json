@@ -11,6 +11,7 @@
     "check": "node scripts/check-setup.js",
     "build:enhancer": "node scripts/build-enhancer.js",
     "build:seo": "node scripts/build-seo.js",
+    "build:cloud-voices": "node scripts/build-cloud-voices.js",
     "vendor:phonon": "node scripts/vendor-phonon.js",
     "build:voices": "node scripts/build-voice-catalog.js"
   },

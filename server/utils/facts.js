@@ -4,7 +4,7 @@
 // tokens that the public pages (scripts/seo-content.js, scripts/build-seo.js), the Terms (server/legal/content.js), llms.txt and
 // ai-catalog.json all use, so no page can state a different number from the one the server applies.
 // tests/facts.test.js reads every surface and fails if any of them disagrees.
-const { PLANS, FREE_WEEKLY_CHARS, ENHANCE_MAX_SECONDS, DEVICE_MAX_CHARS, GUEST } = require("./config");
+const { PLANS, FREE_WEEKLY_CHARS, ENHANCE_MAX_SECONDS, DEVICE_MAX_CHARS, GUEST, CLOUD } = require("./config");
 
 const n = (x) => Number(x).toLocaleString("en-US");
 const usd = (cents) => "$" + (cents / 100).toFixed(2).replace(/\.00$/, "");
@@ -19,6 +19,10 @@ const FACTS = {
   monthlyCents,
   yearlyCents,
   yearlySavingCents: monthlyCents * 12 - yearlyCents,
+  proMonthlyCents: PLANS.pro_monthly.amountCents,
+  proYearlyCents: PLANS.pro_yearly.amountCents,
+  cloudBasic: CLOUD.limits.basic,
+  cloudPro: CLOUD.limits.pro,
   guestMaxChars: GUEST.maxChars, // one voiceover without an account
   guestDailyGenerations: GUEST.dailyGenerations, // a day, without an account
 };
@@ -32,6 +36,13 @@ const TOKENS = {
   PRICE_Y: usd(yearlyCents),
   SAVE_Y: usd(FACTS.yearlySavingCents),
   PRICE_Y_PER_M: usd(Math.round(yearlyCents / 12)),
+  PRICE_PRO_M: usd(PLANS.pro_monthly.amountCents),
+  PRICE_PRO_Y: usd(PLANS.pro_yearly.amountCents),
+  SAVE_PRO_Y: usd(PLANS.pro_monthly.amountCents * 12 - PLANS.pro_yearly.amountCents),
+  CLOUD_BASIC: n(CLOUD.limits.basic),
+  CLOUD_PRO: n(CLOUD.limits.pro),
+  CLOUD_CLONES_BASIC: String(CLOUD.clones.basic),
+  CLOUD_CLONES_PRO: String(CLOUD.clones.pro),
   GUEST_CHARS: n(GUEST.maxChars),
   GUEST_TRIES: String(GUEST.dailyGenerations),
 };
@@ -47,6 +58,7 @@ const SENTENCES = {
   enhancerLimits: `Free and unlimited for every signed-in account; each recording up to ${TOKENS.ENH_MIN} minutes.`,
   ttsLimits: `One generation up to ${TOKENS.MAX_CHARS} characters on the Basic plan (unlimited generations); a free account gets ${TOKENS.FREE_CHARS} characters a week, in as many generations as it likes.`,
   guest: `No account is needed to try it: ${n(GUEST.dailyGenerations)} voiceovers a day, up to ${n(GUEST.maxChars)} characters each.`,
+  cloud: `Premium cloud voices (hundreds of voices, 48 languages) come with a plan: Basic includes ${n(CLOUD.limits.basic)} cloud characters a month and Pro (${usd(PLANS.pro_monthly.amountCents)} a month) includes ${n(CLOUD.limits.pro)}, for cloud text to speech and cloud voice cloning together. Cloud voices send the text to our cloud speech provider; the private voices run on the device and stay unlimited.`,
   price: `free up to ${TOKENS.FREE_CHARS} characters a week (as many generations as you like), then the Basic plan at ${TOKENS.PRICE_M} a month or ${TOKENS.PRICE_Y} a year`,
 };
 

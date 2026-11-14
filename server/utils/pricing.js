@@ -11,7 +11,7 @@ const { PLANS, stripeSettings } = require("./config");
 
 const KEY_PRICE = (plan) => `price:${plan}`;
 const KEY_SALE = "sale";
-const LIMITS = { monthly: [100, 100000], yearly: [100, 1000000] }; // $1 … $1,000 a month, $1 … $10,000 a year (in cents)
+const LIMITS = { monthly: [100, 100000], yearly: [100, 1000000], pro_monthly: [100, 100000], pro_yearly: [100, 1000000] }; // $1 … $1,000 a month, $1 … $10,000 a year (in cents)
 const DURATIONS = new Set(["once", "repeating", "forever"]);
 
 class PricingError extends Error { constructor(message, status = 400) { super(message); this.status = status; } }

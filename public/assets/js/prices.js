@@ -2,7 +2,7 @@
 // regular prices and the sale in the admin page, so no screen has a price written into it.
 import { ctx } from "./ctx.js";
 
-const BUILT_IN = { monthly: { cents: 1000, saleCents: null }, yearly: { cents: 10000, saleCents: null }, sale: null };
+const BUILT_IN = { monthly: { cents: 1000, saleCents: null }, yearly: { cents: 10000, saleCents: null }, pro_monthly: { cents: 5000, saleCents: null }, pro_yearly: { cents: 50000, saleCents: null }, sale: null };
 export const pricing = () => (ctx.config && ctx.config.pricing) || BUILT_IN;
 
 /** "$10", "$9.50", "$100". */

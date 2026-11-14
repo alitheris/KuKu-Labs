@@ -1,4 +1,114 @@
 # KUKU Labs: search engines and AI assistants are welcome to read and cite every public page.
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: DuckDuckBot
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: Applebot
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: YandexBot
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: Twitterbot
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: facebookexternalhit
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: LinkedInBot
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: Claude-User
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: Claude-Web
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: meta-externalagent
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: Amazonbot
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
+User-agent: CCBot
+Allow: /
+Disallow: /api/
+Disallow: /unsubscribe
+
 User-agent: *
 Allow: /
 Disallow: /api/

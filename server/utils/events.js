@@ -118,7 +118,7 @@ async function sendGa4(name, params, { userId } = {}) {
  */
 async function purchase({ invoice, userId, planKey, renewal, coupon, affiliate }) {
   const params = {
-    plan: "basic", billing: planKey === "yearly" ? "yearly" : "monthly",
+    plan: /^pro/.test(planKey) ? "pro" : "basic", billing: /yearly$/.test(planKey) ? "yearly" : "monthly",
     value: (Number(invoice.amount_paid) || 0) / 100, currency: String(invoice.currency || "usd").toUpperCase(),
     coupon: coupon || "", affiliate: affiliate ? 1 : 0, transaction_id: invoice.id, renewal: renewal ? 1 : 0,
   };

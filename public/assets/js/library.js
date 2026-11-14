@@ -8,6 +8,7 @@ import { S, GRADS } from "./state.js";
 import { loadVoices, allVoices, voiceById, voicePage } from "./voice-catalog.js";
 import { GROUPS, describeVoice, groupOf, matchesVoice } from "./voices.js";
 import { getMine, addVoice, removeVoice } from "./my-voices.js";
+import { mountCloudBrowser, loadCloudVoices, inMyCloud, addMyCloud, removeMyCloud } from "./cloud.js";
 import { toggleSample, onSampleState, sampleState, stopSample } from "./voice-sample.js";
 
 const dotFor = (id) => GRADS[[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % GRADS.length];
@@ -22,6 +23,7 @@ export async function mount(view, { params } = {}) {
     return null;
   }
   const id = params && params.get("id");
+  if (!id && params && params.get("tab") === "cloud") return mountCloudList(view);
   return id ? mountDetail(view, id) : mountList(view);
 }
 
@@ -88,6 +90,7 @@ function mountList(view) {
       <h1 class="acct-h">Voice library</h1>
       <p class="acct-sub">${total} voices. Hear a sample, then add the ones you like to your studio.</p>
     </div>
+    ${libTabs("private", total)}
     <div class="lib-bar" data-r="1">
       <input id="q" class="inp lib-q" type="search" placeholder="Search by name or style: calm, British, young, deep…" aria-label="Search voices" autocomplete="off">
       <div class="lib-filters">
@@ -124,6 +127,35 @@ function mountList(view) {
   });
   render();
   return { destroy() { clearTimeout(timer); shared.destroy(); } };
+}
+
+// ------------------------------------------------------------------------------------------------- the two parts of the library
+function libTabs(on, privateCount) {
+  return `<div class="lib-tabs" role="tablist" aria-label="Voice library">
+    <a role="tab" href="#/voices" class="${on === "private" ? "on" : ""}" aria-selected="${on === "private"}">Private voices <span>${privateCount || ""}</span></a>
+    <a role="tab" href="#/voices?tab=cloud" class="${on === "cloud" ? "on" : ""}" aria-selected="${on === "cloud"}">Premium cloud voices <span id="cloudCount"></span></a>
+  </div>`;
+}
+function mountCloudList(view) {
+  view.innerHTML = `
+  <section class="sec-pad lib">
+    <div style="animation:kin 1.1s cubic-bezier(.16,1,.3,1) both">
+      <div class="crumb">Voices</div>
+      <h1 class="acct-h">Voice library</h1>
+      <p class="acct-sub">Premium cloud voices in 48 languages. Hear a sample, then add the ones you like to your studio.</p>
+    </div>
+    ${libTabs("cloud", allVoices().length)}
+    <div id="cloudLib" data-r="1"></div>
+  </section>`;
+  // like the private voices: add the ones you like to your studio, then use them in Cloud Text to Speech
+  const b = mountCloudBrowser(view.querySelector("#cloudLib"), {
+    toggle: {
+      isOn: (v) => inMyCloud(v.id),
+      flip: (v) => { if (inMyCloud(v.id)) { removeMyCloud(v.id); toast(`${v.name} removed from your studio.`); } else { addMyCloud(v.id); toast(`${v.name} added to your studio.`); } },
+    },
+  });
+  loadCloudVoices().then((c) => { const el = view.querySelector("#cloudCount"); if (el && c.enabled) el.textContent = c.voices.length.toLocaleString(); }).catch(() => {});
+  return { destroy() { b.destroy(); } };
 }
 
 // ------------------------------------------------------------------------------------------------- one voice

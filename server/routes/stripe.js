@@ -32,8 +32,10 @@ router.post("/checkout", requireAuth, async (req, res) => {
   const client = stripeClient();
   if (!s.enabled || !client) return fail(res, 503, "unavailable", "Online payment isn’t available yet. Please contact us to activate your plan.");
   const key = String(req.body?.plan || "monthly");
-  if (!Object.prototype.hasOwnProperty.call(PLANS, key)) return fail(res, 400, "bad_plan", "That plan can’t be bought yet."); // e.g. Pro: coming soon
+  if (!Object.prototype.hasOwnProperty.call(PLANS, key)) return fail(res, 400, "bad_plan", "That plan can’t be bought.");
   const plan = PLANS[key];
+  const pro = plan.tier === "pro"; // Pro: its list price; coupon codes, referral discounts and sales are for Basic
+  if (pro && req.body?.code) return fail(res, 400, "referral", "Codes are for the Basic plan. Remove the code to subscribe to Pro.");
   const user = await freshUser(req.user.id);
   const sub = subscriptionInfo(user);
   if (sub && sub.live) return fail(res, 409, "subscribed", sub.cancelAtPeriodEnd ? "Your subscription is set to end. You can keep it going from your Account page." : "You already have a subscription. You can manage it from your Account page.");
@@ -48,7 +50,7 @@ router.post("/checkout", requireAuth, async (req, res) => {
   // A coupon code (typed) or a referral link (remembered by the browser) gives $2 off the FIRST payment, and tells every invoice of this subscription
   // who referred the buyer. Both are decided here, on the server: the browser only names a code.
   // The owner's own coupon codes come first: a custom price set in the admin page (it never pays an affiliate).
-  const own = await C.byCode(req.body?.code);
+  const own = pro ? null : await C.byCode(req.body?.code);
   if (own) {
     const why = C.unusable(own);
     if (why) return fail(res, 400, "referral", why);
@@ -56,7 +58,7 @@ router.post("/checkout", requireAuth, async (req, res) => {
     if (await C.usedBy(own.id, user.id)) return fail(res, 400, "referral", "You’ve already used this code. Each code can be used once per person.");
   }
   let referral = null;
-  if (!own) { try { referral = await A.resolveReferral(user, { code: req.body?.code, ref: req.body?.ref }); } catch (e) { if (e instanceof A.ReferralError) return fail(res, 400, "referral", e.message); throw e; } }
+  if (!own && !pro) { try { referral = await A.resolveReferral(user, { code: req.body?.code, ref: req.body?.ref }); } catch (e) { if (e instanceof A.ReferralError) return fail(res, 400, "referral", e.message); throw e; } }
   const meta = { app: APP_TAG, user_id: user.id, plan: plan.key, months: String(plan.months), price_cents: String(price) }; // (renewals are checked against this price)
   if (referral) { meta.affiliate_id = referral.affiliate.id; meta.affiliate_via = referral.via; }
   if (own) meta.owner_coupon = own.id;
@@ -79,7 +81,7 @@ router.post("/checkout", requireAuth, async (req, res) => {
   }
   // a sale (admin page) is applied to everyone who doesn't use one of the owner's codes. With an affiliate's code or link the buyer gets
   // whichever is bigger (the sale or the affiliate discount), and the affiliate still earns. The server decides: the browser never names a discount.
-  const sale = own ? null : await P.saleFor(plan.key);
+  const sale = own || pro ? null : await P.saleFor(plan.key);
   const saleOff = sale ? price - P.salePrice(price, sale.percent) : 0;
   const saleCoupon = sale && (!referral || saleOff >= A.DISCOUNT_CENTS[plan.key]) ? sale.couponId : null;
   if (saleCoupon) params.discounts = [{ coupon: saleCoupon }];

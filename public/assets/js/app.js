@@ -53,7 +53,7 @@ async function logout() {
   engine.terminate();
   try { (await import("./phonon.js")).phonon.dispose(); } catch (e) { /* never loaded */ }
   overlay.hide();
-  if (ctx.user) { try { (await import("./saved-results.js")).clearSaved(ctx.user.id).catch(() => {}); } catch (e) { /* no storage */ } } // signing out removes your saved generations from this browser
+  if (ctx.user) { try { { const sr = await import("./saved-results.js"); sr.clearSaved(ctx.user.id).catch(() => {}); sr.clearSaved(`${ctx.user.id}#cloud`).catch(() => {}); } } catch (e) { /* no storage */ } } // signing out removes your saved generations from this browser
   ctx.user = null;
   ctx.plan = null;
   ctx.setHint(false);

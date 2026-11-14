@@ -14,6 +14,7 @@ import { mountClone } from "./clone.js";
 import { mount as mountEnhance } from "./enhance.js";
 import { soonBody } from "./soon.js";
 import { mountAdmin } from "./admin.js";
+import { mountCloudTts, mountCloudClone } from "./cloud.js";
 import { guestInfo, refreshGuest, takeDraft, promptCopy, promptShown, promptClicked } from "./guest.js";
 import { adoptGuest } from "./saved-results.js";
 import { addVoice, adoptGuestVoices } from "./my-voices.js";
@@ -68,7 +69,7 @@ export function mount(view) {
     resetForUser();
     ownerId = me;
   }
-  if (guest && S.tool !== "tts") S.tool = "tts";
+  if (guest && !["tts", "ctts", "cclone"].includes(S.tool)) S.tool = "tts"; // (the cloud tools open for everyone: their voices can be heard without a plan)
   // Signing in after trying as a guest: what they made, the voices they added and what they had typed come along (all of it is in this browser).
   let ready = Promise.resolve();
   if (!guest) {
@@ -111,16 +112,23 @@ export function mount(view) {
     const items = TOOLS.filter((t) => t.live).map((t) => {
       const b = `<button class="tool ${S.tool === t.id ? "on" : ""}" data-tool="${t.id}"><span class="ico"></span>${t.label}</button>`;
       // the Voice Library is its own page (a link, not a tool inside the Studio): it sits right after Text to Speech's neighbours
-      return t.id === "clone" ? b + `<a class="tool" href="#/voices"><span class="ico"></span>Voice Library</a>` : b;
+      return t.id === "cclone" ? b + `<a class="tool" href="#/voices"><span class="ico"></span>Voice Library</a>` : b;
     }).join("");
     const admin = ctx.user && ctx.user.isAdmin ? `<div class="side-sep"></div><button class="tool ${S.tool === "admin" ? "on" : ""}" data-tool="admin"><span class="ico"></span>Admin</button>` : "";
     $("#sideList").innerHTML = items + admin;
+    // on a phone the tools are a sideways strip: keep the open one in view
+    const on = $("#sideList .tool.on");
+    if (on && window.innerWidth <= 900) { const list = $("#sideList"); list.scrollLeft = Math.max(0, on.offsetLeft - (list.clientWidth - on.offsetWidth) / 2); }
   }
 
   function badge() {
+    if (S.tool === "ctts" || S.tool === "cclone") { // the cloud tools: what is left of this month's cloud characters
+      const c = ctx.cloud;
+      return c && c.limit ? `${c.tier === "pro" ? "Pro" : "Basic"} · ${c.remaining.toLocaleString()} cloud characters left` : guest ? "No account · samples only" : "Free · samples only";
+    }
     if (guest) { const g = guestInfo(); return `No account · ${g.generationsLeft} of ${g.dailyGenerations} tries left today`; }
     const p = ctx.plan;
-    if (p && p.active) return `Active · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"} left`;
+    if (p && p.active) return `${p.tier === "pro" ? "Pro" : "Basic"} · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"} left`;
     if (p && p.everActive) return "Plan ended";
     const f = ctx.free;
     if (f) return f.remaining > 0 ? `Free · ${f.remaining.toLocaleString()} characters left this week` : "Free · this week’s characters used";
@@ -187,6 +195,12 @@ export function mount(view) {
 
     if (t.id === "admin") {
       if (ctx.user && ctx.user.isAdmin) tool = mountAdmin(body, host);
+      return;
+    }
+    // The cloud tools need no voice model on this device: they draw at once, for everyone (each explains what a plan adds).
+    if (t.id === "ctts" || t.id === "cclone") {
+      overlay.cancelLoading();
+      tool = t.id === "ctts" ? mountCloudTts(body, host) : mountCloudClone(body, host);
       return;
     }
     if (guest && t.id !== "tts") {

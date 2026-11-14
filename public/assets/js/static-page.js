@@ -61,7 +61,7 @@
     if (current) { current.textContent = "\u25B6 Hear sample"; current.setAttribute("aria-pressed", "false"); current = null; }
   }
   btns.forEach(function (b) {
-    if (!canOgg) { // an older browser that can't play Ogg Opus: the app makes a short preview instead
+    if (!canOgg && b.getAttribute("data-format") !== "mp3") { // an older browser that can't play Ogg Opus: the app makes a short preview instead
       var a = document.createElement("a");
       a.className = (b.className || "").replace("mk-play", "mk-play-link"); a.href = "/#/voices/" + b.getAttribute("data-voice"); a.textContent = "Hear it in the app";
       b.replaceWith(a);
