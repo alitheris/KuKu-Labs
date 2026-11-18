@@ -9,7 +9,7 @@ Updated 2026-11-14. All prices in US dollars. Plans renew automatically until ca
 ## Free account
 - Price: $0
 - Private text to speech: 5,000 characters a week, in as many generations as you like (private voice cloning uses the same characters)
-- Premium cloud voices: samples only
+- Premium cloud voices: a one-time free trial of 1,000 characters (library voices), then samples only
 - Voice Enhancer: Free and unlimited for every signed-in account; each recording up to 30 minutes.
 
 ## Basic

@@ -1,0 +1,205 @@
+{
+  "name": "KUKU Labs",
+  "url": "https://kukulabs.online",
+  "updated": "2026-11-18",
+  "description": "KUKU Labs (https://kukulabs.online/) is an AI voice generator for unlimited text to speech and unlimited voice cloning: 102 private voices that run in the browser plus 1,108 premium cloud voices in 48 languages, free to try and $10 a month flat, with no credits. The private voice engine runs in the visitor's own browser: what they type and the recordings they use are not uploaded. Premium cloud voices, chosen separately, are made by a cloud speech provider. KUKU Labs is not affiliated with Kuku FM or Kuku TV.",
+  "capabilities": [
+    {
+      "id": "text-to-speech",
+      "url": "https://kukulabs.online/text-to-speech",
+      "summary": "Turns text into natural speech with a library of ready-made voices; downloads as WAV.",
+      "limits": "One generation up to 10,000 characters on the Basic plan (unlimited generations); a free account gets 5,000 characters a week, in as many generations as it likes. No account is needed to try it: 3 voiceovers a day, up to 500 characters each."
+    },
+    {
+      "id": "voice-cloning",
+      "url": "https://kukulabs.online/voice-cloning",
+      "summary": "Learns a voice from a short, clear recording of 10 to 30 seconds; only for voices the user owns or has permission to use.",
+      "languages": [
+        "English",
+        "German",
+        "Italian",
+        "Portuguese",
+        "Spanish"
+      ],
+      "plan": "Free within the weekly characters; unlimited on Basic"
+    },
+    {
+      "id": "premium-ai-voices",
+      "url": "https://kukulabs.online/premium-ai-voices",
+      "summary": "1,108 premium cloud voices with native speakers in 45 languages; every voice reads 48 languages. Speed, pitch and even loudness.",
+      "limits": "Premium cloud voices (hundreds of voices, 48 languages) come with a plan: Basic includes 100,000 cloud characters a month and Pro ($50 a month) includes 2,000,000, for cloud text to speech and cloud voice cloning together. A free account can try the premium voices once, with 1,000 characters. Cloud voices send the text to our cloud speech provider; the private voices run on the device and stay unlimited."
+    },
+    {
+      "id": "voice-enhancer",
+      "url": "https://kukulabs.online/voice-enhancer",
+      "summary": "Removes noise and echo from speech recordings, evens out the volume and sets the loudness.",
+      "limits": "Free and unlimited for every signed-in account; each recording up to 30 minutes."
+    }
+  ],
+  "voices": {
+    "count": 102,
+    "library": "https://kukulabs.online/voices",
+    "languages": [
+      "English (US and UK)",
+      "French",
+      "German",
+      "Spanish (Spain and Mexico)",
+      "Portuguese (Brazil)"
+    ],
+    "note": "Every voice has a sample; cloning is separate from the library."
+  },
+  "pricing": {
+    "currency": "USD",
+    "free": "5,000 free characters every week, in as many generations as you like.",
+    "cloud": "Premium cloud voices (hundreds of voices, 48 languages) come with a plan: Basic includes 100,000 cloud characters a month and Pro ($50 a month) includes 2,000,000, for cloud text to speech and cloud voice cloning together. A free account can try the premium voices once, with 1,000 characters. Cloud voices send the text to our cloud speech provider; the private voices run on the device and stay unlimited.",
+    "plans": [
+      {
+        "name": "Basic",
+        "monthly": 10,
+        "yearly": 100,
+        "cloudCharactersPerMonth": 100000,
+        "renews": "automatically until cancelled; cancel any time"
+      },
+      {
+        "name": "Pro",
+        "monthly": 50,
+        "yearly": 500,
+        "cloudCharactersPerMonth": 2000000,
+        "renews": "automatically until cancelled; cancel any time"
+      }
+    ]
+  },
+  "affiliateProgram": "https://kukulabs.online/affiliate-program",
+  "pages": [
+    {
+      "url": "https://kukulabs.online/text-to-speech",
+      "title": "Text to Speech Online: 102 Natural AI Voices | KUKU Labs",
+      "description": "Turn text into natural speech with 102 voices in five languages. Hear a sample of every voice before you choose. 5,000 characters a week are free."
+    },
+    {
+      "url": "https://kukulabs.online/voice-cloning",
+      "title": "AI Voice Cloning Online: Clone a Voice From a Short Sample",
+      "description": "Clone a voice with AI from a short, clear recording, right in your browser. Only voices you own or have permission to use. Your recording is never uploaded."
+    },
+    {
+      "url": "https://kukulabs.online/voice-enhancer",
+      "title": "Free Voice Enhancer — Remove Noise & Echo | KUKU Labs",
+      "description": "Clean up voice recordings: remove noise, hum and echo, even out the volume and set broadcast loudness. Runs in your browser, nothing uploaded. Free, no limit."
+    },
+    {
+      "url": "https://kukulabs.online/voice-editor",
+      "title": "Online Voice Editor: Multitrack Audio Editing in Your Browser",
+      "description": "Edit voiceovers online: arrange several voices on a timeline, cut, trim, remove silences, enhance and export as MP3 or WAV. Free to open, nothing to install."
+    },
+    {
+      "url": "https://kukulabs.online/thumbnail-generator",
+      "title": "YouTube Thumbnail Generator — Coming Soon | KUKU Labs",
+      "description": "A YouTube thumbnail maker is coming to KUKU Labs: describe your idea, add a headline, pick a style and get options. See what’s planned and get notified."
+    },
+    {
+      "url": "https://kukulabs.online/pricing",
+      "title": "Pricing — Free to Try, $10 a Month | KUKU Labs",
+      "description": "Free to try. Basic is $10 a month with 100,000 premium cloud characters. Pro is $50 a month with 2,000,000. Cancel any time."
+    },
+    {
+      "url": "https://kukulabs.online/affiliate-program",
+      "title": "Affiliate Program — Earn $2 per Subscriber | KUKU Labs",
+      "description": "Earn $2 for every new subscriber you bring. Make 50 sales in a month and earn $2 for every month they stay, for up to 6 months. Free to join."
+    },
+    {
+      "url": "https://kukulabs.online/unlimited-text-to-speech",
+      "title": "Unlimited Text to Speech: No Credits, No Monthly Quota",
+      "description": "Unlimited text to speech for $10 a month: as many voiceovers as you like, up to 10,000 characters each. No credits to buy. 5,000 characters a week free."
+    },
+    {
+      "url": "https://kukulabs.online/unlimited-voice-cloning",
+      "title": "Unlimited Voice Cloning: Free to Try, $10 a Month Flat",
+      "description": "Clone voices free from a short sample, then make cloning and speaking with your clones unlimited for $10 a month. No credits, no per-voice fee."
+    },
+    {
+      "url": "https://kukulabs.online/how-to-clone-a-voice",
+      "title": "How to Clone a Voice: A Step-by-Step Guide | KUKU Labs",
+      "description": "Learn how to clone a voice with AI: how to record a good sample, what to avoid, and how to get natural results. Only for voices you have permission to use."
+    },
+    {
+      "url": "https://kukulabs.online/text-to-speech-for-youtube",
+      "title": "Text to Speech for YouTube Videos: A Practical Guide",
+      "description": "How to make a voiceover for YouTube with text to speech: write the script, pick a voice, generate in parts, and add the audio to your video."
+    },
+    {
+      "url": "https://kukulabs.online/voices",
+      "title": "AI Voice Library: 102 Natural Voices | KUKU Labs",
+      "description": "Browse 102 AI voices in five languages. Hear a sample of every voice, then use it for text to speech. 5,000 characters a week are free."
+    },
+    {
+      "url": "https://kukulabs.online/english-text-to-speech",
+      "title": "English Text to Speech: US and UK AI Voices | KUKU Labs",
+      "description": "English text to speech with 25 AI voices: American and British voices. Hear a sample of each, then paste your script. Free to try."
+    },
+    {
+      "url": "https://kukulabs.online/french-text-to-speech",
+      "title": "French Text to Speech Online: AI Voices | KUKU Labs",
+      "description": "French text to speech with 15 AI voices from France. Hear the sample of each voice first, then paste your script. 5,000 characters a week are free."
+    },
+    {
+      "url": "https://kukulabs.online/german-text-to-speech",
+      "title": "German Text to Speech Online: AI Voices | KUKU Labs",
+      "description": "German text to speech with 13 AI voices. Hear the sample of each voice first, then paste your script. 5,000 characters a week are free."
+    },
+    {
+      "url": "https://kukulabs.online/spanish-text-to-speech",
+      "title": "Spanish Text to Speech: Spain and Mexico Voices | KUKU Labs",
+      "description": "Spanish text to speech with 25 AI voices from Spain and Mexico. Hear a sample of each voice, then paste your script. 5,000 characters a week are free."
+    },
+    {
+      "url": "https://kukulabs.online/portuguese-text-to-speech",
+      "title": "Portuguese Text to Speech: Brazilian AI Voices | KUKU Labs",
+      "description": "Portuguese text to speech with 12 Brazilian AI voices. Hear the sample of each voice first, then paste your script. 5,000 characters a week are free."
+    },
+    {
+      "url": "https://kukulabs.online/character-voices",
+      "title": "AI Character Voices for Games and Videos | KUKU Labs",
+      "description": "12 English AI character voices for games, videos and stories. Hear each sample, then use it for text to speech. 5,000 characters a week are free."
+    },
+    {
+      "url": "https://kukulabs.online/remove-background-noise-from-audio",
+      "title": "How to Remove Background Noise From Audio: A Free Guide",
+      "description": "How to remove background noise and echo from a speech recording: what to fix before you record, and how to clean it up in your browser for free."
+    },
+    {
+      "url": "https://kukulabs.online/premium-ai-voices",
+      "title": "Premium AI Voices: 1,108 Voices in 48 Languages | KUKU Labs",
+      "description": "1,108 premium AI voices in 48 languages, from British and American English to Urdu, Hindi and Arabic. Hear every sample free. From $10 a month."
+    },
+    {
+      "url": "https://kukulabs.online/urdu-text-to-speech",
+      "title": "Urdu Text to Speech: 39 Natural AI Voices | KUKU Labs",
+      "description": "Urdu text to speech with 39 native AI voices, male and female. Paste Urdu script, pick a voice, download MP3 or WAV. Hear every sample free."
+    },
+    {
+      "url": "https://kukulabs.online/hindi-text-to-speech",
+      "title": "Hindi Text to Speech: 42 Natural AI Voices | KUKU Labs",
+      "description": "Hindi text to speech with 42 native AI voices, male and female. Paste Hindi text in Devanagari, pick a voice, download MP3 or WAV. Hear samples free."
+    },
+    {
+      "url": "https://kukulabs.online/arabic-text-to-speech",
+      "title": "Arabic Text to Speech: Natural AI Voices | KUKU Labs",
+      "description": "Arabic text to speech with native Arabic AI voices from the UAE, and 1,108 premium voices that can read Arabic. Download MP3 or WAV. Samples free."
+    },
+    {
+      "url": "https://kukulabs.online/elevenlabs-alternative",
+      "title": "ElevenLabs Alternative: Flat-Price AI Voices | KUKU Labs",
+      "description": "Looking for an ElevenLabs alternative? KUKU Labs is $10 a month with unlimited private voices and 100,000 premium characters. Prices compared."
+    },
+    {
+      "url": "https://kukulabs.online/murf-alternative",
+      "title": "Murf AI Alternative: Unlimited AI Voiceovers | KUKU Labs",
+      "description": "A Murf AI alternative at $100 a year, with unlimited private voices and 100,000 premium characters a month. Prices compared side by side."
+    }
+  ],
+  "legal": {
+    "terms": "https://kukulabs.online/terms",
+    "privacy": "https://kukulabs.online/privacy",
+    "credits": "https://kukulabs.online/credits"
+  }
+}

@@ -56,7 +56,11 @@ export function mountAdmin(body) {
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
         <div class="lbl" style="font-size:15px">People <span id="count" style="color:#86868b;font-weight:500"></span></div>
-        <input id="q" class="inp" type="search" placeholder="Search name or email" style="max-width:260px;padding:10px 14px">
+        <div class="adm-btns" style="align-items:center">
+          <button type="button" class="pillbtn" id="paidOnly" aria-pressed="false">Paid only</button>
+          <input id="month" class="inp" type="month" aria-label="Usage month" style="width:auto;padding:9px 12px">
+          <input id="q" class="inp" type="search" placeholder="Search name or email" style="max-width:260px;padding:10px 14px">
+        </div>
       </div>
       <div class="adm-total" id="total" hidden></div>
       <div id="list" class="adm-list"><div class="empty">Loading…</div></div>
@@ -68,13 +72,27 @@ export function mountAdmin(body) {
   let users = [];
   let timer = null;
   let showAll = false; // false: the newest 200; true: everyone
+  let paidOnly = false; // true: only people with an active plan
+  const thisMonth = () => new Date().toISOString().slice(0, 7);
+  $("#month").value = thisMonth(); $("#month").max = thisMonth();
+  const k = (x) => Number(x || 0).toLocaleString();
+  const monthName = (key) => new Date(`${key}-01T00:00:00Z`).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
+  /** What this person used in the chosen month: private voices, and cloud characters against their plan's allowance. */
+  function usageLine(u) {
+    const g = u.usage; if (!g) return "";
+    const priv = `Private TTS <b>${k(g.privateChars)}</b> chars${g.privateGenerations ? ` · ${k(g.privateGenerations)} voiceover${g.privateGenerations === 1 ? "" : "s"}` : ""}`;
+    const pct = g.cloudLimit ? Math.min(100, Math.round((g.cloudChars / g.cloudLimit) * 100)) : 0;
+    const cloud = g.cloudLimit ? `Cloud <b>${k(g.cloudChars)}</b> of ${k(g.cloudLimit)} (${pct}%)` : `Cloud <b>${k(g.cloudChars)}</b> chars`;
+    const trial = g.trialChars ? ` · Trial ${k(g.trialChars)}` : "";
+    return `<div class="adm-use">${priv}<span aria-hidden="true"> · </span>${cloud}${trial}${g.cloudLimit ? `<i class="adm-usebar${pct >= 90 ? " hi" : ""}"><i style="width:${pct}%"></i></i>` : ""}</div>`;
+  }
 
   function row(u) {
     const s = status(u);
     const label = u.active ? "Add 1 month" : u.expiresAt ? "Continue 1 month" : "Activate 1 month";
     return `<div class="adm-row" data-id="${esc(u.id)}">
-      <div class="adm-who"><div class="adm-name">${esc(u.name || u.email)}</div><div class="adm-mail">${esc(u.email)}</div><div class="adm-sub">Joined ${u.createdAt ? esc(fmtDate(u.createdAt)) : "—"}</div></div>
-      <div class="adm-st"><span class="tag ${s.tag}">${s.text}</span><div class="adm-sub">${s.sub}</div></div>
+      <div class="adm-who"><div class="adm-name">${esc(u.name || u.email)}</div><div class="adm-mail">${esc(u.email)}</div><div class="adm-sub">Joined ${u.createdAt ? esc(fmtDate(u.createdAt)) : "—"}</div>${usageLine(u)}</div>
+      <div class="adm-st"><span class="tag ${s.tag}">${s.text}${u.active && u.tier ? ` · ${u.tier === "pro" ? "Pro" : "Basic"}` : ""}</span><div class="adm-sub">${s.sub}</div></div>
       <div class="adm-btns">
         <button class="pillbtn dark" data-act="activate">${label}</button>
         ${u.active ? `<button class="pillbtn" data-act="revoke">End now</button>` : ""}
@@ -85,16 +103,17 @@ export function mountAdmin(body) {
   async function load() {
     try {
       const q = $("#q").value.trim();
-      const qs = new URLSearchParams(); if (q) qs.set("q", q); if (showAll) qs.set("all", "1");
+      const qs = new URLSearchParams(); if (q) qs.set("q", q); if (showAll) qs.set("all", "1"); if (paidOnly) qs.set("paid", "1");
+      if ($("#month").value && $("#month").value !== thisMonth()) qs.set("month", $("#month").value);
       const j = await api.get(`/api/admin/users${qs.toString() ? `?${qs}` : ""}`);
       users = j.users;
       $("#count").textContent = `· ${j.total.toLocaleString()} in total`;
       const tot = $("#total");
       tot.hidden = false;
-      tot.innerHTML = `<div class="adm-stats"><div><b>${j.total.toLocaleString()}</b><span>accounts</span></div><div><b>${j.paying.toLocaleString()}</b><span>with an active plan</span></div><div><b>${(j.total - j.paying).toLocaleString()}</b><span>free</span></div></div>
+      tot.innerHTML = `<div class="adm-stats"><div><b>${j.total.toLocaleString()}</b><span>accounts</span></div><div><b>${j.paying.toLocaleString()}</b><span>with an active plan</span></div><div><b>${(j.total - j.paying).toLocaleString()}</b><span>free</span></div><div><b>${k(j.monthTotals.privateChars)}</b><span>private TTS chars · ${esc(monthName(j.month))}</span></div><div><b>${k(j.monthTotals.cloudChars)}</b><span>cloud chars · ${esc(monthName(j.month))}</span></div></div>
         <div class="adm-btns">
-          <span class="adm-sub">${q ? `${users.length.toLocaleString()} match${users.length === 1 ? "es" : ""}` : j.all ? `Showing all ${users.length.toLocaleString()}` : `Showing the newest ${users.length.toLocaleString()}`}</span>
-          ${!j.all && j.total > users.length ? `<button class="pillbtn dark" id="showAll">Show all ${j.total.toLocaleString()} people</button>` : ""}
+          <span class="adm-sub">${j.paid ? `${users.length.toLocaleString()} with an active plan · ` : ""}${q ? `${users.length.toLocaleString()} match${users.length === 1 ? "es" : ""}` : j.all ? `Showing all ${users.length.toLocaleString()}` : `Showing the newest ${users.length.toLocaleString()}`}</span>
+          ${!j.all && !j.paid && j.total > users.length ? `<button class="pillbtn dark" id="showAll">Show all ${j.total.toLocaleString()} people</button>` : ""}
           ${j.all && !q ? `<button class="pillbtn" id="showNew">Show newest only</button>` : ""}
           <button class="pillbtn" id="copyMails">Copy emails</button>
           <button class="pillbtn" id="csv">Download list (CSV)</button>
@@ -107,7 +126,7 @@ export function mountAdmin(body) {
       });
       tot.querySelector("#csv").addEventListener("click", () => {
         const cell = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-        const lines = [["Name", "Email", "Joined", "Last sign-in", "Plan", "Plan ends"].map(cell).join(",")].concat(users.map((u) => [u.name || "", u.email, u.createdAt ? new Date(u.createdAt).toISOString().slice(0, 10) : "", u.lastLogin ? new Date(u.lastLogin).toISOString().slice(0, 10) : "", u.active ? "active" : "free", u.expiresAt ? new Date(u.expiresAt).toISOString().slice(0, 10) : ""].map(cell).join(",")));
+        const lines = [["Name", "Email", "Joined", "Last sign-in", "Plan", "Plan ends", `Private TTS chars ${j.month}`, `Private TTS voiceovers ${j.month}`, `Cloud chars ${j.month}`, "Cloud allowance", "Trial chars (all time)"].map(cell).join(",")].concat(users.map((u) => [u.name || "", u.email, u.createdAt ? new Date(u.createdAt).toISOString().slice(0, 10) : "", u.lastLogin ? new Date(u.lastLogin).toISOString().slice(0, 10) : "", u.active ? (u.tier || "active") : "free", u.expiresAt ? new Date(u.expiresAt).toISOString().slice(0, 10) : "", u.usage.privateChars, u.usage.privateGenerations, u.usage.cloudChars, u.usage.cloudLimit, u.usage.trialChars].map(cell).join(",")));
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
         a.download = `kuku-labs-people-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -175,6 +194,8 @@ export function mountAdmin(body) {
     clearTimeout(timer);
     timer = setTimeout(load, 250);
   });
+  $("#month").addEventListener("change", load);
+  $("#paidOnly").addEventListener("click", (e) => { paidOnly = !paidOnly; e.currentTarget.classList.toggle("dark", paidOnly); e.currentTarget.setAttribute("aria-pressed", String(paidOnly)); load(); });
 
   load();
   loadLog();

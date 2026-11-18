@@ -1,8 +1,8 @@
 {
   "name": "KUKU Labs",
   "url": "https://kukulabs.online",
-  "updated": "2026-10-24",
-  "description": "A web studio for text to speech, voice cloning and voice enhancing. The private voice engine runs in the visitor's own browser: what they type and the recordings they use are not uploaded. Premium cloud voices, chosen separately, are made by a cloud speech provider.",
+  "updated": "2026-11-18",
+  "description": "KUKU Labs (https://kukulabs.online/) is an AI voice generator for unlimited text to speech and unlimited voice cloning: 102 private voices that run in the browser plus 1,108 premium cloud voices in 48 languages, free to try and $10 a month flat, with no credits. The private voice engine runs in the visitor's own browser: what they type and the recordings they use are not uploaded. Premium cloud voices, chosen separately, are made by a cloud speech provider. KUKU Labs is not affiliated with Kuku FM or Kuku TV.",
   "capabilities": [
     {
       "id": "text-to-speech",
@@ -27,7 +27,7 @@
       "id": "premium-ai-voices",
       "url": "https://kukulabs.online/premium-ai-voices",
       "summary": "1,108 premium cloud voices with native speakers in 45 languages; every voice reads 48 languages. Speed, pitch and even loudness.",
-      "limits": "Premium cloud voices (hundreds of voices, 48 languages) come with a plan: Basic includes 100,000 cloud characters a month and Pro ($50 a month) includes 2,000,000, for cloud text to speech and cloud voice cloning together. Cloud voices send the text to our cloud speech provider; the private voices run on the device and stay unlimited."
+      "limits": "Premium cloud voices (hundreds of voices, 48 languages) come with a plan: Basic includes 100,000 cloud characters a month and Pro ($50 a month) includes 2,000,000, for cloud text to speech and cloud voice cloning together. A free account can try the premium voices once, with 1,000 characters. Cloud voices send the text to our cloud speech provider; the private voices run on the device and stay unlimited."
     },
     {
       "id": "voice-enhancer",
@@ -51,7 +51,7 @@
   "pricing": {
     "currency": "USD",
     "free": "5,000 free characters every week, in as many generations as you like.",
-    "cloud": "Premium cloud voices (hundreds of voices, 48 languages) come with a plan: Basic includes 100,000 cloud characters a month and Pro ($50 a month) includes 2,000,000, for cloud text to speech and cloud voice cloning together. Cloud voices send the text to our cloud speech provider; the private voices run on the device and stay unlimited.",
+    "cloud": "Premium cloud voices (hundreds of voices, 48 languages) come with a plan: Basic includes 100,000 cloud characters a month and Pro ($50 a month) includes 2,000,000, for cloud text to speech and cloud voice cloning together. A free account can try the premium voices once, with 1,000 characters. Cloud voices send the text to our cloud speech provider; the private voices run on the device and stay unlimited.",
     "plans": [
       {
         "name": "Basic",
@@ -110,6 +110,11 @@
       "url": "https://kukulabs.online/unlimited-text-to-speech",
       "title": "Unlimited Text to Speech: No Credits, No Monthly Quota",
       "description": "Unlimited text to speech for $10 a month: as many voiceovers as you like, up to 10,000 characters each. No credits to buy. 5,000 characters a week free."
+    },
+    {
+      "url": "https://kukulabs.online/unlimited-voice-cloning",
+      "title": "Unlimited Voice Cloning: Free to Try, $10 a Month Flat",
+      "description": "Clone voices free from a short sample, then make cloning and speaking with your clones unlimited for $10 a month. No credits, no per-voice fee."
     },
     {
       "url": "https://kukulabs.online/how-to-clone-a-voice",

@@ -47,7 +47,7 @@ export function mount(view, { params } = {}) {
   const rows = [
     ["Private text to speech", "5,000 characters a week", "<b>Unlimited</b>", "<b>Unlimited</b>"],
     ["Private voice cloning", "Within the weekly 5,000", "<b>Unlimited</b>", "<b>Unlimited</b>"],
-    ["Premium cloud voices, 48 languages", "Hear the samples", `<b>${k(cl.basic)}</b> characters a month`, `<b>${k(cl.pro)}</b> characters a month`],
+    ["Premium cloud voices, 48 languages", `${k((ctx.config && ctx.config.cloud && ctx.config.cloud.trial) || 1000)} characters to try, once`, `<b>${k(cl.basic)}</b> characters a month`, `<b>${k(cl.pro)}</b> characters a month`],
     ["Cloud voice cloning", "—", "Within the cloud characters", "Within the cloud characters"],
     ["Voice Enhancer", `${tick} Unlimited`, `${tick} Unlimited`, `${tick} Unlimited`],
     ["MP3 and WAV downloads", tick, tick, tick],

@@ -60,7 +60,8 @@ router.post("/speak", async (req, res) => {
   res.set("Cache-Control", "no-store");
   if (!Provider.configured()) return fail(res, 503, "not_configured", "Cloud voices aren’t set up on this site yet.");
   const limit = Usage.limitFor(req.user);
-  if (!limit) return fail(res, 403, "plan_required", "Cloud voices come with the Basic and Pro plans. Private Text to Speech is free.", { cloud: await Usage.info(req.user) });
+  const trial = !limit && !req.body?.cloneId ? Usage.trialFor(req.user) : 0; // no plan: the one-time trial, library voices only
+  if (!limit && !trial) return fail(res, 403, "plan_required", "Cloud voices come with the Basic and Pro plans. Private Text to Speech is free.", { cloud: await Usage.info(req.user) });
   const text = String(req.body?.text || "").replace(/\u0000/g, "").trim();
   if (!text) return fail(res, 400, "empty", "Write something to generate first.");
   if (text.length > CLOUD.maxPerRequest) return fail(res, 400, "too_long", `One piece can be up to ${n(CLOUD.maxPerRequest)} characters.`);
@@ -83,6 +84,12 @@ router.post("/speak", async (req, res) => {
   const rid = await Usage.reserve(req.user, text.length, kind);
   if (!rid) {
     const cloud = await Usage.info(req.user);
+    if (trial) {
+      const left = cloud.trial ? cloud.trial.remaining : 0;
+      return fail(res, 429, "trial_used", left > 0
+        ? `That is ${n(text.length)} characters and your free premium trial has ${n(left)} left. Shorten the text, or get Basic for ${n(CLOUD.limits.basic)} premium characters a month.`
+        : `You’ve used your free premium trial. Basic includes ${n(CLOUD.limits.basic)} premium characters a month, and Private Text to Speech stays free.`, { cloud });
+    }
     return fail(res, 429, "cloud_limit", cloud.remaining > 0
       ? `That is ${n(text.length)} characters and you have ${n(cloud.remaining)} cloud characters left this month. Shorten the text, or use Private Text to Speech (unlimited).`
       : `You’ve used this month’s ${n(cloud.limit)} cloud characters. They come back on the 1st. Private Text to Speech stays unlimited.`, { cloud });
@@ -91,8 +98,9 @@ router.post("/speak", async (req, res) => {
     const out = await Provider.synthesize({ text, voice, language, userKey: userKey(req.user.id), speed, pitch, loudness });
     await Usage.settle(rid, text.length, out.billable);
     const cloud = await Usage.info(req.user);
-    if (req.body?.last) Events.record("generate_completed", { voice_id: voiceRef, chars: Number(req.body.total) || text.length, engine: "cloud", tier: cloud.tier || "free" }, { userId: req.user.id }).catch(() => {});
-    res.set({ "Content-Type": "audio/mpeg", "X-Cloud-Remaining": String(cloud.remaining), "X-Cloud-Limit": String(cloud.limit) }).send(out.audio);
+    if (req.body?.last) Events.record("generate_completed", { voice_id: voiceRef, chars: Number(req.body.total) || text.length, engine: "cloud", tier: cloud.tier || (trial ? "trial" : "free") }, { userId: req.user.id }).catch(() => {});
+    const allowance = trial && cloud.trial ? cloud.trial : cloud; // a trial reports what is left of the trial
+    res.set({ "Content-Type": "audio/mpeg", "X-Cloud-Remaining": String(allowance.remaining), "X-Cloud-Limit": String(allowance.limit), ...(trial ? { "X-Cloud-Trial": "1" } : {}) }).send(out.audio);
   } catch (e) {
     await Usage.release(rid).catch(() => {}); // nothing was made: the characters come back
     sendError(res, e);

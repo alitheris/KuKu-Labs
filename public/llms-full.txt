@@ -1,10 +1,10 @@
 # KUKU Labs — full reference
 
-> KUKU Labs (https://kukulabs.online) is an online studio for AI voiceovers: text to speech, voice cloning, a voice enhancer and a multitrack voice editor. Updated 2026-11-14.
+> KUKU Labs (https://kukulabs.online/) is an AI voice generator for unlimited text to speech and unlimited voice cloning: 102 private voices that run in the browser plus 1,108 premium cloud voices in 48 languages, free to try and $10 a month flat, with no credits. It also has a free voice enhancer and a multitrack voice editor. KUKU Labs is not affiliated with Kuku FM or Kuku TV. Updated 2026-11-14.
 
 ## Facts
 - Private voices: 102, in English (US and UK), French, German, Spanish and Portuguese. They run in the browser; text is not uploaded.
-- Premium cloud voices: 1,108, with native speakers in 45 languages; every voice reads 48 languages. Premium cloud voices (hundreds of voices, 48 languages) come with a plan: Basic includes 100,000 cloud characters a month and Pro ($50 a month) includes 2,000,000, for cloud text to speech and cloud voice cloning together. Cloud voices send the text to our cloud speech provider; the private voices run on the device and stay unlimited.
+- Premium cloud voices: 1,108, with native speakers in 45 languages; every voice reads 48 languages. Premium cloud voices (hundreds of voices, 48 languages) come with a plan: Basic includes 100,000 cloud characters a month and Pro ($50 a month) includes 2,000,000, for cloud text to speech and cloud voice cloning together. A free account can try the premium voices once, with 1,000 characters. Cloud voices send the text to our cloud speech provider; the private voices run on the device and stay unlimited.
 - Price: free up to 5,000 characters a week (as many generations as you like), then the Basic plan at $10 a month or $100 a year; Pro $50 a month or $500 a year. Full plans: https://kukulabs.online/pricing.md
 - Trying it: No account is needed to try it: 3 voiceovers a day, up to 500 characters each.
 - Voice Enhancer: The Voice Enhancer is free and unlimited for every signed-in account, with or without a plan. Each recording can be up to 30 minutes long.
@@ -131,6 +131,22 @@ Unlimited text to speech here means no limit on how many voiceovers you generate
 - Q: What happens if I cancel?
   A: You keep your plan until the end of the period you have already paid for. Then the Studio stops until you subscribe again. Voices you saved stay in your browser.
 
+## Unlimited voice cloning. Free to try.
+URL: https://kukulabs.online/unlimited-voice-cloning
+KUKU Labs offers free voice cloning online: a free account can clone a voice from a 10 to 30 second recording and speak with it within 5,000 characters a week. Basic ($10 a month) makes private voice cloning unlimited, with no credits, and adds premium cloud cloning with up to 3 cloud voices.
+- Q: Is voice cloning free?
+  A: Yes, to start. A free account can clone a voice and speak with it within 5,000 characters a week, with no card. Basic ($10 a month) makes private cloning unlimited.
+- Q: Is it really unlimited?
+  A: On Basic, yes for private cloning: no limit on how many voices you clone or how many generations you make, each up to 10,000 characters. Cloud cloning uses your 100,000 cloud characters a month.
+- Q: How long a recording do I need?
+  A: About 10 to 30 seconds of one person speaking clearly in a quiet room. A longer clean recording is fine: the clearest part is picked automatically.
+- Q: Which languages can a clone speak?
+  A: Private clones speak English, German, Italian, Portuguese and Spanish. Premium cloud clones speak 48 languages, including Urdu, Hindi and Arabic.
+- Q: How does it compare with ElevenLabs?
+  A: ElevenLabs sells credits that every generation uses up. KUKU Labs Basic is a flat $10 a month with unlimited private cloning. See the full ElevenLabs alternative comparison.
+- Q: Can I clone someone else’s voice?
+  A: Only with their clear permission. You confirm it each time you clone, and misleading or fraudulent use is not allowed under our Terms.
+
 ## How to clone a voice, step by step.
 URL: https://kukulabs.online/how-to-clone-a-voice
 A good clone starts with a good recording. This guide shows how to record a clean sample, clone it, and get natural-sounding speech, in a few minutes and without leaving your browser.
@@ -235,11 +251,11 @@ To remove background noise from a speech recording, run it through a speech enha
 
 ## 1,108 premium AI voices, in 48 languages.
 URL: https://kukulabs.online/premium-ai-voices
-KUKU Labs has 1,108 premium AI voices (cloud voices) with native speakers in 45 languages, and each voice can read 48 languages. Hearing the samples is free. Making audio with them comes with Basic ($10 a month, 100,000 characters) or Pro ($50 a month, 2,000,000 characters).
+KUKU Labs has 1,108 premium AI voices (cloud voices) with native speakers in 45 languages, and each voice can read 48 languages. Hearing the samples is free, and a free account can try them once with 1,000 characters. After that, making audio with them comes with Basic ($10 a month, 100,000 characters) or Pro ($50 a month, 2,000,000 characters).
 - Q: How many premium AI voices are there?
   A: 1,108 premium cloud voices, with native speakers in 45 languages. Each voice can also read 48 languages, keeping its own accent.
 - Q: Are the premium voices free?
-  A: Listening to every sample is free. Making audio with them comes with Basic ($10 a month, 100,000 cloud characters a month) or Pro ($50 a month, 2,000,000 cloud characters a month).
+  A: Listening to every sample is free, and a free account can try them once with 1,000 characters of your own text. After that, making audio with them comes with Basic ($10 a month, 100,000 cloud characters a month) or Pro ($50 a month, 2,000,000 cloud characters a month).
 - Q: Which languages can the voices speak?
   A: 48: Arabic, Bangla, Belarusian, Bosnian, Burmese, Catalan, Chinese, Croatian, Czech, Danish, Dutch, English, Filipino, Finnish, French, Georgian, German, Greek, Gujarati, Hebrew, Hindi, Hungarian, Indonesian, Italian, Japanese, Kazakh, Korean, Latin, Malay, Marathi, Norwegian, Persian, Polish, Portuguese, Romanian, Russian, Serbian, Slovak, Slovenian, Spanish, Swedish, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu and Vietnamese.
 - Q: Can I change the speed and pitch?

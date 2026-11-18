@@ -30,7 +30,14 @@ export const cloudVoiceById = (id) => (catalog ? catalog.voices.find((v) => v.id
 
 /** This month's cloud allowance, as the server last said ({ tier, limit, used, remaining, resetsAt, clones }), or null. */
 export const cloudInfo = () => ctx.cloud || null;
-export const cloudActive = () => !!(ctx.cloud && ctx.cloud.limit > 0);
+/** A plan's cloud allowance (needed for cloud cloning). */
+export const cloudPlan = () => !!(ctx.cloud && ctx.cloud.limit > 0);
+/** No plan, but the one-time premium trial: { limit, used, remaining } (library voices only), or null. */
+export const cloudTrial = () => (ctx.cloud && !(ctx.cloud.limit > 0) && ctx.cloud.trial) || null;
+/** Cloud Text to Speech can be used now: a plan, or trial characters left. */
+export const cloudActive = () => cloudPlan() || !!(cloudTrial() && cloudTrial().remaining > 0);
+/** What Cloud Text to Speech may spend now: { limit, remaining, trial }. */
+const allowance = () => { const t = cloudTrial(), c = ctx.cloud; return t ? { limit: t.limit, remaining: t.remaining, trial: true } : { limit: (c && c.limit) || 0, remaining: (c && c.remaining) || 0, trial: false }; };
 async function refreshCloud() { if (!ctx.user) return null; try { ctx.cloud = (await api.get("/api/cloud/usage")).cloud; } catch (e) { /* keep what we had */ } return ctx.cloud; }
 
 // ------------------------------------------------------------------------------------------------ samples (one plays at a time)
@@ -157,9 +164,19 @@ async function loadClones() {
 function upsellPlans() {
   const go = !ctx.user ? `<a class="btn-dark" href="#/login">Create free account</a><a class="btn-ghost" href="/pricing#plans">See plans</a>`
     : payEnabled() ? `<a class="btn-dark" href="#/buy?plan=monthly">Get Basic</a><a class="btn-ghost" href="#/buy?plan=pro_monthly">Get Pro</a>` : `<a class="btn-dark" href="/pricing#plans">See plans</a>`;
-  return `<div class="up-text"><b>Cloud voices come with Basic and Pro.</b></div><div class="up-acts">${go}</div>`;
+  const t = cloudTrial(), used = t && t.remaining <= 0;
+  const head = used ? "You’ve used your free premium trial." : !ctx.user ? "Create a free account to try the premium voices." : "Cloud voices come with Basic and Pro.";
+  const sub = used ? `<span>Liked it? Basic includes ${n((ctx.config.cloud && ctx.config.cloud.limits && ctx.config.cloud.limits.basic) || 100000)} premium characters every month, in 48 languages.</span>` : !ctx.user ? `<span>Free accounts get ${n((ctx.config.cloud && ctx.config.cloud.trial) || 1000)} premium characters to try, once.</span>` : "";
+  return `<div class="up-text"><b>${head}</b>${sub}</div><div class="up-acts">${go}</div>`;
 }
 function meterHtml(c) {
+  const t = cloudTrial();
+  if (t) {
+    const tp = Math.max(0, Math.min(100, (t.remaining / t.limit) * 100));
+    return `<div class="fm-top"><span><b>${n(t.remaining)}</b> of ${n(t.limit)} free premium characters left</span>${payEnabled() ? `<a href="#/buy?plan=monthly" data-pw="cloud_trial_meter">Get Basic</a>` : ""}</div>
+    <div class="fm-bar ${t.remaining <= t.limit * 0.2 ? "low" : ""}" role="progressbar" aria-valuemin="0" aria-valuemax="${t.limit}" aria-valuenow="${t.remaining}" aria-label="Free premium characters left"><i style="width:${tp}%"></i></div>
+    <div class="fm-sub">Your one-time free trial of the premium voices. Basic includes ${n((ctx.config.cloud && ctx.config.cloud.limits && ctx.config.cloud.limits.basic) || 100000)} a month.</div>`;
+  }
   if (!c || !c.limit) return "";
   const pct = Math.max(0, Math.min(100, (c.remaining / c.limit) * 100));
   return `<div class="fm-top"><span><b>${n(c.remaining)}</b> of ${n(c.limit)} cloud characters left this month</span>${c.tier === "basic" && payEnabled() ? `<a href="#/buy?plan=pro_monthly">Get more</a>` : ""}</div>
@@ -279,11 +296,11 @@ export function mountCloudTts(body, host) {
     if (catalog) $("#cBrowse").textContent = `Browse all ${n(catalog.voices.length)} voices`;
   }
   function paint() {
-    const len = txt.value.length, c = cloudInfo(), active = cloudActive();
-    const cap = active ? Math.min(MAXG, c.remaining) : MAXG;
+    const len = txt.value.length, c = cloudInfo(), active = cloudActive(), a = allowance(), shown = active || !!cloudTrial();
+    const cap = active ? Math.min(MAXG, a.remaining) : MAXG;
     $("#cCount").textContent = `${n(len)} / ${n(cap)}`;
-    $("#cDockCount").textContent = active ? `${n(len)} characters · ${n(c.remaining)} left this month` : `${n(len)} characters`;
-    const m = $("#cMeter"); m.hidden = !active; m.innerHTML = meterHtml(c);
+    $("#cDockCount").textContent = shown ? `${n(len)} characters · ${n(a.remaining)} ${a.trial ? "free trial characters left" : "left this month"}` : `${n(len)} characters`;
+    const m = $("#cMeter"); m.hidden = !shown; m.innerHTML = meterHtml(c);
     const sv = selected(), sel = $("#cSel");
     sel.innerHTML = sv ? `<span class="dot" style="background:${sv.gradient}"></span><span class="tv-t"><span class="tv-name">${esc(sv.name)}</span><span class="tv-meta">${esc(sv.meta)}</span></span>` : `<span class="tv-none">Choose a voice</span>`;
     go.textContent = C.busy ? "Working…" : "Generate speech";
@@ -341,7 +358,9 @@ export function mountCloudTts(body, host) {
     const c = cloudInfo();
     if (!c.enabled) return toast("Cloud voices aren’t available right now. Please try again later.");
     if (text.length > MAXG) return showUp(`<div class="up-text"><b>This script is ${n(text.length)} characters. One generation can be up to ${n(MAXG)}.</b></div>`);
-    if (text.length > c.remaining) return showUp(`<div class="up-text"><b>${c.remaining > 0 ? `This script is ${n(text.length)} characters; ${n(c.remaining)} are left this month.` : "You’ve used this month’s cloud characters."}</b><span>They come back on ${esc(fmtDay(c.resetsAt))}.</span></div>${c.tier === "basic" && payEnabled() ? `<div class="up-acts"><a class="btn-dark" href="#/buy?plan=pro_monthly">Get Pro</a></div>` : ""}`);
+    const a = allowance();
+    if (a.trial && text.length > a.remaining) { track("paywall_viewed", { reason: "cloud_trial_limit", surface: "cloud_tts", price_shown: "" }); return showUp(a.remaining > 0 ? `<div class="up-text"><b>This script is ${n(text.length)} characters; your free premium trial has ${n(a.remaining)} left.</b><span>Shorten it to try, or get Basic for ${n((ctx.config.cloud && ctx.config.cloud.limits && ctx.config.cloud.limits.basic) || 100000)} premium characters a month.</span></div>${payEnabled() ? `<div class="up-acts"><a class="btn-dark" href="#/buy?plan=monthly">Get Basic</a></div>` : ""}` : upsellPlans()); }
+    if (!a.trial && text.length > c.remaining) return showUp(`<div class="up-text"><b>${c.remaining > 0 ? `This script is ${n(text.length)} characters; ${n(c.remaining)} are left this month.` : "You’ve used this month’s cloud characters."}</b><span>They come back on ${esc(fmtDay(c.resetsAt))}.</span></div>${c.tier === "basic" && payEnabled() ? `<div class="up-acts"><a class="btn-dark" href="#/buy?plan=pro_monthly">Get Pro</a></div>` : ""}`);
     showUp("");
     const cc = ctx.config.cloud || {};
     const pieces = splitForCloud(text, cc.maxPerRequest || 600);
@@ -360,7 +379,7 @@ export function mountCloudTts(body, host) {
       if (r.cancelled) throw new Error("cancelled");
       if (!res.ok) { const j = await res.json().catch(() => ({})); if (j.cloud) ctx.cloud = j.cloud; const err = new Error(j.error || "The voice couldn’t make this audio. Please try again."); err.code = j.code; throw err; }
       const left = Number(res.headers.get("X-Cloud-Remaining"));
-      if (ctx.cloud && Number.isFinite(left)) ctx.cloud.remaining = Math.min(ctx.cloud.remaining, left);
+      if (ctx.cloud && Number.isFinite(left)) { if (res.headers.get("X-Cloud-Trial") && ctx.cloud.trial) ctx.cloud.trial.remaining = Math.min(ctx.cloud.trial.remaining, left); else ctx.cloud.remaining = Math.min(ctx.cloud.remaining, left); }
       made[i] = toInt16(await toPcm24k(await res.arrayBuffer()));
       done++; r.pct = Math.max(0.02, done / pieces.length); refresh(r); paint();
     }
@@ -385,6 +404,7 @@ export function mountCloudTts(body, host) {
     } catch (err) {
       drop(r);
       if (err.message === "cancelled") toast("Generation cancelled.");
+      else if (err.code === "trial_used") showUp(cloudTrial() && cloudTrial().remaining > 0 ? `<div class="up-text"><b>${esc(err.message)}</b></div>` : upsellPlans());
       else if (err.code === "cloud_limit" || err.code === "plan_required") showUp(`<div class="up-text"><b>${esc(err.message)}</b></div>`);
       else toast(err.message);
       refreshCloud().then(paint);
@@ -451,7 +471,7 @@ export function mountCloudClone(body, host) {
   const $ = (s) => body.querySelector(s);
   const err = (m) => { const e = $("#ccErr"); e.hidden = !m; e.textContent = m || ""; };
   function paintLock() {
-    const active = cloudActive();
+    const active = cloudPlan(); // cloud cloning needs a plan (the free trial is for the library voices)
     const lock = $("#ccLock");
     lock.hidden = active;
     if (!active) lock.innerHTML = upsellPlans().replace("Cloud voices come", "Cloud voice cloning comes");

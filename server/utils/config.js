@@ -181,6 +181,7 @@ const TIER_NAMES = { basic: "Basic", pro: "Pro" };
 const CLOUD = {
   limits: { basic: 100000, pro: 2000000 },
   clones: { basic: 3, pro: 20 }, // cloud-cloned voices an account can keep
+  trial: 1000, // once per account that has never had a plan: library voices only (no cloud cloning), so people hear their own script before paying
   maxPerRequest: 600, // one request to the server: about 4–5 seconds of work, well inside Netlify's 10-second limit (the Studio splits longer scripts at sentence ends)
   parallel: 3, // pieces made at the same time
   maxPerGeneration: 10000, // one generation in Cloud Text to Speech
@@ -225,7 +226,7 @@ function publicConfig() {
   return {
     emailLoginEnabled: emailLoginEnabled(),
     cloudEnabled: !!String(process.env.SPEECHIFY_API_KEY || process.env.CLOUD_TTS_API_KEY || "").trim(), // premium cloud voices are set up
-    cloud: { limits: CLOUD.limits, clones: CLOUD.clones, maxPerGeneration: CLOUD.maxPerGeneration, maxPerRequest: CLOUD.maxPerRequest, parallel: CLOUD.parallel }, // sign in with an emailed link or a password (beside Google)
+    cloud: { limits: CLOUD.limits, clones: CLOUD.clones, trial: CLOUD.trial, maxPerGeneration: CLOUD.maxPerGeneration, maxPerRequest: CLOUD.maxPerRequest, parallel: CLOUD.parallel }, // sign in with an emailed link or a password (beside Google)
     guest: { maxChars: GUEST.maxChars, dailyGenerations: GUEST.dailyGenerations, dailyChars: GUEST.dailyChars }, // trying without an account
     paymentsEnabled: stripeSettings().enabled, // true when people can pay for a plan online
     googleEnabled: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),

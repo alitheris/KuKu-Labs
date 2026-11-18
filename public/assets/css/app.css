@@ -206,6 +206,12 @@ html.ovl-open #app{visibility:hidden}
 .adm-name{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .adm-mail,.adm-sub{font-size:13px;color:#86868b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .adm-st .adm-sub{margin-top:5px}
+.adm-use{font-size:13px;color:#515154;margin-top:6px;line-height:1.5;font-variant-numeric:tabular-nums}
+.adm-use b{color:#1d1d1f;font-weight:600}
+.adm-usebar{display:block;height:4px;border-radius:4px;background:rgba(0,0,0,.07);margin-top:6px;max-width:260px;overflow:hidden}
+.adm-usebar i{display:block;height:100%;background:#1d1d1f;border-radius:4px}
+.adm-usebar.hi i{background:#e5484d}
+.adm-stats{flex-wrap:wrap;row-gap:10px}
 .adm-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .em-found{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .em-pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:12px;align-items:center;text-align:left;padding:10px 14px;border-radius:12px;border:1px solid rgba(0,0,0,.08);background:#fff;font:inherit;font-size:14px;cursor:pointer;transition:background-color .15s ease,transform .12s ease}

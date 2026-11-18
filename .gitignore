@@ -1,5 +1,6 @@
 node_modules/
-data/
+# only the local database folder at the top level. scripts/data/ and server/data/ hold catalogs the build needs.
+/data/
 .env
 *.log
 .DS_Store

@@ -5,7 +5,7 @@ const express = require("express");
 const crypto = require("crypto");
 const db = require("../db");
 const { requireAdmin } = require("../utils/guards");
-const { planInfo, addMonths, stripeSettings } = require("../utils/config");
+const { planInfo, addMonths, stripeSettings, CLOUD } = require("../utils/config");
 
 const router = express.Router();
 router.use(requireAdmin);
@@ -22,9 +22,36 @@ function shape(u) {
     lastLogin: u.last_login || null,
     expiresAt: plan.expiresAt,
     active: plan.active,
+    tier: plan.tier, // "basic" | "pro" | null
     hasSignedIn: !!u.google_id,
   };
 }
+
+/** A calendar month (UTC) from "YYYY-MM", or this month: { key, start, end }. */
+function monthOf(q, now = Date.now()) {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(q || ""));
+  const d = new Date(now);
+  const y = m ? Number(m[1]) : d.getUTCFullYear(), mo = m ? Number(m[2]) - 1 : d.getUTCMonth();
+  if (mo < 0 || mo > 11 || y < 2020 || y > 2100) return monthOf("", now);
+  return { key: `${y}-${String(mo + 1).padStart(2, "0")}`, start: Date.UTC(y, mo, 1), end: Date.UTC(y, mo + 1, 1) };
+}
+
+/**
+ * What each person used in that month: Private Text to Speech (characters and generations, as the browser reported them; free accounts'
+ * reservations count too) and cloud characters (plan characters; the one-time trial is shown apart, all-time). Never text or audio.
+ */
+async function usageByUser(month) {
+  const priv = await db.all(`SELECT user_id, COUNT(*) AS n, COALESCE(SUM(chars), 0) AS chars FROM tts_usage WHERE created_at >= ? AND created_at < ? GROUP BY user_id`, [month.start, month.end]);
+  const cloud = await db.all(`SELECT user_id, COALESCE(SUM(chars), 0) AS chars FROM cloud_usage WHERE created_at >= ? AND created_at < ? AND kind != 'trial' GROUP BY user_id`, [month.start, month.end]);
+  const trial = await db.all(`SELECT user_id, COALESCE(SUM(chars), 0) AS chars FROM cloud_usage WHERE kind = 'trial' GROUP BY user_id`);
+  const map = new Map();
+  const at = (id) => { if (!map.has(id)) map.set(id, { privateChars: 0, privateGenerations: 0, cloudChars: 0, trialChars: 0 }); return map.get(id); };
+  for (const r of priv) Object.assign(at(r.user_id), { privateChars: Number(r.chars) || 0, privateGenerations: Number(r.n) || 0 });
+  for (const r of cloud) at(r.user_id).cloudChars = Number(r.chars) || 0;
+  for (const r of trial) at(r.user_id).trialChars = Number(r.chars) || 0;
+  return map;
+}
+const EMPTY_USAGE = { privateChars: 0, privateGenerations: 0, cloudChars: 0, trialChars: 0 };
 
 async function logAction(userId, adminEmail, action, months, before, after) {
   await db.run(
@@ -35,18 +62,27 @@ async function logAction(userId, adminEmail, action, months, before, after) {
 }
 
 // ------------------------------------------------------------------ users
-// The newest 200 people, or everyone with ?all=1. `total` counts every account, with how many have an active plan right now.
+// The newest 200 people, or everyone with ?all=1; ?paid=1 lists only people with an active plan. `total` counts every account, with how
+// many have an active plan right now. Each person comes with what they used in ?month=YYYY-MM (default: this month, UTC).
 router.get("/users", async (req, res) => {
   const q = String(req.query.q || "").trim().toLowerCase();
   const limit = req.query.all === "1" ? 50000 : 200;
-  const rows = q
-    ? await db.all(
-        `SELECT * FROM users WHERE lower(email) LIKE ? OR lower(name) LIKE ? ORDER BY created_at DESC LIMIT ?`,
-        [`%${q}%`, `%${q}%`, limit]
-      )
-    : await db.all(`SELECT * FROM users ORDER BY created_at DESC LIMIT ?`, [limit]);
-  const t = await db.get(`SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN plan_expires_at > ? THEN 1 ELSE 0 END), 0) AS paying FROM users`, [Date.now()]);
-  res.json({ users: rows.map(shape), total: Number(t.n) || 0, paying: Number(t.paying) || 0, all: limit > 200 });
+  const paid = req.query.paid === "1", now = Date.now();
+  const where = [], args = [];
+  if (q) { where.push(`(lower(email) LIKE ? OR lower(name) LIKE ?)`); args.push(`%${q}%`, `%${q}%`); }
+  if (paid) { where.push(`plan_expires_at > ?`); args.push(now); }
+  const rows = await db.all(`SELECT * FROM users ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY created_at DESC LIMIT ?`, [...args, limit]);
+  const t = await db.get(`SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN plan_expires_at > ? THEN 1 ELSE 0 END), 0) AS paying FROM users`, [now]);
+  const month = monthOf(req.query.month, now), usage = await usageByUser(month);
+  const users = rows.map((u) => {
+    const s = shape(u), use = usage.get(u.id) || EMPTY_USAGE;
+    return { ...s, usage: { ...use, cloudLimit: s.active ? CLOUD.limits[s.tier] || 0 : 0 } };
+  });
+  const sum = (k) => users.reduce((a, u) => a + u.usage[k], 0);
+  res.set("Cache-Control", "no-store").json({
+    users, total: Number(t.n) || 0, paying: Number(t.paying) || 0, all: limit > 200, paid,
+    month: month.key, monthTotals: { privateChars: sum("privateChars"), privateGenerations: sum("privateGenerations"), cloudChars: sum("cloudChars") }, // for the people listed
+  });
 });
 
 // ------------------------------------------------------- activate / continue

@@ -23,7 +23,13 @@ const VOICES = V.voiceEntries();
 const deep = (x, f) => (typeof x === "string" ? f(x) : Array.isArray(x) ? x.map((y) => deep(y, f)) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, deep(v, f)])) : x);
 const voicesOn = (pg) => (!pg.voices ? [] : pg.voices.all ? VOICES : VOICES.filter((v) => pg.voices.locales.includes(v.locale)));
 // The premium cloud voices (a snapshot of the real catalog: scripts/data/cloud-voices.json, refreshed with npm run build:cloud-voices).
-const CLOUDV = (() => { try { return require("./data/cloud-voices.json").voices; } catch (e) { return []; } })();
+const CLOUDV = (() => { try { return require("./data/cloud-voices.json").voices || []; } catch (e) { return []; } })();
+// Without the catalog every page would say "0 premium voices" and the language pages would drop out of the sitemap (that went live once,
+// when .gitignore kept scripts/data/ out of the repository). Stop the deploy instead: Netlify then keeps the last good version online.
+if (!CLOUDV.length && !process.env.ALLOW_NO_CLOUD_CATALOG) {
+  console.error("build-seo: scripts/data/cloud-voices.json is missing or empty. Commit it (or run npm run build:cloud-voices) and deploy again.");
+  process.exit(1);
+}
 const CLANGS = new Set(CLOUDV.map((v) => v.lang)).size;
 /** The cloud voices a page lists: one language's, or the top picks across languages. */
 function cloudOn(pg) {
@@ -102,7 +108,10 @@ function headTags({ title, description, p, ld, robots = "index,follow,max-image-
 ${extra}<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": ld })}</script>`;
 }
 
-const ORG = { "@type": "Organization", "@id": `${BASE}/#org`, name: SITE, url: `${BASE}/`, logo: { "@type": "ImageObject", url: `${BASE}/icon-512.png`, width: 512, height: 512 } };
+// One definition of the brand, word for word, everywhere an AI assistant or search engine reads about it (and apart from Kuku FM, a different company).
+const DEFINITION = `${SITE} (${BASE}/) is an AI voice generator for unlimited text to speech and unlimited voice cloning: ${VOICES.length} private voices that run in the browser plus ${CLOUDV.length.toLocaleString("en-US")} premium cloud voices in 48 languages, free to try and ${F.PRICE_M} a month flat, with no credits.`;
+const NOT_KUKU_FM = `${SITE} is not affiliated with Kuku FM or Kuku TV.`;
+const ORG = { "@type": "Organization", "@id": `${BASE}/#org`, name: SITE, alternateName: ["KUKU Labs AI", "KukuLabs"], url: `${BASE}/`, description: `${DEFINITION} ${NOT_KUKU_FM}`, logo: { "@type": "ImageObject", url: `${BASE}/icon-512.png`, width: 512, height: 512 } };
 const WEBSITE = { "@type": "WebSite", "@id": `${BASE}/#website`, url: `${BASE}/`, name: SITE, publisher: { "@id": `${BASE}/#org` }, inLanguage: "en" };
 // Subscriptions carry their billing period (UnitPriceSpecification), so search engines read "$10 a month", not a one-off $10.
 const sub = (price, unit, name) => ({ "@type": "Offer", name, price, priceCurrency: "USD", availability: "https://schema.org/InStock", url: `${BASE}/pricing`,
@@ -153,6 +162,7 @@ async function main() {
   <section class="mk-sec"><div class="mk-in"><h2>Tools</h2><div class="mk-grid">${["text-to-speech", "premium-ai-voices", "voice-cloning", "voice-enhancer", "voice-editor", "voices"].filter((s) => NAMES[s]).map((s) => `<a class="mk-card mk-link" href="/${s}"><h3>${esc(NAMES[s])}</h3><p>${esc(BLURBS[s])}</p></a>`).join("")}</div></div></section>
   <section class="mk-sec"><div class="mk-in"><h2>Text to speech in your language</h2><p>Private voices in English, French, German, Spanish and Portuguese, and premium voices in 48 languages, including <a href="/urdu-text-to-speech">Urdu</a>, <a href="/hindi-text-to-speech">Hindi</a> and <a href="/arabic-text-to-speech">Arabic</a>.</p><ul class="mk-az">${pages.filter((p) => /-text-to-speech$/.test(p.slug) && p.slug !== "unlimited-text-to-speech").map((p) => `<li><a href="/${p.slug}">${esc(NAMES[p.slug] || p.kicker)}</a></li>`).join("")}</ul></div></section>
   <section class="mk-sec"><div class="mk-in"><h2>Private by design</h2><p>The private voices, voice cloning and the voice enhancer run on your own device: your text and recordings are not uploaded. Premium cloud voices are made by our cloud speech provider, only when you choose them.</p></div></section>
+  <section class="mk-sec"><div class="mk-in"><h2>Unlimited, with no credits</h2><p>Most AI voice tools sell credits that run out. ${esc(SITE)} Basic is ${F.PRICE_M} a month flat.</p><ul>${["unlimited-text-to-speech", "unlimited-voice-cloning", "elevenlabs-alternative", "murf-alternative"].map(cl).filter(Boolean).map((p) => `<li><a href="/${p.slug}">${esc(p.title.replace(/ \| .*$/, "").replace(/:.*$/, ""))}</a>: ${esc(p.blurb || p.description)}</li>`).join("")}</ul></div></section>
   <section class="mk-sec"><div class="mk-in"><h2>Guides</h2><ul>${pages.filter((p) => p.article).map((p) => `<li><a href="/${p.slug}">${esc(p.h1)}</a></li>`).join("")}</ul></div></section>
 </div>`;
   void cl;
@@ -333,8 +343,8 @@ ${urls.map((u) => `  <url>\n    <loc>${BASE}${u.p}</loc>\n    <lastmod>${u.lastm
   // ai-catalog.json: the same facts as llms.txt for programs that prefer structured data; made from the same pages and the same plan prices, so it can't drift
   const { PLANS } = require("../server/utils/config");
   fs.writeFileSync(path.join(OUT, "ai-catalog.json"), JSON.stringify({
-    name: SITE, url: BASE, updated: "2026-10-24",
-    description: "A web studio for text to speech, voice cloning and voice enhancing. The private voice engine runs in the visitor's own browser: what they type and the recordings they use are not uploaded. Premium cloud voices, chosen separately, are made by a cloud speech provider.",
+    name: SITE, url: BASE, updated: "2026-11-18",
+    description: `${DEFINITION} The private voice engine runs in the visitor's own browser: what they type and the recordings they use are not uploaded. Premium cloud voices, chosen separately, are made by a cloud speech provider. ${NOT_KUKU_FM}`,
     capabilities: [
       { id: "text-to-speech", url: `${BASE}/text-to-speech`, summary: "Turns text into natural speech with a library of ready-made voices; downloads as WAV.", limits: `${SENTENCES.ttsLimits} ${SENTENCES.guest}` },
       { id: "voice-cloning", url: `${BASE}/voice-cloning`, summary: "Learns a voice from a short, clear recording of 10 to 30 seconds; only for voices the user owns or has permission to use.", languages: ["English", "German", "Italian", "Portuguese", "Spanish"], plan: "Free within the weekly characters; unlimited on Basic" },
@@ -347,12 +357,16 @@ ${urls.map((u) => `  <url>\n    <loc>${BASE}${u.p}</loc>\n    <lastmod>${u.lastm
     pages: pages.map((x) => ({ url: `${BASE}/${x.slug}`, title: x.title.replace(/ \| ${SITE}$/, ""), description: x.description })),
     legal: { terms: `${BASE}/terms`, privacy: `${BASE}/privacy`, credits: `${BASE}/credits` },
   }, null, 2) + "\n");
+  fs.mkdirSync(path.join(OUT, ".well-known"), { recursive: true }); // the discovery address some agents check first
+  fs.copyFileSync(path.join(OUT, "ai-catalog.json"), path.join(OUT, ".well-known", "ai-catalog.json"));
 
   // llms.txt: a plain summary for AI assistants and search tools, made from the same pages so it can't drift
   const hubList = pages.filter((x) => !x.slug.startsWith("thumbnail")).map((x) => `- [${x.title.replace(/ \| ${SITE}$/, "")}](${BASE}/${x.slug}): ${x.description}`).join("\n");
   fs.writeFileSync(path.join(OUT, "llms.txt"), `# ${SITE}
 
-> ${SITE} is a web studio for text to speech, voice cloning and voice enhancing. The private voice engine runs in the visitor's own browser, so what they type and the recordings they use are not uploaded. Premium cloud voices, which the user chooses separately, are made by a cloud speech provider.
+> ${DEFINITION}
+
+The private voice engine runs in the visitor's own browser, so what they type and the recordings they use are not uploaded. Premium cloud voices, which the user chooses separately, are made by a cloud speech provider. ${NOT_KUKU_FM}
 
 ## Facts
 - Private voices: ${VOICES.length} ready-made voices: English (US and UK), French, German, Spanish and Portuguese, plus English character voices. Every voice has a sample.
@@ -384,7 +398,7 @@ Updated ${SITE_UPDATED}. All prices in US dollars. Plans renew automatically unt
 ## Free account
 - Price: $0
 - Private text to speech: ${F.FREE_CHARS} characters a week, in as many generations as you like (private voice cloning uses the same characters)
-- Premium cloud voices: samples only
+- Premium cloud voices: a one-time free trial of ${F.CLOUD_TRIAL} characters (library voices), then samples only
 - Voice Enhancer: ${SENTENCES.enhancerLimits}
 
 ## Basic
@@ -404,7 +418,7 @@ Details: ${BASE}/pricing · Terms: ${BASE}/terms
   const plain = (s) => String(s).replace(/\[([^\]]+)\]\((\/[^)]*)\)/g, "$1");
   fs.writeFileSync(path.join(OUT, "llms-full.txt"), `# ${SITE} — full reference
 
-> ${SITE} (${BASE}) is an online studio for AI voiceovers: text to speech, voice cloning, a voice enhancer and a multitrack voice editor. Updated ${SITE_UPDATED}.
+> ${DEFINITION} It also has a free voice enhancer and a multitrack voice editor. ${NOT_KUKU_FM} Updated ${SITE_UPDATED}.
 
 ## Facts
 - Private voices: ${VOICES.length}, in English (US and UK), French, German, Spanish and Portuguese. They run in the browser; text is not uploaded.

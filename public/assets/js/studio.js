@@ -61,7 +61,7 @@ async function launchEditor() {
   if (!w) location.href = "/editor"; // a pop-up blocker: open it here instead
 }
 
-export function mount(view) {
+export function mount(view, { params } = {}) {
   // Without an account the Studio still opens: Text to Speech works (a few short voiceovers a day); the other tools ask for a free account.
   const guest = !ctx.user;
   const me = guest ? "guest" : ctx.user.id;
@@ -69,6 +69,8 @@ export function mount(view) {
     resetForUser();
     ownerId = me;
   }
+  const asked = params && params.get("tool"); // a link from a public page can open a tool directly (#/studio?tool=ctts)
+  if (asked === "ctts" || asked === "tts") S.tool = asked;
   if (guest && !["tts", "ctts", "cclone"].includes(S.tool)) S.tool = "tts"; // (the cloud tools open for everyone: their voices can be heard without a plan)
   // Signing in after trying as a guest: what they made, the voices they added and what they had typed come along (all of it is in this browser).
   let ready = Promise.resolve();
@@ -124,7 +126,7 @@ export function mount(view) {
   function badge() {
     if (S.tool === "ctts" || S.tool === "cclone") { // the cloud tools: what is left of this month's cloud characters
       const c = ctx.cloud;
-      return c && c.limit ? `${c.tier === "pro" ? "Pro" : "Basic"} · ${c.remaining.toLocaleString()} cloud characters left` : guest ? "No account · samples only" : "Free · samples only";
+      return c && c.limit ? `${c.tier === "pro" ? "Pro" : "Basic"} · ${c.remaining.toLocaleString()} cloud characters left` : guest ? "No account · samples only" : c && c.trial && c.trial.remaining > 0 && S.tool === "ctts" ? `Free trial · ${c.trial.remaining.toLocaleString()} premium characters left` : "Free · samples only";
     }
     if (guest) { const g = guestInfo(); return `No account · ${g.generationsLeft} of ${g.dailyGenerations} tries left today`; }
     const p = ctx.plan;
