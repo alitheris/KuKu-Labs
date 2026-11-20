@@ -34,7 +34,7 @@ router.post("/checkout", requireAuth, async (req, res) => {
   const key = String(req.body?.plan || "monthly");
   if (!Object.prototype.hasOwnProperty.call(PLANS, key)) return fail(res, 400, "bad_plan", "That plan can’t be bought.");
   const plan = PLANS[key];
-  const pro = plan.tier === "pro"; // Pro: its list price; coupon codes, referral discounts and sales are for Basic
+  const pro = plan.tier === "pro"; // Pro: coupon codes and referral discounts are for Basic; a sale can be for Pro too
   if (pro && req.body?.code) return fail(res, 400, "referral", "Codes are for the Basic plan. Remove the code to subscribe to Pro.");
   const user = await freshUser(req.user.id);
   const sub = subscriptionInfo(user);
@@ -81,7 +81,7 @@ router.post("/checkout", requireAuth, async (req, res) => {
   }
   // a sale (admin page) is applied to everyone who doesn't use one of the owner's codes. With an affiliate's code or link the buyer gets
   // whichever is bigger (the sale or the affiliate discount), and the affiliate still earns. The server decides: the browser never names a discount.
-  const sale = own || pro ? null : await P.saleFor(plan.key);
+  const sale = own ? null : await P.saleFor(plan.key); // a sale can be on Basic, Pro or both (the owner chooses in the admin page)
   const saleOff = sale ? price - P.salePrice(price, sale.percent) : 0;
   const saleCoupon = sale && (!referral || saleOff >= A.DISCOUNT_CENTS[plan.key]) ? sale.couponId : null;
   if (saleCoupon) params.discounts = [{ coupon: saleCoupon }];

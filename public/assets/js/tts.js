@@ -8,6 +8,7 @@ import { SR, splitText, calmSettings, calmLabel, stretch, toInt16, wavBlob, peak
 import { api, esc, toast } from "./api.js";
 import { deleteVoice } from "./voice-store.js";
 import { regular, onSale } from "./prices.js";
+import { offerPopup } from "./offer.js";
 import { ctx, contactHref, payEnabled } from "./ctx.js";
 import { phonon, friendlyError, loadProgress } from "./phonon.js";
 import { ENGINE_PHONON, ENGINE_POCKET, engineOf, buildSections, stillOffered, defaultSelection, phononTemperature, describeVoice, phononLang, matchesVoice } from "./voices.js";
@@ -270,6 +271,7 @@ export function mountTts(body, host) {
     el.querySelector("[data-sp-go]").addEventListener("click", () => promptClicked(trigger, { text: txt.value, voice: S.voice }));
     el.querySelector("[data-sp-close]").addEventListener("click", () => { promptClosed.add(trigger); promptOn = null; el.hidden = true; if (trigger === "long_text") txt.focus(); });
     if (promptOn !== trigger) { el.hidden = false; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); promptShown(trigger); }
+    if (trigger === "guest_limit") offerPopup("limit", "tts_guest");
     promptOn = trigger;
     el.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
@@ -286,6 +288,7 @@ export function mountTts(body, host) {
     el.innerHTML = `<div class="up-text"><b>${title}</b><span>Basic removes the limit: whole scripts of up to 10,000 characters at once, with any voice, as often as you like. ${onSale("monthly") ? `${onSale("monthly")} a month on sale now` : `${regular("monthly")} a month`}, cancel any time.</span></div>
       <div class="up-acts"><a class="btn-dark" href="#/buy">Go unlimited</a>${kind === "out" ? `<span class="up-note">or wait until ${when}</span>` : `<button type="button" class="btn-ghost" id="upClose">${kind === "over" ? "I’ll shorten it" : "Not now"}</button>`}</div>`;
     el.querySelector("#upClose")?.addEventListener("click", () => { upsellClosed = true; el.hidden = true; upsellShown = null; if (kind === "over") txt.focus(); });
+    if (kind === "out") offerPopup("limit", "tts"); // the owner's offer card (sale / code), if switched on
     if (upsellShown !== kind) { el.hidden = false; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); track("paywall_viewed", { reason: PAYWALL_REASON[kind], surface: "tts_inline", price_shown: onSale("monthly") || regular("monthly") }); } // enters once per new message
     el.querySelector('a[href="#/buy"]').onclick = () => track("paywall_cta_clicked", { reason: PAYWALL_REASON[kind], surface: "tts_inline", price_shown: onSale("monthly") || regular("monthly") });
     upsellShown = kind;
@@ -545,7 +548,8 @@ export function mountTts(body, host) {
       reservation = null; // (kept: it was used)
       r.chars = text.length;
       track("generate_completed", { voice_id: voice.kind === "cloned" ? "cloned" : voice.name, chars: text.length, ms_to_first_audio: firstAudioMs === null ? undefined : firstAudioMs, engine: eng === ENGINE_PHONON ? "phonon" : "pocket", tier: tier() });
-      if (isFree() && ctx.free && ctx.free.remaining > 0 && ctx.free.remaining <= ctx.free.weekly * 0.4 && !upsellShown) upsell("after"); // most of the week is used: say what Basic changes, once
+      if (isFree() && ctx.free && ctx.free.remaining > 0 && ctx.free.remaining <= ctx.free.weekly * 0.4 && !upsellShown) upsell("after");
+      offerPopup("generation", "tts"); // free users: the sale / the owner's code, if there is one (offer.js decides; nothing for plan holders) // most of the week is used: say what Basic changes, once
       // keep it in this browser (the last five), so a reload or a closed tab doesn't lose it
       {
         saveResult(uid(), r).catch((e) => { if (e && e.name === "QuotaExceededError") toast("Your browser’s storage is full, so this one wasn’t kept. Download it now."); });

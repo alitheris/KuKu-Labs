@@ -4,20 +4,20 @@
 
 ## Facts
 - Private voices: 102, in English (US and UK), French, German, Spanish and Portuguese. They run in the browser; text is not uploaded.
-- Premium cloud voices: 1,108, with native speakers in 45 languages; every voice reads 48 languages. Premium cloud voices (hundreds of voices, 48 languages) come with a plan: Basic includes 100,000 cloud characters a month and Pro ($50 a month) includes 2,000,000, for cloud text to speech and cloud voice cloning together. A free account can try the premium voices once, with 1,000 characters. Cloud voices send the text to our cloud speech provider; the private voices run on the device and stay unlimited.
+- Premium cloud voices: 1,108, with native speakers in 45 languages; every voice reads 48 languages. Premium cloud voices (more than a thousand voices, 48 languages) come with a plan: Basic includes 100,000 cloud characters a month and Pro ($50 a month) includes 2,000,000, for cloud text to speech and cloud voice cloning together. A free account can try the premium voices once, with 1,000 characters. Cloud voices send the text to our cloud speech provider; the private voices run on the device and stay unlimited.
 - Price: free up to 5,000 characters a week (as many generations as you like), then the Basic plan at $10 a month or $100 a year; Pro $50 a month or $500 a year. Full plans: https://kukulabs.online/pricing.md
 - Trying it: No account is needed to try it: 3 voiceovers a day, up to 500 characters each.
 - Voice Enhancer: The Voice Enhancer is free and unlimited for every signed-in account, with or without a plan. Each recording can be up to 30 minutes long.
 
 ## Text to speech that sounds human.
 URL: https://kukulabs.online/text-to-speech
-KUKU Labs is an online text to speech studio. Paste your text, choose one of 102 voices and download natural-sounding audio as a WAV file. It runs in your browser, so your text is not uploaded. 5,000 characters a week are free; Basic is $10 a month.
+KUKU Labs is an online text to speech studio. Paste your text, choose one of 102 private voices (they run in your browser, so your text isn’t uploaded) or 1,108 premium cloud voices in 48 languages, and download MP3 or WAV. 5,000 characters a week are free; Basic is $10 a month.
 - Q: Is text to speech on KUKU Labs free?
-  A: Yes, up to a point: every account gets 5,000 free characters every week, to use in as many generations as you like. The Basic plan ($10 a month, or $100 a year, renewing until you cancel) adds unlimited generations of up to 10,000 characters each.
+  A: Yes, up to a point. Without an account you can make 3 voiceovers a day, up to 500 characters each. A free account gets 5,000 private-voice characters every week, in as many generations as you like, plus 1,000 premium-voice characters once. Basic ($10 a month, or $100 a year, renewing until you cancel) makes private generations unlimited, up to 10,000 characters each, and adds 100,000 premium characters a month.
 - Q: Which languages and voices are available?
-  A: The Voice Library has 102 voices: English (US and UK), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus 12 English character voices, each with a sample you can hear first. Italian is available through the classic voices. You can also clone your own voice.
+  A: There are 102 private voices: English (US and UK), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus 12 English character voices. The 1,108 premium cloud voices speak 48 languages, including Italian, Urdu, Hindi and Arabic. Every voice has a sample you can hear first, and you can also clone your own voice.
 - Q: Is my text uploaded anywhere?
-  A: No. What you type is processed in your browser and isn’t sent to our servers.
+  A: Not with the private voices: they run in your browser and your text isn’t sent to our servers. The premium cloud voices are different: when you choose one, your text is sent to our cloud speech provider to make the audio.
 - Q: How long can the text be?
   A: Up to 10,000 characters per generation with the Basic plan (about ten minutes of speech), and up to 5,000 characters a week in all on the free account.
 - Q: Are my generations saved?
@@ -27,7 +27,7 @@ KUKU Labs is an online text to speech studio. Paste your text, choose one of 102
 
 ## Clone a voice from a short sample.
 URL: https://kukulabs.online/voice-cloning
-AI voice cloning learns a voice from a short, clear recording (about 10 to 30 seconds) and lets you type any text in that voice. KUKU Labs does it in your browser, only for voices you own or have permission to use. A free account can clone a voice and speak with it within its 5,000 characters a week; Basic ($10 a month) makes it unlimited.
+AI voice cloning learns a voice from a short, clear recording (about 10 to 30 seconds) and lets you type any text in that voice. KUKU Labs does private cloning in your browser, only for voices you own or have permission to use. A free account can clone a voice and speak with it within its 5,000 characters a week; Basic ($10 a month) makes private cloning unlimited and adds premium cloud cloning.
 - Q: How long should the sample be?
   A: A clear recording of a single speaker, ideally 10–30 seconds. KUKU Labs automatically selects the clearest stretch, so a longer clean recording is fine.
 - Q: Can I clone someone else’s voice?
@@ -35,7 +35,7 @@ AI voice cloning learns a voice from a short, clear recording (about 10 to 30 se
 - Q: Is my recording stored?
   A: No. It is processed in your browser, and only the saved voice (a set of numbers, not audio) stays in your browser.
 - Q: Do I need a plan?
-  A: No. A free account can clone a voice and speak with it, within its 5,000 characters a week. The Basic plan ($10 a month, or $100 a year, renewing until you cancel) makes it unlimited.
+  A: No. A free account can clone a voice and speak with it, within its 5,000 characters a week. The Basic plan ($10 a month, or $100 a year, renewing until you cancel) makes private cloning unlimited.
 - Q: Why does cloning take longer than the built-in voices?
   A: Cloning has more to do: it studies your recording, builds the voice, and then speaks with it, which takes more time than using a built-in voice. If you want a quick result, use one of the 102 built-in voices in Text to Speech.
 - Q: What if I clear my browser data?
@@ -43,7 +43,7 @@ AI voice cloning learns a voice from a short, clear recording (about 10 to 30 se
 
 ## Studio-grade clean-up for any voice.
 URL: https://kukulabs.online/voice-enhancer
-The Voice Enhancer cleans up speech recordings: it removes background noise and echo, evens out the volume and sets the loudness. It runs in your browser, so the recording is not uploaded. It is free and unlimited for everyone, with or without a plan.
+The Voice Enhancer cleans up speech recordings: it removes background noise and echo, evens out the volume and sets the loudness. It runs in your browser, so the recording is not uploaded. It is free and unlimited for everyone with a free account, with or without a plan.
 - Q: Is it really free?
   A: Yes. The Voice Enhancer is free and unlimited for every signed-in account, with or without a plan. Each recording can be up to 30 minutes long.
 - Q: Is it the same as Adobe Podcast Enhance Speech?
@@ -51,7 +51,7 @@ The Voice Enhancer cleans up speech recordings: it removes background noise and 
 - Q: Is my audio uploaded?
   A: No. Everything happens in your browser. We only record that a run happened and how long the audio was, so your Account page can show it.
 - Q: What files can I use?
-  A: WAV, MP3, M4A, FLAC and OGG recordings, and videos that contain sound. The result is a mono, 48 kHz WAV.
+  A: WAV, MP3, M4A, FLAC and OGG recordings, and videos that contain sound. The result is mono, 48 kHz, downloadable as WAV or MP3.
 - Q: How long does it take?
   A: It depends on your device. A modern computer processes speech several times faster than real time; a very long file on a phone will be slower, so use a computer for 30-minute files.
 
@@ -77,7 +77,7 @@ Try text to speech with no account, or create a free account and use the free to
 - Q: What does Basic include?
   A: Unlimited private text to speech (up to 10,000 characters each) and unlimited private voice cloning, which run on your device, plus 100,000 premium cloud characters a month for the cloud voices and cloud voice cloning, and unlimited generation in the Voice Editor.
 - Q: What is the difference between private and cloud voices?
-  A: Private voices run in your browser: your text never leaves your device, and they are unlimited on a plan. Premium cloud voices are hundreds of voices in 48 languages made on our cloud voice provider: your text is sent there to make the audio, and they use your monthly cloud characters. You choose which to use, every time.
+  A: Private voices run in your browser: your text never leaves your device, and they are unlimited on a plan. Premium cloud voices are 1,108 voices in 48 languages made on our cloud voice provider: your text is sent there to make the audio, and they use your monthly cloud characters. You choose which to use, every time.
 - Q: What are cloud characters?
   A: Every character of text spoken by a cloud voice, or by a voice you cloned in the cloud, counts once. Basic includes 100,000 a month and Pro 2,000,000. They reset on the 1st of each month; unused characters don’t carry over. Private voices never use them.
 - Q: Is there a yearly plan?
@@ -159,13 +159,27 @@ A good clone starts with a good recording. This guide shows how to record a clea
 - Q: Where is my recording stored?
   A: Nowhere on our side. It is processed in your browser and not uploaded. Only the saved voice is kept, in your browser.
 
+## Private vs cloud text to speech: how they differ.
+URL: https://kukulabs.online/private-vs-cloud-text-to-speech
+Private text to speech makes the audio in your browser, so your text isn’t uploaded; KUKU Labs has 102 private voices in five languages, unlimited on Basic. Cloud text to speech sends the text to a speech provider’s servers; KUKU Labs has 1,108 premium cloud voices in 48 languages, with a monthly character allowance.
+- Q: Is private text to speech really private?
+  A: Yes, for the private voices: the speech is made in your browser and your text isn’t uploaded to our servers. The premium cloud voices are different: they send the text to our cloud speech provider.
+- Q: Which sounds better?
+  A: It depends on the voice and the script, so listen for yourself: every voice has a free sample. The premium cloud voices offer more accents and native speakers in 48 languages.
+- Q: Why is private unlimited but cloud isn’t?
+  A: Private voices run on your own device, so they cost us nothing per character. Cloud voices run on a provider we pay per character, so Basic includes 100,000 cloud characters a month and Pro 2,000,000.
+- Q: Can I try the cloud voices free?
+  A: Yes. Every sample is free to hear, and a free account can generate 1,000 characters once with any premium library voice.
+- Q: Does private text to speech work offline?
+  A: Not fully. The Studio needs an internet connection to open and, on the free plans, to count your characters, but the speech itself is made on your device once the voice model has downloaded.
+
 ## Text to speech for YouTube, from script to export.
 URL: https://kukulabs.online/text-to-speech-for-youtube
 You do not need a studio or a microphone to narrate a video. Here is a simple workflow for making a voiceover with text to speech, and the small choices that make it sound natural.
 - Q: Can I use text to speech on YouTube?
   A: Yes, many creators narrate videos this way. Check YouTube’s current rules on AI-generated and synthetic content, and make sure you are allowed to use the voice and the audio you publish.
 - Q: How do I get the audio into my video?
-  A: Download it as a WAV file and import it into your editor like any other audio clip.
+  A: Download it as MP3 or WAV and import it into your editor like any other audio clip.
 - Q: What if I want it to sound like me?
   A: Clone your own voice from a short recording. It works on a free account too.
 
@@ -173,7 +187,7 @@ You do not need a studio or a microphone to narrate a video. Here is a simple wo
 URL: https://kukulabs.online/voices
 English voices (American and British), French, German, Spanish and Portuguese voices, plus English character voices. Press play to hear a sample, open a voice for details, then use it for text to speech.
 - Q: Which languages are in the library?
-  A: English (US and UK), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus a set of English character voices. Italian is available through the classic voices.
+  A: English (US and UK), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus a set of English character voices. Italian, Urdu, Hindi, Arabic and 40 more languages are in the premium cloud voices.
 - Q: Can I hear a voice before I use it?
   A: Yes. Every voice has a sample you can play here or in the app, without signing in.
 - Q: Is the library free?
@@ -187,7 +201,7 @@ American and British voices, from calm narrators to upbeat presenters. Hear each
 - Q: Can I clone a voice in English?
   A: Voice cloning supports English, German, Italian, Portuguese and Spanish.
 - Q: Is it free to try?
-  A: Yes. Every account gets 5,000 free characters a week, with any voice in the library, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
+  A: Yes. Every account gets 5,000 free characters a week, with any private voice, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
 
 ## French text to speech, with 15 voices.
 URL: https://kukulabs.online/french-text-to-speech
@@ -195,9 +209,9 @@ French voices from France. Hear the sample of each voice first: how your own tex
 - Q: How many French voices are there?
   A: The library has 15 French voices from France, in a range of ages and styles.
 - Q: Can I clone a voice in French?
-  A: Voice cloning does not support French yet. It supports English, German, Italian, Portuguese and Spanish.
+  A: Private voice cloning does not support French yet (it supports English, German, Italian, Portuguese and Spanish). Premium cloud cloning, on Basic and Pro, speaks French.
 - Q: Is it free to try?
-  A: Yes. Every account gets 5,000 free characters a week, with any voice in the library, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
+  A: Yes. Every account gets 5,000 free characters a week, with any private voice, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
 
 ## German text to speech, with 13 voices.
 URL: https://kukulabs.online/german-text-to-speech
@@ -207,7 +221,7 @@ German voices in different ages and styles. Hear the sample of each voice first,
 - Q: Can I clone a voice in German?
   A: Voice cloning supports English, German, Italian, Portuguese and Spanish.
 - Q: Is it free to try?
-  A: Yes. Every account gets 5,000 free characters a week, with any voice in the library, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
+  A: Yes. Every account gets 5,000 free characters a week, with any private voice, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
 
 ## Spanish text to speech, with 25 voices.
 URL: https://kukulabs.online/spanish-text-to-speech
@@ -217,7 +231,7 @@ Voices from Spain and from Mexico. Hear the sample of each voice first, then try
 - Q: Can I clone a voice in Spanish?
   A: Voice cloning supports English, German, Italian, Portuguese and Spanish.
 - Q: Is it free to try?
-  A: Yes. Every account gets 5,000 free characters a week, with any voice in the library, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
+  A: Yes. Every account gets 5,000 free characters a week, with any private voice, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
 
 ## Portuguese text to speech, with 12 voices.
 URL: https://kukulabs.online/portuguese-text-to-speech
@@ -227,7 +241,7 @@ Brazilian Portuguese voices. Hear the sample of each voice first, then try a sho
 - Q: Can I clone a voice in Portuguese?
   A: Voice cloning supports English, German, Italian, Portuguese and Spanish.
 - Q: Is it free to try?
-  A: Yes. Every account gets 5,000 free characters a week, with any voice in the library, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
+  A: Yes. Every account gets 5,000 free characters a week, with any private voice, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
 
 ## 12 English character voices.
 URL: https://kukulabs.online/character-voices
@@ -237,11 +251,11 @@ Voices with personality, for games, stories, animation and videos. Hear each sam
 - Q: Can I clone a voice in character?
   A: Voice cloning supports English, German, Italian, Portuguese and Spanish.
 - Q: Is it free to try?
-  A: Yes. Every account gets 5,000 free characters a week, with any voice in the library, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
+  A: Yes. Every account gets 5,000 free characters a week, with any private voice, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
 
 ## How to remove background noise from audio.
 URL: https://kukulabs.online/remove-background-noise-from-audio
-To remove background noise from a speech recording, run it through a speech enhancer: it takes out steady noise and echo, evens out the volume and sets the loudness. KUKU Labs does this in your browser, so the recording is not uploaded. It is free and unlimited.
+To remove background noise from a speech recording, run it through a speech enhancer: it takes out steady noise and echo, evens out the volume and sets the loudness. KUKU Labs does this in your browser, so the recording is not uploaded. It is free and unlimited with a free account.
 - Q: Is the Voice Enhancer free?
   A: Yes, completely. It is free and unlimited for everyone with an account, with or without a plan. Each recording can be up to 30 minutes long.
 - Q: Is my recording uploaded?
@@ -267,9 +281,9 @@ KUKU Labs has 1,108 premium AI voices (cloud voices) with native speakers in 45 
 
 ## Urdu text to speech with natural AI voices.
 URL: https://kukulabs.online/urdu-text-to-speech
-KUKU Labs reads Urdu text aloud with 39 native Urdu AI voices (19 female, 20 male), and any of its 1,108 premium voices can read Urdu too. Write in Urdu script for the best result. The Urdu voices are premium cloud voices, included in Basic ($10 a month, 100,000 characters a month).
+KUKU Labs reads Urdu text aloud with 39 native Urdu AI voices (19 female, 20 male), and any of its 1,108 premium voices can read Urdu too. Write in Urdu script for the best result. The Urdu voices are premium cloud voices: a free account can try them once with 1,000 characters, and Basic ($10 a month) includes 100,000 characters a month.
 - Q: Is there a free Urdu text to speech?
-  A: You can hear every Urdu voice’s sample for free. Generating Urdu audio uses the premium cloud voices, which come with Basic ($10 a month) or Pro.
+  A: Yes, to start. Every sample is free to hear with no account, and a free account can make 1,000 characters of Urdu audio once, with any voice in the library. After that, the Urdu voices come with Basic ($10 a month, 100,000 premium characters) or Pro ($50 a month, 2,000,000).
 - Q: How many Urdu voices are there?
   A: 39 native Urdu voices: 19 female and 20 male. Any of the 1,108 premium voices can also read Urdu.
 - Q: Can I download Urdu audio as MP3?
@@ -281,9 +295,9 @@ KUKU Labs reads Urdu text aloud with 39 native Urdu AI voices (19 female, 20 mal
 
 ## Hindi text to speech with natural AI voices.
 URL: https://kukulabs.online/hindi-text-to-speech
-KUKU Labs reads Hindi text aloud with 42 native Hindi AI voices (17 female, 25 male), and any of its 1,108 premium voices can read Hindi too. Write in Devanagari for the best result. The Hindi voices are premium cloud voices, included in Basic ($10 a month, 100,000 characters a month).
+KUKU Labs reads Hindi text aloud with 42 native Hindi AI voices (17 female, 25 male), and any of its 1,108 premium voices can read Hindi too. Write in Devanagari for the best result. The Hindi voices are premium cloud voices: a free account can try them once with 1,000 characters, and Basic ($10 a month) includes 100,000 characters a month.
 - Q: Is there a free Hindi text to speech?
-  A: You can hear every Hindi voice’s sample for free. Generating Hindi audio uses the premium cloud voices, which come with Basic ($10 a month) or Pro.
+  A: Yes, to start. Every sample is free to hear with no account, and a free account can make 1,000 characters of Hindi audio once, with any voice in the library. After that, the Hindi voices come with Basic ($10 a month, 100,000 premium characters) or Pro ($50 a month, 2,000,000).
 - Q: How many Hindi voices are there?
   A: 42 native Hindi voices: 17 female and 25 male. Any of the 1,108 premium voices can also read Hindi.
 - Q: Can I download Hindi audio as MP3?
@@ -293,9 +307,9 @@ KUKU Labs reads Hindi text aloud with 42 native Hindi AI voices (17 female, 25 m
 
 ## Arabic text to speech with natural AI voices.
 URL: https://kukulabs.online/arabic-text-to-speech
-KUKU Labs reads Arabic text aloud with 5 native Arabic AI voices (2 female, 3 male, from the United Arab Emirates), and any of its 1,108 premium voices can read Arabic in its own accent. The Arabic voices are premium cloud voices, included in Basic ($10 a month, 100,000 characters a month).
+KUKU Labs reads Arabic text aloud with 5 native Arabic AI voices (2 female, 3 male, from the United Arab Emirates), and any of its 1,108 premium voices can read Arabic in its own accent. The Arabic voices are premium cloud voices: a free account can try them once with 1,000 characters, and Basic ($10 a month) includes 100,000 characters a month.
 - Q: Is there a free Arabic text to speech?
-  A: You can hear every voice’s sample for free. Generating Arabic audio uses the premium cloud voices, which come with Basic ($10 a month) or Pro.
+  A: Yes, to start. Every sample is free to hear with no account, and a free account can make 1,000 characters of Arabic audio once, with any voice in the library. After that, the Arabic voices come with Basic ($10 a month, 100,000 premium characters) or Pro ($50 a month, 2,000,000).
 - Q: How many Arabic voices are there?
   A: 5 native Arabic voices from the United Arab Emirates, and any of the 1,108 premium voices can read Arabic.
 - Q: Can I download Arabic audio as MP3?

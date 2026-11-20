@@ -85,6 +85,44 @@ router.get("/users", async (req, res) => {
   });
 });
 
+// ------------------------------------------------------------------ interested free users
+// People WITHOUT an active plan who use the site the most in the last ?days=7|30|90: the ones worth an offer email. A score adds up what
+// they did (characters, generations, days they came back, the premium trial) and weighs the strongest buying signals most: hitting the
+// free limit, opening the plans page and starting a checkout. Counts only: never their text.
+const SIGNALS = ["free_limit_reached", "paywall_viewed", "begin_checkout", "pricing_viewed"];
+router.get("/interested", async (req, res) => {
+  const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+  const now = Date.now(), from = now - days * 864e5;
+  const rows = await db.all(
+    `SELECT id, email, name, created_at, last_login, email_opt_out FROM users
+     WHERE (plan_expires_at IS NULL OR plan_expires_at <= ?) AND banned_at IS NULL`, [now]);
+  if (!rows.length) return res.set("Cache-Control", "no-store").json({ days, users: [] });
+  const map = new Map(rows.map((u) => [u.id, { u, chars: 0, gens: 0, trial: 0, dayset: new Set(), last: 0, limit: 0, paywall: 0, checkout: 0, pricing: 0 }]));
+  const day = (t) => Math.floor(Number(t) / 864e5);
+  for (const r of await db.all(`SELECT user_id, created_at, chars FROM tts_usage WHERE created_at >= ?`, [from])) {
+    const m = map.get(r.user_id); if (!m) continue;
+    m.chars += Number(r.chars) || 0; m.gens++; m.dayset.add(day(r.created_at)); m.last = Math.max(m.last, Number(r.created_at));
+  }
+  for (const r of await db.all(`SELECT user_id, created_at, chars, kind FROM cloud_usage WHERE created_at >= ?`, [from])) {
+    const m = map.get(r.user_id); if (!m) continue;
+    if (r.kind === "trial") m.trial += Number(r.chars) || 0; else m.chars += Number(r.chars) || 0;
+    m.gens++; m.dayset.add(day(r.created_at)); m.last = Math.max(m.last, Number(r.created_at));
+  }
+  for (const r of await db.all(`SELECT user_id, name, COUNT(*) AS n, MAX(created_at) AS last FROM events WHERE created_at >= ? AND user_id IS NOT NULL AND name IN (${SIGNALS.map(() => "?").join(",")}) GROUP BY user_id, name`, [from, ...SIGNALS])) {
+    const m = map.get(r.user_id); if (!m) continue;
+    const n = Number(r.n) || 0;
+    if (r.name === "free_limit_reached") m.limit += n; else if (r.name === "paywall_viewed") m.paywall += n; else if (r.name === "begin_checkout") m.checkout += n; else m.pricing += n;
+    m.last = Math.max(m.last, Number(r.last) || 0);
+  }
+  const users = [...map.values()].map((m) => {
+    const activeDays = m.dayset.size;
+    const score = Math.round(m.chars / 500 + m.gens * 2 + activeDays * 8 + m.trial / 100 + Math.min(m.limit, 5) * 15 + Math.min(m.paywall, 10) * 3 + Math.min(m.pricing, 5) * 6 + Math.min(m.checkout, 3) * 40);
+    return { id: m.u.id, email: m.u.email, name: m.u.name, joinedAt: m.u.created_at, lastActive: m.last || m.u.last_login || null, canEmail: !m.u.email_opt_out,
+      chars: m.chars, generations: m.gens, activeDays, trialChars: m.trial, limitHits: m.limit, paywallViews: m.paywall, pricingViews: m.pricing, checkoutsStarted: m.checkout, score };
+  }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score || b.chars - a.chars).slice(0, 200);
+  res.set("Cache-Control", "no-store").json({ days, users });
+});
+
 // ------------------------------------------------------- activate / continue
 // Adds `months` (default 1) on top of whatever time they have left, so
 // continuing someone early never wastes days. Works by user id, or by email

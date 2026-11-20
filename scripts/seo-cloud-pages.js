@@ -51,7 +51,7 @@ module.exports = [
       { q: "What happens to my text?", a: "With a premium cloud voice, the text is sent to our cloud speech provider to make the audio; we keep only the number of characters, never the text. With the private voices, the text stays on your device." },
       { q: "Can I download the audio?", a: "Yes, as MP3 or WAV. Your last five voiceovers are also kept in your browser." },
     ],
-    related: ["urdu-text-to-speech", "elevenlabs-alternative", "murf-alternative"],
+    related: ["urdu-text-to-speech", "private-vs-cloud-text-to-speech", "elevenlabs-alternative", "murf-alternative"],
     updated: "2026-11-14",
     priority: "0.9",
   },
@@ -63,8 +63,8 @@ module.exports = [
     blurb: "{{CN}} native Urdu voices, male and female.",
     h1: "Urdu text to speech with natural AI voices.",
     lead: "Paste your script in Urdu, choose one of {{CN}} native Urdu voices, and download a natural voiceover as MP3 or WAV. Hear every voice’s sample first, free.",
-    answer: "KUKU Labs reads Urdu text aloud with {{CN}} native Urdu AI voices ({{CN_F}} female, {{CN_M}} male), and any of its {{CTOTAL}} premium voices can read Urdu too. Write in Urdu script for the best result. The Urdu voices are premium cloud voices, included in Basic ({{PRICE_M}} a month, {{CLOUD_BASIC}} characters a month).",
-    cta: { label: "Try Urdu voices free", href: "/#/studio?tool=ctts" },
+    answer: "KUKU Labs reads Urdu text aloud with {{CN}} native Urdu AI voices ({{CN_F}} female, {{CN_M}} male), and any of its {{CTOTAL}} premium voices can read Urdu too. Write in Urdu script for the best result. The Urdu voices are premium cloud voices: a free account can try them once with {{CLOUD_TRIAL}} characters, and Basic ({{PRICE_M}} a month) includes {{CLOUD_BASIC}} characters a month.",
+    cta: { label: "Try Urdu free · {{CLOUD_TRIAL}} characters", href: "/#/studio?tool=ctts" },
     cta2: { label: "Hear the samples", href: "#voices" },
     cloud: { langs: ["ur"] },
     steps: [
@@ -97,7 +97,7 @@ module.exports = [
     ],
     note: { t: "Your text and privacy.", d: "Urdu voices are cloud voices: the text you generate is sent to our cloud speech provider to make the audio. We keep only the number of characters, never the text." },
     faq: [
-      { q: "Is there a free Urdu text to speech?", a: "You can hear every Urdu voice’s sample for free. Generating Urdu audio uses the premium cloud voices, which come with Basic ({{PRICE_M}} a month) or Pro." },
+      { q: "Is there a free Urdu text to speech?", a: "Yes, to start. Every sample is free to hear with no account, and a free account can make {{CLOUD_TRIAL}} characters of Urdu audio once, with any voice in the library. After that, the Urdu voices come with Basic ({{PRICE_M}} a month, {{CLOUD_BASIC}} premium characters) or Pro ({{PRICE_PRO_M}} a month, {{CLOUD_PRO}})." },
       { q: "How many Urdu voices are there?", a: "{{CN}} native Urdu voices: {{CN_F}} female and {{CN_M}} male. Any of the {{CTOTAL}} premium voices can also read Urdu." },
       { q: "Can I download Urdu audio as MP3?", a: "Yes. Download each voiceover as MP3 or WAV. Your last five are also kept in your browser." },
       { q: "How long can my Urdu script be?", a: "Up to {{MAX_CHARS}} characters in one generation. Longer scripts can be made in parts." },
@@ -115,8 +115,8 @@ module.exports = [
     blurb: "{{CN}} native Hindi voices, male and female.",
     h1: "Hindi text to speech with natural AI voices.",
     lead: "Paste your script in Hindi, choose one of {{CN}} native Hindi voices, and download a natural voiceover as MP3 or WAV. Hear every voice’s sample first, free.",
-    answer: "KUKU Labs reads Hindi text aloud with {{CN}} native Hindi AI voices ({{CN_F}} female, {{CN_M}} male), and any of its {{CTOTAL}} premium voices can read Hindi too. Write in Devanagari for the best result. The Hindi voices are premium cloud voices, included in Basic ({{PRICE_M}} a month, {{CLOUD_BASIC}} characters a month).",
-    cta: { label: "Try Hindi voices free", href: "/#/studio?tool=ctts" },
+    answer: "KUKU Labs reads Hindi text aloud with {{CN}} native Hindi AI voices ({{CN_F}} female, {{CN_M}} male), and any of its {{CTOTAL}} premium voices can read Hindi too. Write in Devanagari for the best result. The Hindi voices are premium cloud voices: a free account can try them once with {{CLOUD_TRIAL}} characters, and Basic ({{PRICE_M}} a month) includes {{CLOUD_BASIC}} characters a month.",
+    cta: { label: "Try Hindi free · {{CLOUD_TRIAL}} characters", href: "/#/studio?tool=ctts" },
     cta2: { label: "Hear the samples", href: "#voices" },
     cloud: { langs: ["hi"] },
     steps: [
@@ -146,7 +146,7 @@ module.exports = [
     ],
     note: { t: "Your text and privacy.", d: "Hindi voices are cloud voices: the text you generate is sent to our cloud speech provider to make the audio. We keep only the number of characters, never the text." },
     faq: [
-      { q: "Is there a free Hindi text to speech?", a: "You can hear every Hindi voice’s sample for free. Generating Hindi audio uses the premium cloud voices, which come with Basic ({{PRICE_M}} a month) or Pro." },
+      { q: "Is there a free Hindi text to speech?", a: "Yes, to start. Every sample is free to hear with no account, and a free account can make {{CLOUD_TRIAL}} characters of Hindi audio once, with any voice in the library. After that, the Hindi voices come with Basic ({{PRICE_M}} a month, {{CLOUD_BASIC}} premium characters) or Pro ({{PRICE_PRO_M}} a month, {{CLOUD_PRO}})." },
       { q: "How many Hindi voices are there?", a: "{{CN}} native Hindi voices: {{CN_F}} female and {{CN_M}} male. Any of the {{CTOTAL}} premium voices can also read Hindi." },
       { q: "Can I download Hindi audio as MP3?", a: "Yes. Download each voiceover as MP3 or WAV. Your last five are also kept in your browser." },
       { q: "How long can my Hindi script be?", a: "Up to {{MAX_CHARS}} characters in one generation. Longer scripts can be made in parts." },
@@ -163,8 +163,8 @@ module.exports = [
     blurb: "Native Arabic voices, and many more that read Arabic.",
     h1: "Arabic text to speech with natural AI voices.",
     lead: "Paste your script in Arabic, choose a voice, and download a natural voiceover as MP3 or WAV. Hear every voice’s sample first, free.",
-    answer: "KUKU Labs reads Arabic text aloud with {{CN}} native Arabic AI voices ({{CN_F}} female, {{CN_M}} male, from the United Arab Emirates), and any of its {{CTOTAL}} premium voices can read Arabic in its own accent. The Arabic voices are premium cloud voices, included in Basic ({{PRICE_M}} a month, {{CLOUD_BASIC}} characters a month).",
-    cta: { label: "Try Arabic voices free", href: "/#/studio?tool=ctts" },
+    answer: "KUKU Labs reads Arabic text aloud with {{CN}} native Arabic AI voices ({{CN_F}} female, {{CN_M}} male, from the United Arab Emirates), and any of its {{CTOTAL}} premium voices can read Arabic in its own accent. The Arabic voices are premium cloud voices: a free account can try them once with {{CLOUD_TRIAL}} characters, and Basic ({{PRICE_M}} a month) includes {{CLOUD_BASIC}} characters a month.",
+    cta: { label: "Try Arabic free · {{CLOUD_TRIAL}} characters", href: "/#/studio?tool=ctts" },
     cta2: { label: "Hear the samples", href: "#voices" },
     cloud: { langs: ["ar"] },
     steps: [
@@ -193,7 +193,7 @@ module.exports = [
     ],
     note: { t: "Your text and privacy.", d: "Arabic voices are cloud voices: the text you generate is sent to our cloud speech provider to make the audio. We keep only the number of characters, never the text." },
     faq: [
-      { q: "Is there a free Arabic text to speech?", a: "You can hear every voice’s sample for free. Generating Arabic audio uses the premium cloud voices, which come with Basic ({{PRICE_M}} a month) or Pro." },
+      { q: "Is there a free Arabic text to speech?", a: "Yes, to start. Every sample is free to hear with no account, and a free account can make {{CLOUD_TRIAL}} characters of Arabic audio once, with any voice in the library. After that, the Arabic voices come with Basic ({{PRICE_M}} a month, {{CLOUD_BASIC}} premium characters) or Pro ({{PRICE_PRO_M}} a month, {{CLOUD_PRO}})." },
       { q: "How many Arabic voices are there?", a: "{{CN}} native Arabic voices from the United Arab Emirates, and any of the {{CTOTAL}} premium voices can read Arabic." },
       { q: "Can I download Arabic audio as MP3?", a: "Yes. Download each voiceover as MP3 or WAV. Your last five are also kept in your browser." },
     ],

@@ -1,5 +1,5 @@
 // buy.js — subscribe to Basic or Pro: choose the plan and monthly or yearly, then Stripe's secure checkout page.
-// (Coupon codes, referral discounts and sales are for Basic; Pro is sold at its list price.)
+// (Coupon codes and referral discounts are for Basic; a sale can be for Basic, Pro or both.)
 // The plan renews by itself every month (or year) until the person cancels it from their Account page. The price and length are decided by the
 // server; this page only names the plan ("monthly" or "yearly") and asks it to start a checkout.
 import { track } from "./track.js";
@@ -7,6 +7,7 @@ import { api, esc } from "./api.js";
 import { ctx, contactHref, payEnabled } from "./ctx.js";
 import { storedReferral } from "./referral.js";
 import { pricing, money, saleSpan, saleLine, yearlySaving } from "./prices.js";
+import { takeOfferCode } from "./offer.js";
 
 const AFF_OFF = { monthly: 200, yearly: 1000 }; // an affiliate's code or link: off the first payment (the server holds the same amounts)
 /** What each plan costs now (the owner's prices, and the sale if one is on), as the words this page uses. */
@@ -14,7 +15,7 @@ function plansNow() {
   const pr = pricing(), out = {};
   for (const [plan, unit] of [["monthly", "month"], ["yearly", "year"], ["pro_monthly", "month"], ["pro_yearly", "year"]]) {
     const pro = /^pro/.test(plan), monthKey = pro ? "pro_monthly" : "monthly";
-    const cents = (pr[plan] || { cents: 0 }).cents, sale = pro ? null : pr[plan].saleCents;
+    const cents = (pr[plan] || { cents: 0 }).cents, sale = pr[plan] ? pr[plan].saleCents : null;
     const yearSave = plan.endsWith("yearly") ? Math.max(0, (pr[monthKey] || { cents: 0 }).cents * 12 - cents) : 0;
     out[plan] = {
       cents, price: money(cents), per: `every ${unit}`, pay: `Subscribe · ${money(cents)} a ${unit}`, renew: `${money(cents)} every ${unit}`, then: `${money(cents)} every ${unit}`,
@@ -201,6 +202,9 @@ export function mount(view, { params } = {}) {
     else { referral = null; say(r.message || "That code isn’t valid.", false); }
     paint();
   });
+  // a code from an offer pop-up (in the address, or kept while signing in): typed in and checked, as if the person had typed it
+  const offered = String((params && params.get("code")) || takeOfferCode() || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 30);
+  if (offered && tier !== "pro") { codeIn.value = offered; $("#codeApply").click(); }
   const link = storedReferral();
   if (link) check({ ref: link }).then((r) => { if (r.valid && !referral) { referral = { via: "link", ref: link }; paint(); } });
   paint();

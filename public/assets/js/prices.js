@@ -18,17 +18,25 @@ export const yearlySaving = () => Math.max(0, pricing().monthly.cents * 12 - pri
 export function saleSpan(plan) {
   const s = pricing().sale;
   if (!s) return "";
-  const unit = plan === "yearly" ? "year" : "month";
+  const unit = /yearly$/.test(plan) ? "year" : "month";
   return s.duration === "once" ? `for your first ${unit}` : s.duration === "repeating" ? `for ${s.months} months` : `every ${unit}, for as long as you stay`;
 }
 /** "ends 30 November" (or ""). */
 export const saleEnds = () => { const s = pricing().sale; return s && s.endsAt ? `ends ${new Date(s.endsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : ""; };
 
+/** Which plans a sale is for, in words: "Basic", "Pro monthly", "Basic and Pro". */
+export function saleTiers(plans) {
+  const has = (k) => plans.includes(k), out = [];
+  if (has("monthly") || has("yearly")) out.push(`Basic${has("monthly") && has("yearly") ? "" : has("monthly") ? " monthly" : " yearly"}`);
+  if (has("pro_monthly") || has("pro_yearly")) out.push(`Pro${has("pro_monthly") && has("pro_yearly") ? "" : has("pro_monthly") ? " monthly" : " yearly"}`);
+  return out.join(" and ");
+}
+
 /** One line about the sale for banners: "Black Friday: 30% off Basic · ends 30 November". Empty when there is no sale. */
 export function saleLine() {
   const s = pricing().sale;
   if (!s) return "";
-  const which = s.plans.length > 1 ? "Basic" : s.plans[0] === "yearly" ? "Basic yearly" : "Basic monthly";
+  const which = saleTiers(s.plans);
   const ends = saleEnds();
   return `${s.label ? s.label + ": " : ""}${s.percent}% off ${which}${ends ? ` · ${ends}` : ""}`;
 }

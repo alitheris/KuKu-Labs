@@ -1,5 +1,5 @@
-// server/utils/pricing.js — what the Basic plan costs right now: its regular price (set by the owner in the admin page, or the built-in $10 / $100)
-// and the sale, if one is on.
+// server/utils/pricing.js — what the Basic and Pro plans cost right now: their regular prices (set by the owner in the admin page, or the built-in
+// $10 / $100 and $50 / $500) and the sale, if one is on (for any of the four plans).
 //
 // The regular price applies to NEW subscribers: someone who already subscribed keeps paying what they signed up at (Stripe keeps that price on
 // their subscription, and the webhook checks each renewal against the price written on the subscription when it was made).
@@ -60,11 +60,11 @@ async function saleFor(plan) {
 
 /** Sets a plan's regular price (for new subscribers). `cents` null puts back the built-in price. */
 async function setPrice(plan, cents) {
-  if (!PLANS[plan]) throw new PricingError("Choose the monthly or the yearly plan.");
+  if (!PLANS[plan]) throw new PricingError("Choose a plan: Basic or Pro, monthly or yearly.");
   if (cents == null || cents === "") { await del(KEY_PRICE(plan)); return basePrice(plan); }
   const v = Math.round(Number(cents));
   const [lo, hi] = LIMITS[plan];
-  if (!Number.isFinite(v) || v < lo || v > hi) throw new PricingError(`The ${plan} price must be between $${lo / 100} and $${(hi / 100).toLocaleString("en-US")}.`);
+  if (!Number.isFinite(v) || v < lo || v > hi) throw new PricingError(`The ${PLANS[plan].name} price must be between $${lo / 100} and $${(hi / 100).toLocaleString("en-US")}.`);
   await put(KEY_PRICE(plan), String(v));
   return v;
 }
@@ -80,7 +80,7 @@ async function startSale(client, body, adminEmail) {
   if (!duration) throw new PricingError("Choose how long the sale price lasts.");
   const months = duration === "repeating" ? Math.round(Number(b.months)) : null;
   if (duration === "repeating" && !(months >= 2 && months <= 36)) throw new PricingError("Choose between 2 and 36 months.");
-  if (duration === "repeating" && plans.includes("yearly")) throw new PricingError("A number of months only works for the monthly plan. For the yearly plan choose “the first payment” or “every payment”.");
+  if (duration === "repeating" && plans.some((p) => /yearly$/.test(p))) throw new PricingError("A number of months only works for monthly plans. For a yearly plan choose “the first payment” or “every payment”.");
   const endsAt = b.endsAt == null || b.endsAt === "" ? null : Math.round(Number(b.endsAt));
   if (endsAt !== null && !(endsAt > Date.now() + 60000 && endsAt < Date.now() + 2 * 365 * 864e5)) throw new PricingError("The end date must be in the future (within 2 years).");
   const label = b.label == null ? null : String(b.label).replace(/\s+/g, " ").trim().slice(0, 40) || null;

@@ -5,6 +5,7 @@
 // samples; making audio with them, or cloning a voice in the cloud, comes with the Basic and Pro plans (a monthly character allowance).
 import { api, esc, toast } from "./api.js";
 import { ctx, payEnabled } from "./ctx.js";
+import { offerPopup } from "./offer.js";
 import { S } from "./state.js";
 import { mountResult, stopAllPlayback } from "./results.js";
 import { KEEP_RESULTS, saveResult, removeSaved, restoreInto } from "./saved-results.js";
@@ -353,7 +354,7 @@ export function mountCloudTts(body, host) {
     const text = txt.value.trim();
     if (!text) return toast("Write something to generate first.");
     if (!selected()) return toast("Choose a voice first.");
-    if (!ctx.user || !cloudActive()) { track("paywall_viewed", { reason: "cloud_voice", surface: "cloud_tts", price_shown: "" }); return showUp(upsellPlans()); }
+    if (!ctx.user || !cloudActive()) { track("paywall_viewed", { reason: "cloud_voice", surface: "cloud_tts", price_shown: "" }); offerPopup(cloudTrial() ? "limit" : "paid", "cloud_tts"); return showUp(upsellPlans()); }
     await refreshCloud();
     const c = cloudInfo();
     if (!c.enabled) return toast("Cloud voices aren’t available right now. Please try again later.");
@@ -399,12 +400,13 @@ export function mountCloudTts(body, host) {
         filename: `kuku-${sv.name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}.wav` });
       refresh(r);
       saveResult(key, r).catch((e) => { if (e && e.name === "QuotaExceededError") toast("Your browser’s storage is full, so this one wasn’t kept. Download it now."); });
+      offerPopup("generation", "cloud_tts"); // a trial user: the sale / the owner's code, if there is one
       // keep only the newest five on screen too, like the private ones
       while (C.results.length > KEEP_RESULTS) { const old = C.results[C.results.length - 1]; if (old.status !== "done") break; live.get(old.id)?.remove(); live.delete(old.id); C.results.pop(); if (old.url) URL.revokeObjectURL(old.url); }
     } catch (err) {
       drop(r);
       if (err.message === "cancelled") toast("Generation cancelled.");
-      else if (err.code === "trial_used") showUp(cloudTrial() && cloudTrial().remaining > 0 ? `<div class="up-text"><b>${esc(err.message)}</b></div>` : upsellPlans());
+      else if (err.code === "trial_used") { showUp(cloudTrial() && cloudTrial().remaining > 0 ? `<div class="up-text"><b>${esc(err.message)}</b></div>` : upsellPlans()); offerPopup("limit", "cloud_tts"); }
       else if (err.code === "cloud_limit" || err.code === "plan_required") showUp(`<div class="up-text"><b>${esc(err.message)}</b></div>`);
       else toast(err.message);
       refreshCloud().then(paint);
@@ -474,7 +476,7 @@ export function mountCloudClone(body, host) {
     const active = cloudPlan(); // cloud cloning needs a plan (the free trial is for the library voices)
     const lock = $("#ccLock");
     lock.hidden = active;
-    if (!active) lock.innerHTML = upsellPlans().replace("Cloud voices come", "Cloud voice cloning comes");
+    if (!active) { lock.innerHTML = upsellPlans().replace("Cloud voices come", "Cloud voice cloning comes"); if (ctx.loaded) offerPopup("paid", "cloud_clone"); }
     $("#ccForm").classList.toggle("is-off", !active);
     $("#ccForm").querySelectorAll("input,select,button").forEach((x) => { x.disabled = !active || st.busy; });
   }

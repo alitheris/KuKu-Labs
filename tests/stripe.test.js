@@ -516,5 +516,46 @@ async function test(name, fn) { try { await fn(); passed++; out(`  ✓ ${name}`)
     assert.ok(!calls.find((x) => /checkout\/sessions$/.test(x.url)).form["discounts[0][coupon]"], "no sale after it ends");
   });
 
+  await test("PRO: the owner can change both Pro prices and put Pro on sale too; checkout charges the Pro sale; the pricing page and pop-ups get it", async () => {
+    let ipn = 100;
+    const buy = (cookie, body) => fetch(B + "/api/stripe/checkout", { method: "POST", headers: { "content-type": "application/json", cookie, origin: B, "x-nf-client-connection-ip": `203.0.113.${++ipn}` }, body: JSON.stringify(body) });
+    let j = await (await post("/api/admin/pricing/price", owner, { plan: "pro_monthly", cents: 4000 })).json();
+    assert.strictEqual(j.pro_monthly.cents, 4000);
+    j = await (await post("/api/admin/pricing/price", owner, { plan: "pro_yearly", cents: 40000 })).json();
+    assert.strictEqual(j.pro_yearly.cents, 40000);
+    assert.strictEqual((await post("/api/admin/pricing/sale", owner, { percent: 20, plans: ["pro_yearly"], duration: "repeating", months: 3 })).status, 400, "months only for monthly plans");
+    j = await (await post("/api/admin/pricing/sale", owner, { percent: 25, plans: ["monthly", "pro_monthly"], duration: "once", label: "Both" })).json();
+    assert.deepStrictEqual([j.monthly.saleCents, j.pro_monthly.saleCents, j.pro_yearly.saleCents], [750, 3000, null]);
+    const pub = await (await get("/api/pricing", "")).json();
+    assert.deepStrictEqual([pub.pro_monthly.cents, pub.pro_monthly.saleCents, pub.sale.plans], [4000, 3000, ["monthly", "pro_monthly"]]);
+    const p = await signIn("prosale@example.com"); calls.length = 0;
+    const r = await buy(p, { plan: "pro_monthly" }); if (r.status !== 200) throw new Error("checkout " + r.status + " " + (await r.text()));
+    const f = calls.find((x) => /checkout\/sessions$/.test(x.url)).form;
+    assert.strictEqual(f["line_items[0][price_data][unit_amount]"], "4000", "the owner's Pro price");
+    assert.strictEqual(coupons.get(f["discounts[0][coupon]"]).percent_off, "25", "the sale is applied to Pro");
+    await post("/api/admin/pricing/sale/end", owner, {});
+    for (const plan of ["pro_monthly", "pro_yearly"]) await post("/api/admin/pricing/price", owner, { plan, cents: null });
+    assert.strictEqual((await (await get("/api/pricing", "")).json()).pro_monthly.cents, 5000, "back to the built-in price");
+  });
+
+  await test("OFFER POP-UPS: off by default; the owner switches them on with a message and one of their codes; a code that can't be used is refused or hidden", async () => {
+    assert.strictEqual((await (await get("/api/pricing", "")).json()).promo, null, "off until the owner turns it on");
+    assert.strictEqual((await post("/api/admin/pricing/promo", "", { enabled: true })).status, 401, "owner only");
+    let r = await post("/api/admin/pricing/promo", owner, { enabled: true, code: "NOSUCHCODE" });
+    assert.strictEqual(r.status, 400, "a code that doesn't exist is refused");
+    await post("/api/admin/coupons", owner, { code: "POPUP50", plan: "monthly", priceCents: 500, duration: "once", maxUses: 100 });
+    r = await post("/api/admin/pricing/promo", owner, { enabled: true, code: "popup50", message: "  Half price   for your first month. ", afterGeneration: true, onLimit: true, onPaidPages: false });
+    const a = await r.json();
+    assert.deepStrictEqual([a.enabled, a.code, a.message, a.onPaidPages, a.codeOk], [true, "POPUP50", "Half price for your first month.", false, true]);
+    const pub = (await (await get("/api/pricing", "")).json()).promo;
+    assert.deepStrictEqual(pub, { afterGeneration: true, onLimit: true, onPaidPages: false, message: "Half price for your first month.", code: "POPUP50", codePlan: "monthly" });
+    const me = await (await get("/api/me", "")).json();
+    assert.deepStrictEqual(me.config.pricing.promo, pub, "every page gets the same offer");
+    await db.run("UPDATE owner_coupons SET expires_at = ? WHERE code = 'POPUP50'", [Date.now() - 1000]);
+    assert.strictEqual((await (await get("/api/pricing", "")).json()).promo.code, null, "an expired code is never offered");
+    await post("/api/admin/pricing/promo", owner, { enabled: false });
+    assert.strictEqual((await (await get("/api/pricing", "")).json()).promo, null);
+  });
+
   server.close(); setTimeout(() => { out(`\n${passed} passed${passed < n ? `, ${n - passed} FAILED` : ""}\n`); try { fs.unlinkSync(DB_FILE); } catch (e) { /* fine */ } process.exit(process.exitCode || 0); }, 200);
 })();

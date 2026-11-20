@@ -331,6 +331,23 @@ function wav(seconds, rate = 24000) {
     assert.strictEqual((await get("/api/admin/users", usage)).status, 403);
   });
 
+  await test("admin Interested list: free users ranked by use and buying signals; plan holders and other people's text never in it", async () => {
+    const owner = await signIn("owner@example.com");
+    const keen = await signIn("keen@example.com"), mild = await signIn("mild@example.com");
+    const id = async (e) => (await db.get("SELECT id FROM users WHERE email = ?", [e])).id;
+    const k = await id("keen@example.com"), m = await id("mild@example.com"), now = Date.now();
+    for (let i = 0; i < 6; i++) await db.run("INSERT INTO tts_usage (id, user_id, created_at, chars, seconds, free) VALUES (?, ?, ?, 800, 40, 1)", ["kn" + i, k, now - i * 864e5]);
+    await db.run("INSERT INTO tts_usage (id, user_id, created_at, chars, seconds, free) VALUES ('ml0', ?, ?, 100, 5, 1)", [m, now]);
+    await db.run("INSERT INTO events (name, user_id, created_at) VALUES ('free_limit_reached', ?, ?), ('begin_checkout', ?, ?)", [k, now, k, now]);
+    const j = await (await get("/api/admin/interested?days=30", owner)).json();
+    const ks = j.users.find((u) => u.email === "keen@example.com"), ms = j.users.find((u) => u.email === "mild@example.com");
+    assert.ok(ks && ms && j.users.indexOf(ks) < j.users.indexOf(ms), "the keener one ranks first");
+    assert.deepStrictEqual([ks.chars, ks.generations, ks.activeDays, ks.limitHits, ks.checkoutsStarted, ks.canEmail], [4800, 6, 6, 1, 1, true]);
+    assert.ok(!j.users.some((u) => u.email === "usage@example.com"), "people with a plan are not listed");
+    assert.ok(!JSON.stringify(j).includes("Hello"), "counts only");
+    assert.strictEqual((await get("/api/admin/interested", keen)).status, 403);
+  });
+
   await test("the API key never reaches a page", async () => {
     const pages = [await (await get("/api/me", await signIn("pro@example.com"))).text(), await (await get("/api/cloud/voices")).text(), await (await get("/api/setup-check")).text()];
     assert.ok(pages.every((p) => !p.includes("test-key-123")));

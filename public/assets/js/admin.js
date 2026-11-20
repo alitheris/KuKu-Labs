@@ -37,7 +37,7 @@ export function mountAdmin(body) {
     </div>
     <div class="card" id="prCard">
       <div class="lbl" style="font-size:15px">Prices and sale <span style="color:#86868b;font-weight:500">· only you can see this</span></div>
-      <p class="adm-p">Change what Basic costs, or start a sale. A sale shows on the home page, the pricing page and the payment page, and Stripe charges the sale price automatically. A new price is for new subscribers: people who already pay keep their price.</p>
+      <p class="adm-p">Change what Basic and Pro cost, or start a sale on any of them. A sale shows on the home page, the pricing page, the payment page and the free users’ offer pop-ups, and Stripe charges the sale price automatically. A new price is for new subscribers: people who already pay keep their price.</p>
       <div id="prBody"><div class="empty">Loading…</div></div>
     </div>
     <div class="card" id="cpCard">
@@ -45,9 +45,22 @@ export function mountAdmin(body) {
       <p class="adm-p">Make a code with your own price for the Basic plan, from full price down to free. Give it to someone; they type it on the payment page. Delete it when you’re done and it stops working at once (anyone who already used it keeps their price).</p>
       <div id="cpBody"><div class="empty">Loading…</div></div>
     </div>
+    <div class="card" id="ofCard">
+      <div class="lbl" style="font-size:15px">Offer pop-ups for free users <span style="color:#86868b;font-weight:500">· only you can see this</span></div>
+      <p class="adm-p">A small card for people without a plan: after each voiceover, when they reach the free limit, and when they open a tool that needs a plan. It shows your sale (if one is on), your message and, if you choose, one of your coupon codes with a button to the payment page that has the code typed in.</p>
+      <div id="ofBody"><div class="empty">Loading…</div></div>
+    </div>
     <div class="card" id="affCard">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="lbl" style="font-size:15px">Affiliates</div><input class="inp" id="affQ" type="search" placeholder="Search email, code or request ID" style="max-width:280px;padding:8px 12px" aria-label="Search affiliates"></div>
       <div id="affBody"><div class="empty">Loading…</div></div>
+    </div>
+    <div class="card" id="inCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="lbl" style="font-size:15px">Interested free users <span style="color:#86868b;font-weight:500">· the people most likely to buy</span></div>
+        <div class="fn-days" role="group" aria-label="Period">${[7, 30, 90].map((d) => `<button type="button" class="pillbtn${d === 30 ? " dark" : ""}" data-in-days="${d}" aria-pressed="${d === 30}">${d} days</button>`).join("")}</div>
+      </div>
+      <p class="adm-p">People without a plan, ranked by how much and how often they use the site. Hitting the free limit, looking at the plans and starting a checkout count the most. Pick some and email them an offer: a sale, or one of your coupon codes.</p>
+      <div id="inBody"><div class="empty">Loading…</div></div>
     </div>
     <div class="card" id="emCard">
       <div class="lbl" style="font-size:15px">Send an email</div>
@@ -203,7 +216,9 @@ export function mountAdmin(body) {
   loadAffiliates();
   mountPricing(document.querySelector("#prBody"));
   mountCoupons(document.querySelector("#cpBody"));
+  mountPromo(document.querySelector("#ofBody"));
   const email = mountEmail($("#emBody"));
+  mountInterested(body.querySelector("#inCard"), (emails) => { email.prefill(emails); body.querySelector("#emCard").scrollIntoView({ behavior: "smooth", block: "start" }); });
   return { destroy: () => { clearTimeout(timer); email.destroy(); } };
 }
 
@@ -255,6 +270,9 @@ function mountPricing(box) {
   if (!box) return;
   const m$ = (c) => `$${(c / 100).toFixed(2).replace(/\.00$/, "")}`;
   const dollars = (c) => (c / 100).toFixed(2).replace(/\.00$/, "");
+  const PLANS4 = [["monthly", "Basic monthly", "#psM"], ["yearly", "Basic yearly", "#psY"], ["pro_monthly", "Pro monthly", "#psPM"], ["pro_yearly", "Pro yearly", "#psPY"]];
+  const BUILT = { monthly: 1000, yearly: 10000, pro_monthly: 5000, pro_yearly: 50000 };
+  const pname = (p) => (PLANS4.find((x) => x[0] === p) || [p, p])[1];
   let d = null;
   async function load() {
     try { d = await api.get("/api/admin/pricing"); } catch (e) { box.innerHTML = `<div class="empty">Couldn’t load prices.</div>`; return; }
@@ -262,7 +280,7 @@ function mountPricing(box) {
   }
   function saleText(s) {
     const span = s.duration === "once" ? "the first payment" : s.duration === "repeating" ? `the first ${s.months} months` : "every payment, for as long as they stay";
-    const plans = s.plans.map((p) => (p === "yearly" ? "Yearly" : "Monthly")).join(" and ");
+    const plans = s.plans.map(pname).join(", ");
     return `${s.label ? `<b>${esc(s.label)}</b> · ` : ""}${s.percent}% off ${plans}, for ${span}${s.endsAt ? ` · ends ${esc(fmtDate(s.endsAt))}` : " · no end date"}`;
   }
   function paint() {
@@ -271,17 +289,16 @@ function mountPricing(box) {
       <div class="pr-grid">
         <div class="pr-col">
           <div class="lbl" style="font-size:13.5px;margin-bottom:8px">Regular prices</div>
-          <form class="pr-price" data-plan="monthly"><span>Monthly</span><div class="cp-price"><b>$</b><input class="inp" type="number" min="${d.limits.monthly[0] / 100}" max="${d.limits.monthly[1] / 100}" step="0.01" value="${dollars(d.monthly.cents)}" aria-label="Monthly price in dollars"></div><button class="pillbtn dark" type="submit">Save</button></form>
-          <form class="pr-price" data-plan="yearly"><span>Yearly</span><div class="cp-price"><b>$</b><input class="inp" type="number" min="${d.limits.yearly[0] / 100}" max="${d.limits.yearly[1] / 100}" step="0.01" value="${dollars(d.yearly.cents)}" aria-label="Yearly price in dollars"></div><button class="pillbtn dark" type="submit">Save</button></form>
-          <p class="adm-sub" style="white-space:normal;margin-top:8px">${d.monthly.cents !== 1000 || d.yearly.cents !== 10000 ? `<button class="linkbtn" id="prReset" type="button">Back to $10 and $100</button> · ` : ""}Yearly saves ${m$(Math.max(0, d.monthly.cents * 12 - d.yearly.cents))} against 12 months.</p>
+          ${PLANS4.map(([p, name]) => `<form class="pr-price" data-plan="${p}"><span>${name}</span><div class="cp-price"><b>$</b><input class="inp" type="number" min="${d.limits[p][0] / 100}" max="${d.limits[p][1] / 100}" step="0.01" value="${dollars(d[p].cents)}" aria-label="${name} price in dollars"></div><button class="pillbtn dark" type="submit">Save</button></form>`).join("")}
+          <p class="adm-sub" style="white-space:normal;margin-top:8px">${PLANS4.some(([p]) => d[p].cents !== BUILT[p]) ? `<button class="linkbtn" id="prReset" type="button">Back to $10 / $100 and $50 / $500</button> · ` : ""}Basic yearly saves ${m$(Math.max(0, d.monthly.cents * 12 - d.yearly.cents))}, Pro yearly saves ${m$(Math.max(0, d.pro_monthly.cents * 12 - d.pro_yearly.cents))} against 12 months.</p>
         </div>
         <div class="pr-col">
           <div class="lbl" style="font-size:13.5px;margin-bottom:8px">Sale ${live ? `<span class="us-pill" style="font-size:11px;padding:1px 8px">On now</span>` : ""}</div>
-          ${live ? `<div class="pr-live"><div>${saleText(live)}</div><div class="adm-sub" style="white-space:normal;margin-top:4px">${live.plans.map((p) => `${p === "yearly" ? "Yearly" : "Monthly"}: ${m$(d[p].saleCents)} instead of ${m$(d[p].cents)}`).join(" · ")}</div><button class="pillbtn" id="prEnd" style="margin-top:10px;color:#c4302b">End the sale now</button></div>` : ""}
+          ${live ? `<div class="pr-live"><div>${saleText(live)}</div><div class="adm-sub" style="white-space:normal;margin-top:4px">${live.plans.map((p) => `${pname(p)}: ${m$(d[p].saleCents)} instead of ${m$(d[p].cents)}`).join(" · ")}</div><button class="pillbtn" id="prEnd" style="margin-top:10px;color:#c4302b">End the sale now</button></div>` : ""}
           ${d.payments ? `<form class="pr-sale" id="prSale">
             <label class="cp-f"><span>Discount</span><div class="cp-price"><input class="inp" id="psPct" type="number" min="1" max="95" step="1" value="${live ? live.percent : 30}"><b>%</b></div></label>
-            <div class="cp-f"><span>Plans</span><div class="pr-checks"><label><input type="checkbox" id="psM" ${!live || live.plans.includes("monthly") ? "checked" : ""}> Monthly</label><label><input type="checkbox" id="psY" ${!live || live.plans.includes("yearly") ? "checked" : ""}> Yearly</label></div></div>
-            <label class="cp-f"><span>Sale price lasts for</span><select class="inp" id="psDur"><option value="once">The first payment</option><option value="repeating">A number of months (monthly plan)</option><option value="forever">Every payment, for as long as they stay</option></select></label>
+            <div class="cp-f"><span>Plans</span><div class="pr-checks">${PLANS4.map(([p, name, id]) => `<label><input type="checkbox" id="${id.slice(1)}" ${live ? (live.plans.includes(p) ? "checked" : "") : /^pro/.test(p) ? "" : "checked"}> ${name}</label>`).join("")}</div></div>
+            <label class="cp-f"><span>Sale price lasts for</span><select class="inp" id="psDur"><option value="once">The first payment</option><option value="repeating">A number of months (monthly plans only)</option><option value="forever">Every payment, for as long as they stay</option></select></label>
             <label class="cp-f" id="psMonthsF" hidden><span>Months</span><input class="inp" id="psMonths" type="number" min="2" max="36" value="3"></label>
             <label class="cp-f"><span>Ends on (optional)</span><input class="inp" id="psEnd" type="date"></label>
             <label class="cp-f"><span>Name (optional, shown to visitors)</span><input class="inp" id="psLabel" maxlength="40" placeholder="e.g. Black Friday"></label>
@@ -293,14 +310,14 @@ function mountPricing(box) {
       e.preventDefault();
       const plan = f.dataset.plan, cents = Math.round(+f.querySelector("input").value * 100), b = f.querySelector("button");
       if (cents === d[plan].cents) return toast("That is already the price.");
-      if (!confirm(`Change the ${plan} price to ${m$(cents)}? New subscribers pay this; people who already subscribed keep their price.`)) return;
+      if (!confirm(`Change the ${pname(plan)} price to ${m$(cents)}? New subscribers pay this; people who already subscribed keep their price.`)) return;
       b.disabled = true;
-      try { d = { ...d, ...(await api.post("/api/admin/pricing/price", { plan, cents })) }; toast(`The ${plan} price is now ${m$(d[plan].cents)}.`); paint(); }
+      try { d = { ...d, ...(await api.post("/api/admin/pricing/price", { plan, cents })) }; toast(`The ${pname(plan)} price is now ${m$(d[plan].cents)}.`); paint(); }
       catch (er) { toast(er.message); b.disabled = false; }
     }));
     box.querySelector("#prReset")?.addEventListener("click", async () => {
-      if (!confirm("Put the prices back to $10 a month and $100 a year (for new subscribers)?")) return;
-      try { await api.post("/api/admin/pricing/price", { plan: "monthly", cents: null }); d = { ...d, ...(await api.post("/api/admin/pricing/price", { plan: "yearly", cents: null })) }; toast("Prices are back to $10 and $100."); paint(); }
+      if (!confirm("Put the prices back to Basic $10 a month / $100 a year and Pro $50 a month / $500 a year (for new subscribers)?")) return;
+      try { for (const [p] of PLANS4) d = { ...d, ...(await api.post("/api/admin/pricing/price", { plan: p, cents: null })) }; toast("Prices are back to the built-in ones."); paint(); }
       catch (er) { toast(er.message); }
     });
     box.querySelector("#prEnd")?.addEventListener("click", async () => {
@@ -312,9 +329,9 @@ function mountPricing(box) {
     const sum = () => {
       const pct = Math.max(0, Math.min(95, Math.round(+f.querySelector("#psPct").value || 0))), dur = f.querySelector("#psDur").value;
       f.querySelector("#psMonthsF").hidden = dur !== "repeating";
-      const plans = [["monthly", "#psM"], ["yearly", "#psY"]].filter(([, id]) => f.querySelector(id).checked).map(([p]) => p);
+      const plans = PLANS4.filter(([, , id]) => f.querySelector(id).checked).map(([p]) => p);
       const span = dur === "once" ? "for the first payment" : dur === "repeating" ? `for ${+f.querySelector("#psMonths").value || 3} months` : "for every payment";
-      f.querySelector("#psSum").textContent = plans.length && pct ? plans.map((p) => `${p === "yearly" ? "Yearly" : "Monthly"} ${m$(d[p].cents - Math.round((d[p].cents * pct) / 100))} instead of ${m$(d[p].cents)}`).join(" · ") + ` ${span}.` : "Choose a discount and at least one plan.";
+      f.querySelector("#psSum").textContent = plans.length && pct ? plans.map((p) => `${pname(p)} ${m$(d[p].cents - Math.round((d[p].cents * pct) / 100))} instead of ${m$(d[p].cents)}`).join(" · ") + ` ${span}.` : "Choose a discount and at least one plan.";
     };
     f.addEventListener("input", sum); f.addEventListener("change", sum); sum();
     f.addEventListener("submit", async (e) => {
@@ -322,12 +339,45 @@ function mountPricing(box) {
       const end = f.querySelector("#psEnd").value;
       const body = {
         percent: Math.round(+f.querySelector("#psPct").value), duration: f.querySelector("#psDur").value, months: +f.querySelector("#psMonths").value || null,
-        plans: [["monthly", "#psM"], ["yearly", "#psY"]].filter(([, id]) => f.querySelector(id).checked).map(([p]) => p),
+        plans: PLANS4.filter(([, , id]) => f.querySelector(id).checked).map(([p]) => p),
         endsAt: end ? new Date(end + "T23:59:59").getTime() : null, label: f.querySelector("#psLabel").value.trim(),
       };
       if (!confirm(`${live ? "Replace the current sale with this one" : "Start this sale"}? It shows on the site at once.\n\n${f.querySelector("#psSum").textContent}`)) return;
       const b = f.querySelector('button[type="submit"]'); b.disabled = true;
       try { d = { ...d, ...(await api.post("/api/admin/pricing/sale", body)) }; toast("The sale is on."); paint(); }
+      catch (er) { toast(er.message); b.disabled = false; }
+    });
+  }
+  load();
+}
+
+// ---------------------------------------------------------------------------- offer pop-ups for free users
+function mountPromo(box) {
+  if (!box) return;
+  let d = null;
+  async function load() {
+    try { d = await api.get("/api/admin/pricing/promo"); } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+    paint();
+  }
+  function paint() {
+    const sale = pricing().sale;
+    box.innerHTML = `<form id="ofForm" class="pr-sale" style="margin-top:12px">
+      <label class="of-switch"><input type="checkbox" id="ofOn" ${d.enabled ? "checked" : ""}> <b>Show offer pop-ups</b></label>
+      <div class="cp-f"><span>When</span><div class="pr-checks">
+        <label><input type="checkbox" id="ofGen" ${d.afterGeneration ? "checked" : ""}> After each voiceover</label>
+        <label><input type="checkbox" id="ofLim" ${d.onLimit ? "checked" : ""}> When they reach the free limit</label>
+        <label><input type="checkbox" id="ofPaid" ${d.onPaidPages ? "checked" : ""}> When they open a paid tool</label></div></div>
+      <label class="cp-f"><span>Coupon code to show (optional: one of your codes above)</span><input class="inp" id="ofCode" maxlength="30" placeholder="e.g. WELCOME50" value="${esc(d.code || "")}"></label>
+      ${d.code && !d.codeOk ? `<div class="em-warn" style="margin-top:8px"><b>This code can’t be used right now</b> (${esc(d.codeProblem || "")}), so the pop-ups don’t show it.</div>` : ""}
+      <label class="cp-f"><span>Message (optional, up to 140 characters)</span><input class="inp" id="ofMsg" maxlength="140" placeholder="e.g. Unlimited voiceovers for your next video." value="${esc(d.message || "")}"></label>
+      <p class="adm-sub" style="white-space:normal;margin-top:8px">${sale ? `Your sale is on now, so the pop-ups show it.` : `No sale is on. Start one in “Prices and sale” and the pop-ups show it automatically.`} After each voiceover the card only appears when there is something to offer: a sale, a code or a message.</p>
+      <div class="cp-go"><span></span><button class="act" style="width:auto;padding:12px 22px" type="submit">Save</button></div>
+    </form>`;
+    box.querySelector("#ofForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const b = e.target.querySelector('button[type="submit"]'); b.disabled = true;
+      const body = { enabled: box.querySelector("#ofOn").checked, afterGeneration: box.querySelector("#ofGen").checked, onLimit: box.querySelector("#ofLim").checked, onPaidPages: box.querySelector("#ofPaid").checked, code: box.querySelector("#ofCode").value.trim(), message: box.querySelector("#ofMsg").value.trim() };
+      try { d = await api.post("/api/admin/pricing/promo", body); toast(d.enabled ? "Offer pop-ups saved and on." : "Saved. The pop-ups are off."); paint(); }
       catch (er) { toast(er.message); b.disabled = false; }
     });
   }
@@ -645,5 +695,78 @@ function mountEmail(box) {
   }
 
   load();
-  return { destroy() { gone = true; } };
+  return {
+    destroy() { gone = true; },
+    /** Fills "Specific people" with these addresses (from the Interested list), ready for a subject and a message. */
+    prefill(emails) {
+      draft.audience = "custom"; draft.emails = emails.join("\n");
+      if (!draft.subject) draft.subject = "An offer for you";
+      if (!draft.body) draft.body = "Hi {{name}},\n\nThanks for using KUKU Labs. ";
+      if (st) paint();
+      toast(`${emails.length} ${emails.length === 1 ? "person" : "people"} added to the email below. Write your offer and press Send.`);
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------- interested free users
+function mountInterested(card, onEmail) {
+  if (!card) return;
+  const box = card.querySelector("#inBody");
+  let days = 30, list = [], picked = new Set();
+  const k = (x) => Number(x || 0).toLocaleString();
+  const ago = (t) => { if (!t) return "—"; const d = Math.floor((Date.now() - t) / 864e5); return d <= 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`; };
+  function badges(u) {
+    const b = [];
+    if (u.checkoutsStarted) b.push(`<span class="tag exp">Started checkout${u.checkoutsStarted > 1 ? ` ×${u.checkoutsStarted}` : ""}</span>`);
+    if (u.limitHits) b.push(`<span class="tag on">Hit the free limit${u.limitHits > 1 ? ` ×${u.limitHits}` : ""}</span>`);
+    if (u.pricingViews) b.push(`<span class="tag off">Looked at plans${u.pricingViews > 1 ? ` ×${u.pricingViews}` : ""}</span>`);
+    if (u.trialChars) b.push(`<span class="tag off">Tried premium</span>`);
+    if (!u.canEmail) b.push(`<span class="tag off">Unsubscribed</span>`);
+    return b.join(" ");
+  }
+  function paint() {
+    if (!list.length) { box.innerHTML = `<div class="empty">No free users were active in the last ${days} days.</div>`; return; }
+    const mailable = list.filter((u) => u.canEmail);
+    box.innerHTML = `
+      <div class="adm-total"><div class="adm-btns" style="justify-content:flex-start;align-items:center">
+        <button class="pillbtn dark" id="inMail">Email selected (${picked.size})</button>
+        <button class="pillbtn" id="inTop">Select top ${Math.min(20, mailable.length)}</button>
+        <button class="pillbtn" id="inNone">Clear</button>
+        <button class="pillbtn" id="inCsv">Download (CSV)</button>
+      </div><span class="adm-sub">${list.length} active ${list.length === 1 ? "person" : "people"} without a plan</span></div>
+      <div class="adm-list">${list.map((u, i) => `<label class="adm-row in-row" data-id="${esc(u.id)}">
+        <div class="adm-who"><div class="adm-name"><input type="checkbox" class="in-pick" ${picked.has(u.id) ? "checked" : ""} ${u.canEmail ? "" : "disabled"} aria-label="Select ${esc(u.email)}"> ${i + 1}. ${esc(u.name || u.email)}</div><div class="adm-mail">${esc(u.email)}</div>
+          <div class="adm-use"><b>${k(u.chars)}</b> characters · ${k(u.generations)} generation${u.generations === 1 ? "" : "s"} · on <b>${u.activeDays}</b> day${u.activeDays === 1 ? "" : "s"} · last active ${ago(u.lastActive)}${u.trialChars ? ` · premium trial ${k(u.trialChars)}` : ""}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${badges(u)}</div></div>
+        <div class="adm-st"><span class="tag ${u.score >= 100 ? "on" : "off"}">Score ${k(u.score)}</span><div class="adm-sub">Joined ${u.joinedAt ? esc(fmtDate(u.joinedAt)) : "—"}</div></div>
+      </label>`).join("")}</div>`;
+    box.querySelectorAll(".in-pick").forEach((c) => c.addEventListener("change", () => { const id = c.closest("[data-id]").dataset.id; c.checked ? picked.add(id) : picked.delete(id); box.querySelector("#inMail").textContent = `Email selected (${picked.size})`; }));
+    box.querySelector("#inTop").addEventListener("click", () => { picked = new Set(mailable.slice(0, 20).map((u) => u.id)); paint(); });
+    box.querySelector("#inNone").addEventListener("click", () => { picked = new Set(); paint(); });
+    box.querySelector("#inMail").addEventListener("click", () => {
+      const emails = list.filter((u) => picked.has(u.id) && u.canEmail).map((u) => u.email);
+      if (!emails.length) return toast("Select at least one person first.");
+      onEmail(emails);
+    });
+    box.querySelector("#inCsv").addEventListener("click", () => {
+      const cell = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+      const head = ["Name", "Email", "Score", "Characters", "Generations", "Active days", "Premium trial chars", "Hit free limit", "Viewed plans", "Started checkout", "Last active", "Can email"];
+      const rows = list.map((u) => [u.name || "", u.email, u.score, u.chars, u.generations, u.activeDays, u.trialChars, u.limitHits, u.pricingViews, u.checkoutsStarted, u.lastActive ? new Date(u.lastActive).toISOString().slice(0, 10) : "", u.canEmail ? "yes" : "no"].map(cell).join(","));
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([[head.map(cell).join(",")].concat(rows).join("\n")], { type: "text/csv" }));
+      a.download = `kuku-labs-interested-${days}d-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    });
+  }
+  async function load() {
+    box.innerHTML = `<div class="empty">Loading…</div>`;
+    try { list = (await api.get(`/api/admin/interested?days=${days}`)).users; picked = new Set([...picked].filter((id) => list.some((u) => u.id === id))); paint(); }
+    catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  }
+  card.querySelectorAll("[data-in-days]").forEach((b) => b.addEventListener("click", () => {
+    days = Number(b.dataset.inDays);
+    card.querySelectorAll("[data-in-days]").forEach((x) => { const on = x === b; x.classList.toggle("dark", on); x.setAttribute("aria-pressed", String(on)); });
+    load();
+  }));
+  load();
 }

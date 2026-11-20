@@ -15,6 +15,7 @@ import { mount as mountEnhance } from "./enhance.js";
 import { soonBody } from "./soon.js";
 import { mountAdmin } from "./admin.js";
 import { mountCloudTts, mountCloudClone } from "./cloud.js";
+import { offerPopup } from "./offer.js";
 import { guestInfo, refreshGuest, takeDraft, promptCopy, promptShown, promptClicked } from "./guest.js";
 import { adoptGuest } from "./saved-results.js";
 import { addVoice, adoptGuestVoices } from "./my-voices.js";
@@ -194,6 +195,8 @@ export function mount(view, { params } = {}) {
     tool = null;
     body.innerHTML = "";
     const t = currentTool();
+    // a tool that needs a plan, opened by someone without one (and without premium trial characters left): the owner's offer card, if on
+    if (t.id === "ctts" && !(ctx.plan && ctx.plan.active) && !(ctx.cloud && ctx.cloud.trial && ctx.cloud.trial.remaining > 0)) offerPopup("paid", "cloud_tts");
 
     if (t.id === "admin") {
       if (ctx.user && ctx.user.isAdmin) tool = mountAdmin(body, host);

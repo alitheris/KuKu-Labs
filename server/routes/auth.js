@@ -7,6 +7,7 @@ const { COOKIE, cookieOptions, createSession, destroySession } = require("../uti
 const { isSecure, configuredUrl, planInfo, freeInfo, enhanceInfo, isAdminEmail, publicConfig } = require("../utils/config");
 const { usedThisMonth } = require("./enhance");
 const P = require("../utils/pricing");
+const Promo = require("../utils/promo");
 const { freeUsedThisWeek } = require("./usage");
 const Events = require("../utils/events");
 const CloudUsage = require("../utils/cloud-usage");
@@ -104,7 +105,7 @@ router.post("/logout", async (req, res) => {
 
 // ---------------------------------------------------------- who am I (+plan)
 async function me(req, res) {
-  const config = { ...publicConfig(), pricing: await P.current() }; // what the plans cost now (and the sale): every page shows the same
+  const config = { ...publicConfig(), pricing: { ...(await P.current()), promo: await Promo.publicPromo() } }; // what the plans cost now (the sale, and the owner's offer pop-ups): every page shows the same
   if (!req.user) return res.json({ user: null, config });
   const enhance = enhanceInfo(req.user, await usedThisMonth(req.user.id));
   const aff = await db.get(`SELECT status FROM affiliates WHERE user_id = ?`, [req.user.id]); // for the top bar: an affiliate sees "Affiliate"

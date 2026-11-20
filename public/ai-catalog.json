@@ -7,7 +7,7 @@
     {
       "id": "text-to-speech",
       "url": "https://kukulabs.online/text-to-speech",
-      "summary": "Turns text into natural speech with a library of ready-made voices; downloads as WAV.",
+      "summary": "Turns text into natural speech with private browser voices or premium cloud voices; downloads as MP3 or WAV.",
       "limits": "One generation up to 10,000 characters on the Basic plan (unlimited generations); a free account gets 5,000 characters a week, in as many generations as it likes. No account is needed to try it: 3 voiceovers a day, up to 500 characters each."
     },
     {
@@ -27,7 +27,7 @@
       "id": "premium-ai-voices",
       "url": "https://kukulabs.online/premium-ai-voices",
       "summary": "1,108 premium cloud voices with native speakers in 45 languages; every voice reads 48 languages. Speed, pitch and even loudness.",
-      "limits": "Premium cloud voices (hundreds of voices, 48 languages) come with a plan: Basic includes 100,000 cloud characters a month and Pro ($50 a month) includes 2,000,000, for cloud text to speech and cloud voice cloning together. A free account can try the premium voices once, with 1,000 characters. Cloud voices send the text to our cloud speech provider; the private voices run on the device and stay unlimited."
+      "limits": "Premium cloud voices (more than a thousand voices, 48 languages) come with a plan: Basic includes 100,000 cloud characters a month and Pro ($50 a month) includes 2,000,000, for cloud text to speech and cloud voice cloning together. A free account can try the premium voices once, with 1,000 characters. Cloud voices send the text to our cloud speech provider; the private voices run on the device and stay unlimited."
     },
     {
       "id": "voice-enhancer",
@@ -51,7 +51,7 @@
   "pricing": {
     "currency": "USD",
     "free": "5,000 free characters every week, in as many generations as you like.",
-    "cloud": "Premium cloud voices (hundreds of voices, 48 languages) come with a plan: Basic includes 100,000 cloud characters a month and Pro ($50 a month) includes 2,000,000, for cloud text to speech and cloud voice cloning together. A free account can try the premium voices once, with 1,000 characters. Cloud voices send the text to our cloud speech provider; the private voices run on the device and stay unlimited.",
+    "cloud": "Premium cloud voices (more than a thousand voices, 48 languages) come with a plan: Basic includes 100,000 cloud characters a month and Pro ($50 a month) includes 2,000,000, for cloud text to speech and cloud voice cloning together. A free account can try the premium voices once, with 1,000 characters. Cloud voices send the text to our cloud speech provider; the private voices run on the device and stay unlimited.",
     "plans": [
       {
         "name": "Basic",
@@ -74,12 +74,12 @@
     {
       "url": "https://kukulabs.online/text-to-speech",
       "title": "Text to Speech Online: 102 Natural AI Voices | KUKU Labs",
-      "description": "Turn text into natural speech with 102 voices in five languages. Hear a sample of every voice before you choose. 5,000 characters a week are free."
+      "description": "Turn text into natural speech: 102 private voices that run in your browser, plus 1,108 premium voices in 48 languages. MP3 or WAV. Free to try."
     },
     {
       "url": "https://kukulabs.online/voice-cloning",
       "title": "AI Voice Cloning Online: Clone a Voice From a Short Sample",
-      "description": "Clone a voice with AI from a short, clear recording, right in your browser. Only voices you own or have permission to use. Your recording is never uploaded."
+      "description": "Clone a voice with AI from a short, clear recording, right in your browser. Only voices you have permission to use. Private cloning never uploads it."
     },
     {
       "url": "https://kukulabs.online/voice-enhancer",
@@ -122,6 +122,11 @@
       "description": "Learn how to clone a voice with AI: how to record a good sample, what to avoid, and how to get natural results. Only for voices you have permission to use."
     },
     {
+      "url": "https://kukulabs.online/private-vs-cloud-text-to-speech",
+      "title": "Private vs Cloud Text to Speech: How They Differ | KUKU Labs",
+      "description": "Private text to speech runs in your browser; cloud text to speech runs on a server. What each means for privacy, voices, languages, speed and price."
+    },
+    {
       "url": "https://kukulabs.online/text-to-speech-for-youtube",
       "title": "Text to Speech for YouTube Videos: A Practical Guide",
       "description": "How to make a voiceover for YouTube with text to speech: write the script, pick a voice, generate in parts, and add the audio to your video."
@@ -129,7 +134,7 @@
     {
       "url": "https://kukulabs.online/voices",
       "title": "AI Voice Library: 102 Natural Voices | KUKU Labs",
-      "description": "Browse 102 AI voices in five languages. Hear a sample of every voice, then use it for text to speech. 5,000 characters a week are free."
+      "description": "Browse 102 private AI voices in five languages, plus 1,108 premium voices in 48. Hear a sample of every voice, then use it for text to speech."
     },
     {
       "url": "https://kukulabs.online/english-text-to-speech",

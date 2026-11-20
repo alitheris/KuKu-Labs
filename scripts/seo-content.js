@@ -15,36 +15,36 @@ module.exports = fillDeep([
   {
     slug: "text-to-speech",
     title: "Text to Speech Online: {{VOICES}} Natural AI Voices | KUKU Labs",
-    description: "Turn text into natural speech with {{VOICES}} voices in five languages. Hear a sample of every voice before you choose. {{FREE_CHARS}} characters a week are free.",
+    description: "Turn text into natural speech: {{VOICES}} private voices that run in your browser, plus {{CTOTAL}} premium voices in 48 languages. MP3 or WAV. Free to try.",
     kicker: "Text to Speech",
     h1: "Text to speech that sounds human.",
     lead: "Paste your script, pick a voice and get natural speech. Browse {{VOICES}} voices, hear a sample of each and add your favourites to your studio. Your last five generations are kept in your browser. {{FREE_CHARS}} characters a week are free.",
-    answer: "KUKU Labs is an online text to speech studio. Paste your text, choose one of {{VOICES}} voices and download natural-sounding audio as a WAV file. It runs in your browser, so your text is not uploaded. {{FREE_CHARS}} characters a week are free; Basic is {{PRICE_M}} a month.",
+    answer: "KUKU Labs is an online text to speech studio. Paste your text, choose one of {{VOICES}} private voices (they run in your browser, so your text isn’t uploaded) or {{CTOTAL}} premium cloud voices in 48 languages, and download MP3 or WAV. {{FREE_CHARS}} characters a week are free; Basic is {{PRICE_M}} a month.",
     cta: { label: "Try it — no sign-up", href: "/#/studio" },
     steps: [
       { t: "Write or paste your text", d: "Up to {{MAX_CHARS}} characters per generation with the Basic plan (about ten minutes of speech). Without a plan you get {{FREE_CHARS}} free characters every week." },
-      { t: "Choose a voice", d: "Browse {{VOICES}} voices in five languages, hear a short sample of each, and add your favourites to your studio. Or clone your own voice." },
-      { t: "Generate, download, come back", d: "Watch the audio build up, play it back and download a WAV file. Your last five generations stay in your browser, so a reload won’t lose them." },
+      { t: "Choose a voice", d: "Browse {{VOICES}} private voices in five languages (or the premium voices in 48), hear a short sample of each, and add your favourites to your studio. Or clone your own voice." },
+      { t: "Generate, download, come back", d: "Watch the audio build up, play it back and download it as MP3 or WAV. Your last five generations stay in your browser, so a reload won’t lose them." },
     ],
     features: [
       { t: "{{VOICES}} voices you can listen to", d: "English (US and UK), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus 12 English character voices. Every voice has its own page with a sample." },
       { t: "Your last five generations, kept", d: "Saved in your own browser. If the page reloads while you wait, they’re still there. Making a sixth removes the oldest." },
       { t: "Voice cloning", d: "Clone a voice from a short sample and use it like any other voice." },
       { t: "Speed and calmness", d: "Slow it down or speed it up, and choose a calmer or livelier delivery." },
-      { t: "Download as WAV", d: "Standard audio files that work in any editor, video tool or podcast app." },
+      { t: "Download MP3 or WAV", d: "Standard audio files that work in any editor, video tool or podcast app." },
     ],
     note: { t: "Your text stays with you.", d: "What you type is processed in your browser and isn’t uploaded to our servers. See our Privacy Policy for the details." },
     faq: [
-      { q: "Is text to speech on KUKU Labs free?", a: "Yes, up to a point: every account gets {{FREE_CHARS}} free characters every week, to use in as many generations as you like. The Basic plan ({{PRICE_M}} a month, or {{PRICE_Y}} a year, renewing until you cancel) adds unlimited generations of up to {{MAX_CHARS}} characters each." },
-      { q: "Which languages and voices are available?", a: "The Voice Library has {{VOICES}} voices: English (US and UK), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus 12 English character voices, each with a sample you can hear first. Italian is available through the classic voices. You can also clone your own voice." },
-      { q: "Is my text uploaded anywhere?", a: "No. What you type is processed in your browser and isn’t sent to our servers." },
+      { q: "Is text to speech on KUKU Labs free?", a: "Yes, up to a point. Without an account you can make {{GUEST_TRIES}} voiceovers a day, up to {{GUEST_CHARS}} characters each. A free account gets {{FREE_CHARS}} private-voice characters every week, in as many generations as you like, plus {{CLOUD_TRIAL}} premium-voice characters once. Basic ({{PRICE_M}} a month, or {{PRICE_Y}} a year, renewing until you cancel) makes private generations unlimited, up to {{MAX_CHARS}} characters each, and adds {{CLOUD_BASIC}} premium characters a month." },
+      { q: "Which languages and voices are available?", a: "There are {{VOICES}} private voices: English (US and UK), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus 12 English character voices. The {{CTOTAL}} premium cloud voices speak 48 languages, including Italian, Urdu, Hindi and Arabic. Every voice has a sample you can hear first, and you can also clone your own voice." },
+      { q: "Is my text uploaded anywhere?", a: "Not with the private voices: they run in your browser and your text isn’t sent to our servers. The premium cloud voices are different: when you choose one, your text is sent to our cloud speech provider to make the audio." },
       { q: "How long can the text be?", a: "Up to {{MAX_CHARS}} characters per generation with the Basic plan (about ten minutes of speech), and up to {{FREE_CHARS}} characters a week in all on the free account." },
       { q: "Are my generations saved?", a: "Your last five generations are kept in your own browser, so a reload won’t lose them. They’re never uploaded. Making a sixth removes the oldest, you can delete any of them, and signing out clears them." },
       { q: "Can I use the audio in my videos or podcasts?", a: "You own what you create, as far as the law allows, and you are responsible for how you use it. The voices are provided by third parties under their own licences, so check that your use fits them. See our Terms for details." },
     ],
     sections: [
       { h: "A text to speech studio that runs in your browser", p: [
-        "KUKU Labs turns what you write into natural-sounding speech. Paste a script, choose a voice, press generate and download the audio. There is nothing to install, and the work happens inside your own browser, so your text is not sent to our servers.",
+        "KUKU Labs turns what you write into natural-sounding speech. Paste a script, choose a voice, press generate and download the audio as MP3 or WAV. There is nothing to install. With the private voices the work happens inside your own browser, so your text is not sent to our servers; the premium cloud voices send it to our cloud speech provider.",
         "Every voice in the library has its own sample, so you can hear it before you choose. If you want a voice that nobody else has, [clone your own](/voice-cloning) from a short recording.",
       ] },
       { h: "What people make with it", ul: [
@@ -59,21 +59,21 @@ module.exports = fillDeep([
       ] },
       { h: "Voices and languages", p: [
         "The library has {{VOICES}} ready-made voices: English (American and British), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus a set of English character voices. Browse them all in the [voice library](/voices), or start from a language: [English](/english-text-to-speech), [French](/french-text-to-speech), [German](/german-text-to-speech), [Spanish](/spanish-text-to-speech) or [Portuguese](/portuguese-text-to-speech).",
-        "You can slow the voice down or speed it up, and make the delivery calmer or livelier. The result downloads as a standard WAV file that works in any editor.",
+        "You can slow the voice down or speed it up, and make the delivery calmer or livelier. The result downloads as MP3 or WAV and works in any editor.",
       ] },
     ],
-    related: ["unlimited-text-to-speech", "voices", "voice-cloning"],
+    related: ["unlimited-text-to-speech", "private-vs-cloud-text-to-speech", "voices", "voice-cloning"],
     updated: "2026-11-14",
     priority: "0.9",
   },
   {
     slug: "voice-cloning",
     title: "AI Voice Cloning Online: Clone a Voice From a Short Sample",
-    description: "Clone a voice with AI from a short, clear recording, right in your browser. Only voices you own or have permission to use. Your recording is never uploaded.",
+    description: "Clone a voice with AI from a short, clear recording, right in your browser. Only voices you have permission to use. Private cloning never uploads it.",
     kicker: "Voice Cloning",
     h1: "Clone a voice from a short sample.",
-    lead: "Upload a clear recording of a voice you have the right to use, give it a name, and use it for text to speech whenever you like. Your recording is never uploaded.",
-    answer: "AI voice cloning learns a voice from a short, clear recording (about 10 to 30 seconds) and lets you type any text in that voice. KUKU Labs does it in your browser, only for voices you own or have permission to use. A free account can clone a voice and speak with it within its {{FREE_CHARS}} characters a week; Basic ({{PRICE_M}} a month) makes it unlimited.",
+    lead: "Upload a clear recording of a voice you have the right to use, give it a name, and use it for text to speech whenever you like. With private cloning your recording is never uploaded.",
+    answer: "AI voice cloning learns a voice from a short, clear recording (about 10 to 30 seconds) and lets you type any text in that voice. KUKU Labs does private cloning in your browser, only for voices you own or have permission to use. A free account can clone a voice and speak with it within its {{FREE_CHARS}} characters a week; Basic ({{PRICE_M}} a month) makes private cloning unlimited and adds premium cloud cloning.",
     cta: { label: "Create a free account", href: "/#/login" },
     steps: [
       { t: "Add a short, clear recording", d: "A single speaker, little background noise. KUKU Labs picks the clearest stretch of your file automatically." },
@@ -82,7 +82,7 @@ module.exports = fillDeep([
     ],
     features: [
       { t: "Works from a short sample", d: "You don’t need a studio recording: a clean ten seconds of speech is enough to start." },
-      { t: "Private and reusable", d: "Only the voice’s “fingerprint” is kept, in your own browser, linked to your account. Your original recording is not uploaded or kept." },
+      { t: "Private and reusable", d: "Only the voice’s “fingerprint” is kept, in your own browser, linked to your account. With private cloning your original recording is not uploaded or kept (premium cloud cloning sends it to our cloud provider)." },
       { t: "Per-language voices", d: "A cloned voice belongs to the language you made it in." },
       { t: "Consent built in", d: "Every clone starts with a clear confirmation that you have the right to use that voice." },
       { t: "Clean it up first", d: "Use the free Voice Enhancer to remove noise from a sample before you clone it." },
@@ -92,7 +92,7 @@ module.exports = fillDeep([
       { q: "How long should the sample be?", a: "A clear recording of a single speaker, ideally 10–30 seconds. KUKU Labs automatically selects the clearest stretch, so a longer clean recording is fine." },
       { q: "Can I clone someone else’s voice?", a: "Only with their clear permission. You must confirm that you have it before cloning, and you must not use a cloned voice to mislead people or to commit fraud. Our Terms explain the rules." },
       { q: "Is my recording stored?", a: "No. It is processed in your browser, and only the saved voice (a set of numbers, not audio) stays in your browser." },
-      { q: "Do I need a plan?", a: "No. A free account can clone a voice and speak with it, within its {{FREE_CHARS}} characters a week. The Basic plan ({{PRICE_M}} a month, or {{PRICE_Y}} a year, renewing until you cancel) makes it unlimited." },
+      { q: "Do I need a plan?", a: "No. A free account can clone a voice and speak with it, within its {{FREE_CHARS}} characters a week. The Basic plan ({{PRICE_M}} a month, or {{PRICE_Y}} a year, renewing until you cancel) makes private cloning unlimited." },
       { q: "Why does cloning take longer than the built-in voices?", a: "Cloning has more to do: it studies your recording, builds the voice, and then speaks with it, which takes more time than using a built-in voice. If you want a quick result, use one of the {{VOICES}} built-in voices in Text to Speech." },
       { q: "What if I clear my browser data?", a: "Saved voices live in your browser, so clearing site data removes them. You can clone the voice again from a sample." },
     ],
@@ -129,8 +129,8 @@ module.exports = fillDeep([
     description: "Clean up voice recordings: remove noise, hum and echo, even out the volume and set broadcast loudness. Runs in your browser, nothing uploaded. Free, no limit.",
     kicker: "Voice Enhancer",
     h1: "Studio-grade clean-up for any voice.",
-    lead: "Drop in a podcast, interview, voice-over or video recording and get back clear, even, correctly loud speech. Your audio is never uploaded. Free and unlimited for everyone.",
-    answer: "The Voice Enhancer cleans up speech recordings: it removes background noise and echo, evens out the volume and sets the loudness. It runs in your browser, so the recording is not uploaded. It is free and unlimited for everyone, with or without a plan.",
+    lead: "Drop in a podcast, interview, voice-over or video recording and get back clear, even, correctly loud speech. Your audio is never uploaded. Free and unlimited with a free account.",
+    answer: "The Voice Enhancer cleans up speech recordings: it removes background noise and echo, evens out the volume and sets the loudness. It runs in your browser, so the recording is not uploaded. It is free and unlimited for everyone with a free account, with or without a plan.",
     cta: { label: "Enhance a recording free", href: "/#/login" },
     steps: [
       { t: "Drop in your recording", d: "WAV, MP3, M4A, FLAC, OGG, or a video with sound. Each recording can be up to {{ENH_MIN}} minutes long, on a free account or with a plan." },
@@ -143,14 +143,14 @@ module.exports = fillDeep([
       { t: "Clarity and de-essing", d: "A studio-tone EQ and a de-esser that softens harsh “s” sounds only when they are too strong." },
       { t: "Even volume", d: "Evens out loud and quiet passages without pumping up the background in the pauses." },
       { t: "Broadcast loudness", d: "Sets the loudness to −16 LUFS for podcasts, −14 for YouTube and Spotify, −23 for broadcast, with a true-peak limiter so it never clips." },
-      { t: "Before and after", d: "Play the original and the enhanced version side by side, then download 16-bit or 24-bit WAV." },
+      { t: "Before and after", d: "Play the original and the enhanced version side by side, then download WAV (16-bit or 24-bit) or MP3." },
     ],
     note: { t: "Your audio never leaves your device.", d: "The enhancer runs in your browser. We only count how many times you use it, for your Account page — we never receive the audio, before or after." },
     faq: [
       { q: "Is it really free?", a: "Yes. The Voice Enhancer is free and unlimited for every signed-in account, with or without a plan. Each recording can be up to {{ENH_MIN}} minutes long." },
       { q: "Is it the same as Adobe Podcast Enhance Speech?", a: "No. Adobe’s is a proprietary generative model. KUKU Labs uses the open DeepFilterNet3 model plus broadcast-style audio processing. It removes noise and much of the room sound very well, but it won’t rebuild a recording that is badly distorted or very echoey." },
       { q: "Is my audio uploaded?", a: "No. Everything happens in your browser. We only record that a run happened and how long the audio was, so your Account page can show it." },
-      { q: "What files can I use?", a: "WAV, MP3, M4A, FLAC and OGG recordings, and videos that contain sound. The result is a mono, 48 kHz WAV." },
+      { q: "What files can I use?", a: "WAV, MP3, M4A, FLAC and OGG recordings, and videos that contain sound. The result is mono, 48 kHz, downloadable as WAV or MP3." },
       { q: "How long does it take?", a: "It depends on your device. A modern computer processes speech several times faster than real time; a very long file on a phone will be slower, so use a computer for 30-minute files." },
     ],
     related: ["text-to-speech", "voice-cloning", "pricing", "remove-background-noise-from-audio"],
@@ -245,7 +245,7 @@ module.exports = fillDeep([
     faq: [
       { q: "What do I get for free?", a: "{{FREE_CHARS}} text-to-speech characters every week (as many generations as you like), voice cloning within those characters, and unlimited voice enhancing, each recording up to {{ENH_MIN}} minutes. You can also hear a sample of every voice in the Voice Library." },
       { q: "What does Basic include?", a: "Unlimited private text to speech (up to {{MAX_CHARS}} characters each) and unlimited private voice cloning, which run on your device, plus {{CLOUD_BASIC}} premium cloud characters a month for the cloud voices and cloud voice cloning, and unlimited generation in the Voice Editor." },
-      { q: "What is the difference between private and cloud voices?", a: "Private voices run in your browser: your text never leaves your device, and they are unlimited on a plan. Premium cloud voices are hundreds of voices in 48 languages made on our cloud voice provider: your text is sent there to make the audio, and they use your monthly cloud characters. You choose which to use, every time." },
+      { q: "What is the difference between private and cloud voices?", a: "Private voices run in your browser: your text never leaves your device, and they are unlimited on a plan. Premium cloud voices are {{CTOTAL}} voices in 48 languages made on our cloud voice provider: your text is sent there to make the audio, and they use your monthly cloud characters. You choose which to use, every time." },
       { q: "What are cloud characters?", a: "Every character of text spoken by a cloud voice, or by a voice you cloned in the cloud, counts once. Basic includes {{CLOUD_BASIC}} a month and Pro {{CLOUD_PRO}}. They reset on the 1st of each month; unused characters don’t carry over. Private voices never use them." },
       { q: "Is there a yearly plan?", a: "Yes. Basic is {{PRICE_Y}} a year, saving {{SAVE_Y}} compared with paying {{PRICE_M}} twelve times, and Pro is {{PRICE_PRO_Y}} a year, saving {{SAVE_PRO_Y}}. The cloud characters are given every month. Both renew automatically each year until you cancel." },
       { q: "What is Pro?", a: "Pro is {{PRICE_PRO_M}} a month or {{PRICE_PRO_Y}} a year. It has everything in Basic, with {{CLOUD_PRO}} premium cloud characters a month instead of {{CLOUD_BASIC}}, and room for up to {{CLOUD_CLONES_PRO}} cloud-cloned voices." },
@@ -307,15 +307,15 @@ module.exports = fillDeep([
     cta: { label: "Try it — no sign-up", href: "/#/studio" },
     cta2: { label: "See pricing", href: "/pricing" },
     steps: [
-      { t: "Try it free", d: "No account is needed: make {{GUEST_TRIES}} voiceovers a day, up to {{GUEST_CHARS}} characters each, with any voice in the library. A free account gives you {{FREE_CHARS}} characters a week." },
+      { t: "Try it free", d: "No account is needed: make {{GUEST_TRIES}} voiceovers a day, up to {{GUEST_CHARS}} characters each, with any private voice. A free account gives you {{FREE_CHARS}} characters a week, plus {{CLOUD_TRIAL}} premium characters once." },
       { t: "Subscribe when you want more", d: "Basic is {{PRICE_M}} a month, or {{PRICE_Y}} a year. It renews until you cancel, and you can cancel any time from your Account page." },
-      { t: "Generate as much as you like", d: "Paste your text, pick a voice and generate. There is no cap on how many times you do it, and each result downloads as a WAV file." },
+      { t: "Generate as much as you like", d: "Paste your text, pick a voice and generate. There is no cap on how many times you do it, and each result downloads as MP3 or WAV." },
     ],
     features: [
       { t: "No credits", d: "You are not buying minutes or characters. Generating again, or fixing one sentence, costs nothing extra." },
       { t: "{{VOICES}} voices", d: "English (US and UK), French, German, Spanish and Portuguese, plus English character voices. Hear a sample of each first." },
       { t: "Unlimited voice cloning", d: "Clone as many voices as you have permission to use and speak with them as much as you like, with no extra fee." },
-      { t: "Your text stays with you", d: "The speech is made in your browser, so what you type is not uploaded to our servers." },
+      { t: "Your text stays with you", d: "The private voices make the speech in your browser, so what you type is not uploaded to our servers." },
       { t: "Cancel any time", d: "No contract. If you cancel, you keep your plan until the end of the period you paid for." },
     ],
     table: { title: "Flat price or credits: what changes", caption: "How a flat price compares with the common credit-based pricing model", head: ["", "Typical credit-based tools", "KUKU Labs Basic"], rows: [
@@ -324,16 +324,16 @@ module.exports = fillDeep([
       ["When the allowance runs out", "Wait for the next month or pay for more", "There is no allowance to run out"],
       ["Length of one generation", "Depends on the plan", "Up to {{MAX_CHARS}} characters (about ten minutes)"],
       ["Voice cloning", "Varies by tool and plan", "Unlimited, included in Basic"],
-      ["Where the voice is made", "On the provider’s servers", "In your own browser: your text is not uploaded"],
+      ["Where the voice is made", "On the provider’s servers", "Private voices: in your own browser, your text is not uploaded. Premium voices: on our cloud provider"],
     ], note: "This describes the common credit-based pricing model, not any one product. Check each tool’s own pricing page for its current plans." },
     sections: [
       { h: "What “unlimited” means here", p: [
-        "On the Basic plan there is no limit on the number of generations. You will not run out of credits, characters or minutes part-way through the month. Each single generation can contain up to {{MAX_CHARS}} characters, which is roughly 1,600 to 1,800 words, or about ten minutes of speech. For a longer script, generate it in parts and join the audio in your editor.",
+        "On the Basic plan there is no limit on the number of generations with the private voices. You will not run out of credits, characters or minutes part-way through the month. (The premium cloud voices are different: Basic includes {{CLOUD_BASIC}} premium characters a month.) Each single generation can contain up to {{MAX_CHARS}} characters, which is roughly 1,600 to 1,800 words, or about ten minutes of speech. For a longer script, generate it in parts and join the audio in your editor.",
         "We want to be clear about the edges, because “unlimited” is often vague. The limits are these: up to {{MAX_CHARS}} characters per generation, ordinary personal and business use, and no automated or abusive use that puts an unreasonable load on the service. The full wording is in our [Terms](/terms).",
       ] },
       { h: "Free or Basic: what is the difference?", ul: [
         "Free: {{FREE_CHARS}} characters a week, in as many generations as you like, voice cloning included. It resets every Monday.",
-        "Basic: unlimited generations of up to {{MAX_CHARS}} characters each, unlimited voice cloning and unlimited generation in the Voice Editor.",
+        "Basic: unlimited private-voice generations of up to {{MAX_CHARS}} characters each, unlimited private voice cloning, unlimited generation in the Voice Editor, and {{CLOUD_BASIC}} premium cloud characters a month.",
       ] },
       { h: "Why it can be unlimited", p: [
         "The voice model runs on your own device, in your browser, instead of on a server we have to pay for every time you press the button. That is why we can charge one flat price and not bill you by the character. The first time you use it your browser downloads the model and keeps it, and how fast it speaks depends on your device.",
@@ -474,7 +474,7 @@ module.exports = fillDeep([
         "Slow to start: this is normal for cloned voices. For a quick result, use one of the built-in voices in the [voice library](/voices).",
       ] },
     ],
-    note: { t: "Your recording stays with you.", d: "Cloning happens in your browser. The recording is not uploaded to our servers, and only the saved voice is kept, in your own browser." },
+    note: { t: "Your recording stays with you.", d: "Private cloning happens in your browser. The recording is not uploaded to our servers, and only the saved voice is kept, in your own browser." },
     faq: [
       { q: "How long should the sample be?", a: "A clear recording of one speaker, ideally 10 to 30 seconds. Longer is fine if it is clean." },
       { q: "Can I clone any voice?", a: "Only your own voice, or a voice whose owner has clearly agreed. You confirm this every time, and misuse can lead to your account being suspended." },
@@ -483,6 +483,69 @@ module.exports = fillDeep([
     ],
     related: ["voice-cloning", "voice-enhancer", "text-to-speech"],
     updated: "2026-11-14",
+    priority: "0.7",
+  },
+  {
+    slug: "private-vs-cloud-text-to-speech",
+    title: "Private vs Cloud Text to Speech: How They Differ | KUKU Labs",
+    description: "Private text to speech runs in your browser; cloud text to speech runs on a server. What each means for privacy, voices, languages, speed and price.",
+    kicker: "Private vs cloud text to speech",
+    blurb: "Where your text goes, and which voices to choose.",
+    article: true,
+    h1: "Private vs cloud text to speech: how they differ.",
+    lead: "Some text to speech runs on your own device; some runs on a company’s servers. The difference decides where your script goes, which voices and languages you get, how fast it is and how you pay. KUKU Labs offers both, so here is how to choose.",
+    answer: "Private text to speech makes the audio in your browser, so your text isn’t uploaded; KUKU Labs has {{VOICES}} private voices in five languages, unlimited on Basic. Cloud text to speech sends the text to a speech provider’s servers; KUKU Labs has {{CTOTAL}} premium cloud voices in 48 languages, with a monthly character allowance.",
+    cta: { label: "Try it — no sign-up", href: "/#/studio" },
+    cta2: { label: "Premium voices", href: "/premium-ai-voices" },
+    steps: [
+      { t: "Decide what the script needs", d: "Private and unlimited for English, French, German, Spanish or Portuguese; premium cloud voices for 48 languages, including Urdu, Hindi and Arabic." },
+      { t: "Hear both", d: "Every private and premium voice has a free sample. Listen with the same kind of script you will use." },
+      { t: "Generate and download", d: "Pick the tool in the Studio, generate, and download MP3 or WAV. You choose private or cloud every time." },
+    ],
+    features: [],
+    table: { title: "Private and cloud text to speech side by side", caption: "How KUKU Labs’ private voices and premium cloud voices compare", head: ["", "Private voices", "Premium cloud voices"], rows: [
+      ["Where the audio is made", "In your browser, on your own device", "On our cloud speech provider’s servers"],
+      ["Does your text leave your device?", "No: it isn’t uploaded", "Yes: it is sent to the provider to make the audio"],
+      ["Voices", "{{VOICES}}, plus the voices you clone", "{{CTOTAL}}, with native speakers in {{CLANGS}} languages"],
+      ["Languages", "English (US and UK), French, German, Spanish, Portuguese", "48, including Urdu, Hindi, Arabic and Italian"],
+      ["Speed", "Depends on your phone or computer; the first use downloads the voice model once", "Doesn’t depend on your device"],
+      ["Free", "{{FREE_CHARS}} characters a week with a free account", "{{CLOUD_TRIAL}} characters once with a free account"],
+      ["Basic ({{PRICE_M}} a month)", "Unlimited generations, up to {{MAX_CHARS}} characters each", "{{CLOUD_BASIC}} characters a month"],
+      ["Voice cloning", "Private cloning in five languages, unlimited on Basic", "Cloud cloning with a consent recording; up to {{CLOUD_CLONES_BASIC}} voices on Basic"],
+      ["Downloads", "MP3 or WAV", "MP3 or WAV"],
+    ], note: "Figures are KUKU Labs’ own plans, checked against what the app enforces. See [pricing](/pricing) for every plan." },
+    sections: [
+      { h: "What “private” text to speech means", p: [
+        "A private voice is a speech model that your browser downloads once and then runs itself. When you press generate, the work happens on your phone or computer: the script never reaches our servers. That is why it can be unlimited for a flat price, since nothing runs on a server we pay for each time.",
+        "The trade-offs are honest ones. The first use takes a moment while the model downloads, long scripts are faster on a newer device, and the private voices cover five languages. For scripts you would rather not share, such as unreleased videos, client work or anything personal, it is the simplest choice.",
+      ] },
+      { h: "What “cloud” text to speech means", p: [
+        "A cloud voice runs on a speech provider’s servers. Your text is sent there, the audio comes back, and your device only plays it. That gives you far more voices and languages, steady speed on any device, and voices recorded from native speakers, such as our [Urdu](/urdu-text-to-speech), [Hindi](/hindi-text-to-speech) and [Arabic](/arabic-text-to-speech) voices.",
+        "Because every character costs us something at the provider, cloud voices come with a monthly allowance instead of being unlimited. We keep how many characters you used, never the text; the [Privacy Policy](/privacy) explains what the provider receives.",
+      ] },
+      { h: "Which should you choose?", ul: [
+        "Choose private for long English, French, German, Spanish or Portuguese narration you rewrite often: retakes are free and nothing is uploaded.",
+        "Choose cloud for Urdu, Hindi, Arabic and the other premium languages, or when you want a particular accent.",
+        "Choose cloud on an older phone or computer if private generation feels slow.",
+        "Mix them: a video can use a private voice for the narration and a premium voice for a second language.",
+      ] },
+      { h: "Questions to ask any text to speech tool", ul: [
+        "Is my text sent to a server, and is it kept?",
+        "Is “unlimited” really unlimited, or is there a monthly character or credit allowance?",
+        "Which formats can I download, and can I use the audio in monetised videos?",
+        "Can I hear every voice before I pay?",
+      ] },
+    ],
+    note: { t: "You choose, every time.", d: "The private tools and the cloud tools are separate in the Studio, and nothing is sent to the cloud provider unless you pick a premium voice and press generate." },
+    faq: [
+      { q: "Is private text to speech really private?", a: "Yes, for the private voices: the speech is made in your browser and your text isn’t uploaded to our servers. The premium cloud voices are different: they send the text to our cloud speech provider." },
+      { q: "Which sounds better?", a: "It depends on the voice and the script, so listen for yourself: every voice has a free sample. The premium cloud voices offer more accents and native speakers in 48 languages." },
+      { q: "Why is private unlimited but cloud isn’t?", a: "Private voices run on your own device, so they cost us nothing per character. Cloud voices run on a provider we pay per character, so Basic includes {{CLOUD_BASIC}} cloud characters a month and Pro {{CLOUD_PRO}}." },
+      { q: "Can I try the cloud voices free?", a: "Yes. Every sample is free to hear, and a free account can generate {{CLOUD_TRIAL}} characters once with any premium library voice." },
+      { q: "Does private text to speech work offline?", a: "Not fully. The Studio needs an internet connection to open and, on the free plans, to count your characters, but the speech itself is made on your device once the voice model has downloaded." },
+    ],
+    related: ["text-to-speech", "premium-ai-voices", "unlimited-text-to-speech"],
+    updated: "2026-11-20",
     priority: "0.7",
   },
   {
@@ -500,7 +563,7 @@ module.exports = fillDeep([
       { t: "Write for the ear", d: "Short sentences, plain words, and punctuation where you want a pause." },
       { t: "Choose a voice", d: "Hear the samples in the voice library and pick one that suits the topic and your audience." },
       { t: "Generate in parts", d: "Paste one section at a time, up to {{MAX_CHARS}} characters each, so it is easy to fix a single part." },
-      { t: "Add it to your video", d: "Download the WAV files and place them on your editor’s timeline." },
+      { t: "Add it to your video", d: "Download the MP3 or WAV files and place them on your editor’s timeline." },
     ],
     features: [],
     sections: [
@@ -520,7 +583,7 @@ module.exports = fillDeep([
         "Generate a short test sentence first, then the whole section.",
       ] },
       { h: "Add it to your video", p: [
-        "Each generation downloads as a standard WAV file. Drop the files onto the timeline in your video editor, line them up with your visuals, add background music at a lower volume, and export. If you recorded some lines yourself, the free [Voice Enhancer](/voice-enhancer) can remove noise and even out the volume so that everything matches.",
+        "Each generation downloads as MP3 or WAV. Drop the files onto the timeline in your video editor, line them up with your visuals, add background music at a lower volume, and export. If you recorded some lines yourself, the free [Voice Enhancer](/voice-enhancer) can remove noise and even out the volume so that everything matches.",
       ] },
       { h: "Common mistakes to avoid", ul: [
         "Pasting a very long script in one go. Generate it in sections instead, so changing one paragraph is quick.",
@@ -536,7 +599,7 @@ module.exports = fillDeep([
     note: { t: "Free to try.", d: "{{FREE_CHARS}} characters a week are free. Basic is {{PRICE_M}} a month for unlimited generations of up to {{MAX_CHARS}} characters each." },
     faq: [
       { q: "Can I use text to speech on YouTube?", a: "Yes, many creators narrate videos this way. Check YouTube’s current rules on AI-generated and synthetic content, and make sure you are allowed to use the voice and the audio you publish." },
-      { q: "How do I get the audio into my video?", a: "Download it as a WAV file and import it into your editor like any other audio clip." },
+      { q: "How do I get the audio into my video?", a: "Download it as MP3 or WAV and import it into your editor like any other audio clip." },
       { q: "What if I want it to sound like me?", a: "Clone your own voice from a short recording. It works on a free account too." },
     ],
     related: ["text-to-speech", "unlimited-text-to-speech", "voices"],
@@ -546,7 +609,7 @@ module.exports = fillDeep([
   {
     slug: "voices",
     title: "AI Voice Library: {{VOICES}} Natural Voices | KUKU Labs",
-    description: "Browse {{VOICES}} AI voices in five languages. Hear a sample of every voice, then use it for text to speech. {{FREE_CHARS}} characters a week are free.",
+    description: "Browse {{VOICES}} private AI voices in five languages, plus {{CTOTAL}} premium voices in 48. Hear a sample of every voice, then use it for text to speech.",
     kicker: "Voice library",
     blurb: "Hear every voice before you choose.",
     h1: "{{VOICES}} AI voices. Hear each one before you choose.",
@@ -568,7 +631,7 @@ module.exports = fillDeep([
     ],
     note: { t: "Hear it before you choose.", d: "How your own text sounds can vary from voice to voice, so listen to the sample and try a short sentence first." },
     faq: [
-      { q: "Which languages are in the library?", a: "English (US and UK), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus a set of English character voices. Italian is available through the classic voices." },
+      { q: "Which languages are in the library?", a: "English (US and UK), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus a set of English character voices. Italian, Urdu, Hindi, Arabic and 40 more languages are in the premium cloud voices." },
       { q: "Can I hear a voice before I use it?", a: "Yes. Every voice has a sample you can play here or in the app, without signing in." },
       { q: "Is the library free?", a: "Listening is free for everyone. You also get {{FREE_CHARS}} free characters a week to generate with, and the Basic plan ({{PRICE_M}} a month or {{PRICE_Y}} a year) gives you unlimited generations." },
     ],
@@ -589,8 +652,8 @@ module.exports = fillDeep([
     voices: { locales: ["en-us", "en-gb", "en-open"] },
     steps: [
       { t: "Hear the voices", d: "Press play on any voice below to hear its sample." },
-      { t: "Try it free", d: "No account is needed: make {{GUEST_TRIES}} voiceovers a day, up to {{GUEST_CHARS}} characters each, with any voice in the library. A free account gives you {{FREE_CHARS}} characters a week." },
-      { t: "Generate and download", d: "Paste your text, generate, and download the audio as a WAV file." },
+      { t: "Try it free", d: "No account is needed: make {{GUEST_TRIES}} voiceovers a day, up to {{GUEST_CHARS}} characters each, with any private voice. A free account gives you {{FREE_CHARS}} characters a week, plus {{CLOUD_TRIAL}} premium characters once." },
+      { t: "Generate and download", d: "Paste your text, generate, and download the audio as MP3 or WAV." },
     ],
     features: [],
     sections: [
@@ -607,7 +670,7 @@ module.exports = fillDeep([
     faq: [
       { q: "How many English voices are there?", a: "The library has {{N}} English voices: American and British, in a range of ages and styles." },
       { q: "Can I clone a voice in English?", a: "Voice cloning supports English, German, Italian, Portuguese and Spanish." },
-      { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any voice in the library, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
+      { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any private voice, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "unlimited-text-to-speech", "text-to-speech-for-youtube"],
     updated: "2026-11-14",
@@ -626,8 +689,8 @@ module.exports = fillDeep([
     voices: { locales: ["fr-fr"] },
     steps: [
       { t: "Hear the voices", d: "Press play on any voice below to hear its sample." },
-      { t: "Try it free", d: "No account is needed: make {{GUEST_TRIES}} voiceovers a day, up to {{GUEST_CHARS}} characters each, with any voice in the library. A free account gives you {{FREE_CHARS}} characters a week." },
-      { t: "Generate and download", d: "Paste your text, generate, and download the audio as a WAV file." },
+      { t: "Try it free", d: "No account is needed: make {{GUEST_TRIES}} voiceovers a day, up to {{GUEST_CHARS}} characters each, with any private voice. A free account gives you {{FREE_CHARS}} characters a week, plus {{CLOUD_TRIAL}} premium characters once." },
+      { t: "Generate and download", d: "Paste your text, generate, and download the audio as MP3 or WAV." },
     ],
     features: [],
     sections: [
@@ -643,8 +706,8 @@ module.exports = fillDeep([
     note: { t: "Hear it before you choose.", d: "Every voice has a sample. How your own text sounds can vary from voice to voice, so listen first and try a short sentence." },
     faq: [
       { q: "How many French voices are there?", a: "The library has {{N}} French voices from France, in a range of ages and styles." },
-      { q: "Can I clone a voice in French?", a: "Voice cloning does not support French yet. It supports English, German, Italian, Portuguese and Spanish." },
-      { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any voice in the library, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
+      { q: "Can I clone a voice in French?", a: "Private voice cloning does not support French yet (it supports English, German, Italian, Portuguese and Spanish). Premium cloud cloning, on Basic and Pro, speaks French." },
+      { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any private voice, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "english-text-to-speech", "unlimited-text-to-speech"],
     updated: "2026-11-14",
@@ -663,8 +726,8 @@ module.exports = fillDeep([
     voices: { locales: ["de-de"] },
     steps: [
       { t: "Hear the voices", d: "Press play on any voice below to hear its sample." },
-      { t: "Try it free", d: "No account is needed: make {{GUEST_TRIES}} voiceovers a day, up to {{GUEST_CHARS}} characters each, with any voice in the library. A free account gives you {{FREE_CHARS}} characters a week." },
-      { t: "Generate and download", d: "Paste your text, generate, and download the audio as a WAV file." },
+      { t: "Try it free", d: "No account is needed: make {{GUEST_TRIES}} voiceovers a day, up to {{GUEST_CHARS}} characters each, with any private voice. A free account gives you {{FREE_CHARS}} characters a week, plus {{CLOUD_TRIAL}} premium characters once." },
+      { t: "Generate and download", d: "Paste your text, generate, and download the audio as MP3 or WAV." },
     ],
     features: [],
     sections: [
@@ -681,7 +744,7 @@ module.exports = fillDeep([
     faq: [
       { q: "How many German voices are there?", a: "The library has {{N}} German voices, in a range of ages and styles." },
       { q: "Can I clone a voice in German?", a: "Voice cloning supports English, German, Italian, Portuguese and Spanish." },
-      { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any voice in the library, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
+      { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any private voice, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "english-text-to-speech", "unlimited-text-to-speech"],
     updated: "2026-11-14",
@@ -700,8 +763,8 @@ module.exports = fillDeep([
     voices: { locales: ["es-es", "es-mx"] },
     steps: [
       { t: "Hear the voices", d: "Press play on any voice below to hear its sample." },
-      { t: "Try it free", d: "No account is needed: make {{GUEST_TRIES}} voiceovers a day, up to {{GUEST_CHARS}} characters each, with any voice in the library. A free account gives you {{FREE_CHARS}} characters a week." },
-      { t: "Generate and download", d: "Paste your text, generate, and download the audio as a WAV file." },
+      { t: "Try it free", d: "No account is needed: make {{GUEST_TRIES}} voiceovers a day, up to {{GUEST_CHARS}} characters each, with any private voice. A free account gives you {{FREE_CHARS}} characters a week, plus {{CLOUD_TRIAL}} premium characters once." },
+      { t: "Generate and download", d: "Paste your text, generate, and download the audio as MP3 or WAV." },
     ],
     features: [],
     sections: [
@@ -718,7 +781,7 @@ module.exports = fillDeep([
     faq: [
       { q: "How many Spanish voices are there?", a: "The library has {{N}} Spanish voices: some from Spain and some from Mexico." },
       { q: "Can I clone a voice in Spanish?", a: "Voice cloning supports English, German, Italian, Portuguese and Spanish." },
-      { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any voice in the library, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
+      { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any private voice, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "english-text-to-speech", "unlimited-text-to-speech"],
     updated: "2026-11-14",
@@ -737,8 +800,8 @@ module.exports = fillDeep([
     voices: { locales: ["pt-br"] },
     steps: [
       { t: "Hear the voices", d: "Press play on any voice below to hear its sample." },
-      { t: "Try it free", d: "No account is needed: make {{GUEST_TRIES}} voiceovers a day, up to {{GUEST_CHARS}} characters each, with any voice in the library. A free account gives you {{FREE_CHARS}} characters a week." },
-      { t: "Generate and download", d: "Paste your text, generate, and download the audio as a WAV file." },
+      { t: "Try it free", d: "No account is needed: make {{GUEST_TRIES}} voiceovers a day, up to {{GUEST_CHARS}} characters each, with any private voice. A free account gives you {{FREE_CHARS}} characters a week, plus {{CLOUD_TRIAL}} premium characters once." },
+      { t: "Generate and download", d: "Paste your text, generate, and download the audio as MP3 or WAV." },
     ],
     features: [],
     sections: [
@@ -755,7 +818,7 @@ module.exports = fillDeep([
     faq: [
       { q: "How many Portuguese voices are there?", a: "The library has {{N}} Portuguese voices from Brazil, in a range of ages and styles." },
       { q: "Can I clone a voice in Portuguese?", a: "Voice cloning supports English, German, Italian, Portuguese and Spanish." },
-      { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any voice in the library, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
+      { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any private voice, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "english-text-to-speech", "unlimited-text-to-speech"],
     updated: "2026-11-14",
@@ -774,8 +837,8 @@ module.exports = fillDeep([
     voices: { locales: ["characters"] },
     steps: [
       { t: "Hear the voices", d: "Press play on any voice below to hear its sample." },
-      { t: "Try it free", d: "No account is needed: make {{GUEST_TRIES}} voiceovers a day, up to {{GUEST_CHARS}} characters each, with any voice in the library. A free account gives you {{FREE_CHARS}} characters a week." },
-      { t: "Generate and download", d: "Paste your text, generate, and download the audio as a WAV file." },
+      { t: "Try it free", d: "No account is needed: make {{GUEST_TRIES}} voiceovers a day, up to {{GUEST_CHARS}} characters each, with any private voice. A free account gives you {{FREE_CHARS}} characters a week, plus {{CLOUD_TRIAL}} premium characters once." },
+      { t: "Generate and download", d: "Paste your text, generate, and download the audio as MP3 or WAV." },
     ],
     features: [],
     sections: [
@@ -792,7 +855,7 @@ module.exports = fillDeep([
     faq: [
       { q: "How many character voices are there?", a: "The library has {{N}} English character voices." },
       { q: "Can I clone a voice in character?", a: "Voice cloning supports English, German, Italian, Portuguese and Spanish." },
-      { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any voice in the library, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
+      { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any private voice, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "english-text-to-speech", "voice-cloning"],
     updated: "2026-11-14",
@@ -807,7 +870,7 @@ module.exports = fillDeep([
     article: true,
     h1: "How to remove background noise from audio.",
     lead: "Noise, echo and uneven volume are the most common reasons a recording sounds amateur. Some of it you can prevent while you record; the rest you can clean up in a minute, in your browser, without uploading your audio.",
-    answer: "To remove background noise from a speech recording, run it through a speech enhancer: it takes out steady noise and echo, evens out the volume and sets the loudness. KUKU Labs does this in your browser, so the recording is not uploaded. It is free and unlimited.",
+    answer: "To remove background noise from a speech recording, run it through a speech enhancer: it takes out steady noise and echo, evens out the volume and sets the loudness. KUKU Labs does this in your browser, so the recording is not uploaded. It is free and unlimited with a free account.",
     cta: { label: "Try the Voice Enhancer", href: "/voice-enhancer" },
     cta2: { label: "Create a free account", href: "/#/login" },
     steps: [
