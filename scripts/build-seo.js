@@ -45,7 +45,8 @@ const fillPage = (pg) => {
   const cl = cloudOn(pg);
   return deep(pg, (t) => t.replace(/\{\{VOICES\}\}/g, VOICES.length).replace(/\{\{N\}\}/g, voicesOn(pg).length)
     .replace(/\{\{CN\}\}/g, cl.length).replace(/\{\{CN_F\}\}/g, cl.filter((v) => v.gender === "female").length).replace(/\{\{CN_M\}\}/g, cl.filter((v) => v.gender === "male").length)
-    .replace(/\{\{CTOTAL\}\}/g, CLOUDV.length.toLocaleString("en-US")).replace(/\{\{CLANGS\}\}/g, CLANGS));
+    .replace(/\{\{CTOTAL\}\}/g, CLOUDV.length.toLocaleString("en-US")).replace(/\{\{CLANGS\}\}/g, CLANGS)
+    .replace(/\{\{CTOTAL_FR\}\}/g, String(CLOUDV.length).replace(/\B(?=(\d{3})+(?!\d))/g, " ")).replace(/\{\{PRICE_M_FR\}\}/g, `${F.PRICE_M.replace(/^\$/, "")} $`));
 };
 // (the cloud pages are published only when the catalog snapshot is there, so no page ever lists zero voices)
 const pages = [...require("./seo-content"), ...(CLOUDV.length ? fillFacts(require("./seo-cloud-pages")) : []), ...fillFacts(require("./seo-compare-pages"))].map(fillPage);
@@ -122,6 +123,16 @@ const ENT_ROWS = [
   ["Downloads", "One MP3 and one WAV, to try", "MP3 or WAV", "MP3 or WAV", "MP3 or WAV"],
 ];
 const entitlementTable = () => `<h2>What’s free and what’s paid</h2><div class="mk-tablewrap"><table class="mk-table"><caption>Every plan at a glance: no account, a free account, Basic and Pro</caption><thead><tr><th scope="col"></th><th scope="col">No account</th><th scope="col">Free account</th><th scope="col">Basic</th><th scope="col">Pro</th></tr></thead><tbody>${ENT_ROWS.map((r) => `<tr><th scope="row">${esc(r[0])}</th>${r.slice(1).map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="mk-fine">Private voices run in your browser, so your text isn’t uploaded. Premium cloud voices send the text to our cloud speech provider to make the audio. Plans renew until you cancel. <a href="/pricing">See pricing</a>.</p>`;
+/** The hero buttons: the page's main action, then a second one (or "See pricing"). */
+const heroCta = (pg) => `<div class="mk-cta"><a class="btn-dark" href="${esc(pg.cta.href)}" style="padding:15px 30px">${esc(pg.cta.label)}</a>${pg.cta2 ? `<a class="btn-ghost" href="${esc(pg.cta2.href)}" style="padding:15px 30px">${esc(pg.cta2.label)}</a>` : pg.slug !== "pricing" ? `<a class="btn-ghost" href="/pricing" style="padding:15px 30px">See pricing</a>` : ""}</div>`;
+/**
+ * Extra <head> tags a page can ask for: hreflang alternates ([[lang, path]], each an absolute URL on this site). (A page's question-headed
+ * FAQ sections, faqH2, go into its one FAQPage in the main block.) Pages without these fields get nothing extra.
+ */
+const pageExtraHead = (pg) => {
+  const links = (pg.hreflang || []).map(([lang, href]) => `<link rel="alternate" hreflang="${esc(lang)}" href="${esc(BASE + href)}">\n`).join("");
+  return links;
+};
 const ENT_PAGES = new Set(["text-to-speech", "pricing", "unlimited-text-to-speech", "unlimited-voice-cloning", "premium-ai-voices", "urdu-text-to-speech", "hindi-text-to-speech", "arabic-text-to-speech", "elevenlabs-alternative", "murf-alternative", "text-to-speech-for-youtube"]);
 const ORG = { "@type": "Organization", "@id": `${BASE}/#org`, name: SITE, alternateName: ["KUKU Labs AI", "KukuLabs"], url: `${BASE}/`, description: `${DEFINITION} ${NOT_KUKU_FM}`, logo: { "@type": "ImageObject", url: `${BASE}/icon-512.png`, width: 512, height: 512 } };
 const WEBSITE = { "@type": "WebSite", "@id": `${BASE}/#website`, url: `${BASE}/`, name: SITE, publisher: { "@id": `${BASE}/#org` }, inLanguage: "en" };
@@ -209,7 +220,7 @@ ${headTags({ title: homeTitle, description: homeDesc, p: "/", ld: homeLd, extra:
     const ld = [ORG, WEBSITE,
       { "@type": "WebPage", "@id": `${url}#webpage`, url, name: pg.title, description: pg.description, isPartOf: { "@id": `${BASE}/#website` }, breadcrumb: { "@id": `${url}#crumbs` }, inLanguage: "en", dateModified: pg.updated },
       { "@type": "BreadcrumbList", "@id": `${url}#crumbs`, itemListElement: crumbs },
-      { "@type": "FAQPage", "@id": `${url}#faq`, mainEntity: pg.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }];
+      { "@type": "FAQPage", "@id": `${url}#faq`, mainEntity: [...(pg.faqH2 || []), ...pg.faq].map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }];
     if (pg.slug !== "thumbnail-generator" && !pg.article) ld.push(app(pg.slug === "pricing" ? SITE : `${SITE} ${NAMES[pg.slug]}`, pg.description, url));
     if (pg.article) ld.push({ "@type": "Article", "@id": `${url}#article`, headline: pg.h1, description: pg.description, image: `${BASE}/og-image.png`, datePublished: pg.updated, dateModified: pg.updated, inLanguage: "en", author: { "@id": `${BASE}/#org` }, publisher: { "@id": `${BASE}/#org` }, mainEntityOfPage: { "@id": `${url}#webpage` } });
     const listed = voicesOn(pg);
@@ -253,8 +264,8 @@ ${headTags({ title: homeTitle, description: homeDesc, p: "/", ld: homeLd, extra:
     <nav class="mk-crumb" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">›</span> ${esc(NAMES[pg.slug])}</nav>
     <p class="mk-kicker">${esc(pg.kicker)}</p>
     <h1>${esc(pg.h1)}</h1>
-    <p class="mk-lead">${esc(pg.lead)}</p>${pg.answer ? `<p class="mk-answer"><b>In short:</b> ${esc(pg.answer)}</p>` : ""}
-    <div class="mk-cta"><a class="btn-dark" href="${esc(pg.cta.href)}" style="padding:15px 30px">${esc(pg.cta.label)}</a>${pg.cta2 ? `<a class="btn-ghost" href="${esc(pg.cta2.href)}" style="padding:15px 30px">${esc(pg.cta2.label)}</a>` : pg.slug !== "pricing" ? `<a class="btn-ghost" href="/pricing" style="padding:15px 30px">See pricing</a>` : ""}</div>
+    <p class="mk-lead">${esc(pg.lead)}</p>${pg.ctaFirst ? heroCta(pg) : ""}${pg.answer ? `<p class="mk-answer"><b>In short:</b> ${esc(pg.answer)}</p>` : ""}
+    ${pg.ctaFirst ? "" : heroCta(pg)}
   </div></section>
   ${plans}
   ${section("", `<h2>${pg.slug === "pricing" ? "How it works" : "How it works"}</h2><ol class="mk-steps">${pg.steps.map((s, i) => `<li><span class="mk-n">${i + 1}</span><div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p></div></li>`).join("")}</ol>`)}
@@ -263,8 +274,8 @@ ${headTags({ title: homeTitle, description: homeDesc, p: "/", ld: homeLd, extra:
   ${cloudBlock}
   ${tableBlock}
   ${ENT_PAGES.has(pg.slug) ? section("", entitlementTable(), "free-vs-paid") : ""}
-  ${prose}
-  ${section("", `<div class="mk-note"><h2>${esc(pg.note.t)}</h2><p>${esc(pg.note.d)}</p></div>`)}
+  ${prose}${((x) => (x ? "\n  " + x : ""))((pg.extraSections || []).map((x) => section("mk-prose", `<h2>${esc(x.h)}</h2>${x.p.map((t) => `<p>${linkify(t)}</p>`).join("")}${x.cta ? `<div class="mk-cta"><a class="btn-dark" href="${esc(pg.cta.href)}" style="padding:15px 30px">${esc(pg.cta.label)}</a></div>` : ""}`)).join("\n  "))}
+  ${section("", `<div class="mk-note"><h2>${esc(pg.note.t)}</h2><p>${esc(pg.note.d)}</p></div>`)}${((x) => (x ? "\n  " + x : ""))((pg.faqH2 || []).map((f) => section("mk-prose mk-faqh2", `<h2>${esc(f.q)}</h2><p>${esc(f.a)}</p>`)).join("\n  "))}
   ${section("", `<h2>Questions</h2><div class="mk-faq">${pg.faq.map((f) => `<div class="mk-q"><h3>${esc(f.q)}</h3><p>${esc(f.a)}</p></div>`).join("")}</div>`)}
   ${section("", `<h2>More from ${SITE}</h2><div class="mk-grid">${pg.related.map((s) => `<a class="mk-card mk-link" href="/${s}"><h3>${esc(NAMES[s])}</h3><p>${esc(BLURBS[s])}</p></a>`).join("")}</div>`)}
   ${section("mk-final", `<h2>${pg.slug === "thumbnail-generator" ? "Be first to know." : "Ready when you are."}</h2><p>${pg.slug === "thumbnail-generator" ? "Sign in and keep update emails on." : `Text to speech needs no account to try. A free account gives you ${F.FREE_CHARS} characters a week and unlimited voice enhancing.`}</p><a class="btn-dark" href="${esc(pg.cta.href)}" style="padding:15px 30px">${esc(pg.cta.label)}</a>`)}
@@ -274,7 +285,7 @@ ${headTags({ title: homeTitle, description: homeDesc, p: "/", ld: homeLd, extra:
     const html = `<!doctype html>
 <html lang="en">
 <head>
-${headTags({ title: pg.title, description: pg.description, p, ld })}
+${headTags({ title: pg.title, description: pg.description, p, ld, extra: pageExtraHead(pg) })}
 </head>
 <body>
 ${body}

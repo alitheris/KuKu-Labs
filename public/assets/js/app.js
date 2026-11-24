@@ -146,7 +146,7 @@ async function route() {
     let next = null;
     try { next = sessionStorage.getItem("kuku_after_login"); sessionStorage.removeItem("kuku_after_login"); } catch (e) { /* private mode */ }
     // sign in, then carry on to what they were doing: buying, or the voice they were looking at
-    const back = /^#\/(buy|studio|voices(\/[\w-]+)?)$/.test(next || "") ? next : null;
+    const back = /^#\/(buy|studio(\?tool=(tts|ctts|enh))?|voices(\/[\w-]+)?)$/.test(next || "") ? next : null;
     if (back && location.hash !== back) return location.replace(back);
   }
   if (name === "login" && ctx.user) return location.replace("#/studio");

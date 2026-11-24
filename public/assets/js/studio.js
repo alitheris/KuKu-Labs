@@ -71,7 +71,13 @@ export function mount(view, { params } = {}) {
     ownerId = me;
   }
   const asked = params && params.get("tool"); // a link from a public page can open a tool directly (#/studio?tool=ctts)
-  if (asked === "ctts" || asked === "tts") S.tool = asked;
+  if (asked === "enh" && guest) { // the Voice Enhancer needs a free account: sign in first, then come straight back to it
+    try { sessionStorage.setItem("kuku_after_login", "#/studio?tool=enh"); } catch (e) { /* private mode */ }
+    overlay.cancelLoading(); // (app.js put up the loading screen for the Studio: it isn't opening)
+    location.replace("#/login");
+    return null;
+  }
+  if (asked === "ctts" || asked === "tts" || asked === "enh") S.tool = asked;
   if (guest && !["tts", "ctts", "cclone"].includes(S.tool)) S.tool = "tts"; // (the cloud tools open for everyone: their voices can be heard without a plan)
   // Signing in after trying as a guest: what they made, the voices they added and what they had typed come along (all of it is in this browser).
   let ready = Promise.resolve();

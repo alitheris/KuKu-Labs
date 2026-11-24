@@ -678,8 +678,9 @@ module.exports = fillDeep([
   },
   {
     slug: "french-text-to-speech",
-    title: "French Text to Speech Online: AI Voices | KUKU Labs",
-    description: "French text to speech with {{N}} AI voices from France. Hear the sample of each voice first, then paste your script. {{FREE_CHARS}} characters a week are free.",
+    title: "French Text to Speech — Voix IA Française Gratuite | KUKU Labs",
+    description: "Générez des voix off françaises gratuites avec l'IA. {{CTOTAL_FR}} voix, 48 langues. Essayez sans compte — prix fixe {{PRICE_M_FR}}/mois, sans crédits.",
+    hreflang: [["fr-FR", "/french-text-to-speech"], ["x-default", "/text-to-speech"]], // (Search Console CTR fix pack, 2026-11-24)
     kicker: "French text to speech",
     blurb: "Voices from France.",
     h1: "French text to speech, with {{N}} voices.",
@@ -702,6 +703,19 @@ module.exports = fillDeep([
         "Spell out numbers and abbreviations if they are read wrongly.",
         "Generate a short test sentence first, then the whole script."
       ] },
+    ],
+    extraSections: [
+      { h: "French Pronunciation Generator — hear any word spoken", p: [
+        "Paste a French word or sentence, generate the audio and hear it pronounced by a natural AI voice. The free tier covers short daily practice, so you can listen to a word again until it sticks.",
+      ], cta: true },
+      { h: "AI Voice Generator in French", p: [
+        "Make French voiceovers with AI voices, free to start without an account. When you need more, Basic is a flat {{PRICE_M}} a month, with no per-credit pricing for the private voices.",
+      ], cta: true },
+    ],
+    faqH2: [
+      { q: "What is the best French text to speech tool?", a: "KUKU Labs turns French text into natural AI speech, with free daily voiceovers and no account needed to start. Choose from French voices in a {{CTOTAL}}-voice library spanning 48 languages, export MP3 or WAV, and scale up on a flat {{PRICE_M}} monthly plan — no credit meter to watch." },
+      { q: "Comment convertir du texte en audio en français ?", a: "Collez votre texte dans le studio KUKU Labs, choisissez une voix française naturelle, puis générez l'audio gratuitement — aucune inscription n'est requise pour commencer. Exportez en MP3 ou WAV, ou assemblez plusieurs segments dans l'éditeur multipiste avant d'exporter." },
+      { q: "Can I hear the pronunciation of French words?", a: "Yes — type or paste any French word or sentence and generate the audio to hear it pronounced by a natural AI voice. Language learners use the free tier for short daily practice, repeating a word as many times as needed; teachers paste full sentences to build listening exercises." },
     ],
     note: { t: "Hear it before you choose.", d: "Every voice has a sample. How your own text sounds can vary from voice to voice, so listen first and try a short sentence." },
     faq: [
@@ -863,16 +877,17 @@ module.exports = fillDeep([
   },
   {
     slug: "remove-background-noise-from-audio",
-    title: "How to Remove Background Noise From Audio: A Free Guide",
-    description: "How to remove background noise and echo from a speech recording: what to fix before you record, and how to clean it up in your browser for free.",
+    title: "Remove Background Noise from Audio Online — Free | KUKU Labs",
+    description: "Clean noisy voiceovers in your browser — free account, recordings never uploaded. Removes background noise, echo and hum from any voice recording.",
     kicker: "Remove background noise",
     blurb: "Clean up noise, echo and uneven volume in a speech recording.",
     article: true,
     h1: "How to remove background noise from audio.",
     lead: "Noise, echo and uneven volume are the most common reasons a recording sounds amateur. Some of it you can prevent while you record; the rest you can clean up in a minute, in your browser, without uploading your audio.",
     answer: "To remove background noise from a speech recording, run it through a speech enhancer: it takes out steady noise and echo, evens out the volume and sets the loudness. KUKU Labs does this in your browser, so the recording is not uploaded. It is free and unlimited with a free account.",
-    cta: { label: "Try the Voice Enhancer", href: "/voice-enhancer" },
+    cta: { label: "Remove background noise free", href: "/#/studio?tool=enh" },
     cta2: { label: "Create a free account", href: "/#/login" },
+    ctaFirst: true, // the tool's button comes before the "In short" paragraph (Search Console CTR fix pack, 2026-11-24)
     steps: [
       { t: "Record as cleanly as you can", d: "A quiet room and a steady distance from the microphone fix half the problem before you start." },
       { t: "Add your recording", d: "Drop in a podcast, interview, voice-over or video recording." },
@@ -903,6 +918,14 @@ module.exports = fillDeep([
       { h: "After the clean-up", p: [
         "A clean recording is also the best starting point for [cloning a voice](/how-to-clone-a-voice) or for mixing with generated speech in a video (see [text to speech for YouTube](/text-to-speech-for-youtube)).",
       ] },
+    ],
+    faqH2: [
+      { q: "How do I remove background noise from audio?", a: "Use KUKU Labs' Voice Enhancer: it removes background noise, echo and hum from your recording automatically, then evens the volume. Processing runs in your browser on your own device, so the audio is never uploaded, and you can export a clean MP3 or WAV straight away." },
+      { q: "How do I remove background noise from a voice recording?", a: "Trim long silences first, then run the recording through the Voice Enhancer for noise and echo removal. KUKU Labs processes voice recordings on your own device, so private takes never leave your computer, and the cleaned audio exports as MP3 or WAV, ready for your video or podcast editor." },
+      { q: "How can I make background noise disappear completely?", a: "No tool erases heavy noise perfectly — aim for clean and natural instead. Remove steady noise like fans and hum with an enhancer such as KUKU Labs', keep the original file for comparison, and re-record the worst sections if you can. Steady background noise disappears cleanly; overlapping voices rarely do." },
+      { q: "How do I remove background noise from vocals?", a: "For vocals, remove broadband noise first, then even the volume so the performance keeps its warmth. KUKU Labs' Voice Enhancer combines noise and echo removal with loudness evening, runs entirely in your browser, and works on sung or spoken takes — your recordings are never uploaded to a server." },
+      { q: "How do I remove white noise from audio?", a: "White noise is a steady hiss spread across all frequencies, which makes it one of the easiest artifacts to remove automatically. Run the track through KUKU Labs' Voice Enhancer to strip the hiss, then even the loudness so the result sounds consistent from start to finish." },
+      { q: "How do I clear background noise in audio without installing software?", a: "Use a browser-based tool: KUKU Labs' Voice Enhancer runs entirely on your device in the browser — no installation and no upload of your files. It removes background noise and echo, evens the volume, and exports a clean MP3 or WAV." },
     ],
     note: { t: "Your audio stays with you.", d: "The Voice Enhancer works in your browser. The recording is not uploaded to our servers." },
     faq: [

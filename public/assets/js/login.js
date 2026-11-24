@@ -79,7 +79,7 @@ export function mount(view, { params }) {
         await ctx.refresh();
         let next = null;
         try { next = sessionStorage.getItem("kuku_after_login"); } catch (er) { /* private mode */ }
-        location.hash = /^#\/(buy|studio|voices(\/[\w-]+)?)$/.test(next || "") ? next : "#/studio";
+        location.hash = /^#\/(buy|studio(\?tool=(tts|ctts|enh))?|voices(\/[\w-]+)?)$/.test(next || "") ? next : "#/studio";
         return;
       }
       const r = await api.post("/api/auth/magic", { email: address });
