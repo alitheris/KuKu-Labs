@@ -1,6 +1,7 @@
 // studio.js — the Studio: sidebar, header, and whichever tool is open.
-// Responsible for the "Your model is loading" screen, for locking the Studio
-// when a plan isn't active, and for noticing a plan ending while it's open.
+// Every tool opens at once: the voice models arrive in the background (preload.js) or when Generate is pressed, with their progress on the result
+// itself. Only the classic engine still has a loading screen, and only when someone switches to it by hand.
+// Also responsible for locking the Studio when a plan isn't active, and for noticing a plan ending while it's open.
 import { bothPlans } from "./prices.js";
 import { ctx, contactHref, payEnabled } from "./ctx.js";
 import { engine } from "./engine.js";
@@ -8,7 +9,8 @@ import { overlay } from "./overlay.js";
 import { api, esc, toast } from "./api.js";
 import { S, TOOLS, resetForUser } from "./state.js";
 import { listVoices } from "./voice-store.js";
-import { phonon, friendlyError, loadProgress } from "./phonon.js";
+import { phonon } from "./phonon.js";
+import { neutts } from "./neutts.js";
 import { mountTts } from "./tts.js";
 import { mountClone } from "./clone.js";
 import { mount as mountEnhance } from "./enhance.js";
@@ -16,10 +18,10 @@ import { soonBody } from "./soon.js";
 import { mountAdmin } from "./admin.js";
 import { mountCloudTts, mountCloudClone } from "./cloud.js";
 import { offerPopup } from "./offer.js";
-import { guestInfo, refreshGuest, takeDraft, promptCopy, promptShown, promptClicked } from "./guest.js";
+import { refreshGuest, takeDraft, saveDraft, promptCopy, promptShown, promptClicked } from "./guest.js";
 import { adoptGuest } from "./saved-results.js";
 import { addVoice, adoptGuestVoices } from "./my-voices.js";
-import { ENGINE_PHONON } from "./voices.js";
+import { loadVoices, voiceById } from "./voice-catalog.js";
 
 let ownerId = null; // whose state S currently holds
 const DEFAULT_TEXT = S.text; // the placeholder sentence the text box starts with
@@ -70,15 +72,10 @@ export function mount(view, { params } = {}) {
     resetForUser();
     ownerId = me;
   }
+  if (S.picked) { S.voice = S.picked; S.picked = null; } // a voice just chosen in the Voice Library
   const asked = params && params.get("tool"); // a link from a public page can open a tool directly (#/studio?tool=ctts)
-  if (asked === "enh" && guest) { // the Voice Enhancer needs a free account: sign in first, then come straight back to it
-    try { sessionStorage.setItem("kuku_after_login", "#/studio?tool=enh"); } catch (e) { /* private mode */ }
-    overlay.cancelLoading(); // (app.js put up the loading screen for the Studio: it isn't opening)
-    location.replace("#/login");
-    return null;
-  }
-  if (asked === "ctts" || asked === "tts" || asked === "enh") S.tool = asked;
-  if (guest && !["tts", "ctts", "cclone"].includes(S.tool)) S.tool = "tts"; // (the cloud tools open for everyone: their voices can be heard without a plan)
+  if (["tts", "ctts", "enh", "clone", "cclone"].includes(asked)) S.tool = asked;
+  if (guest && !["tts", "ctts", "cclone", "enh"].includes(S.tool) && S.tool !== asked) S.tool = "tts"; // (the cloud tools open for everyone: their voices can be heard without a plan)
   // Signing in after trying as a guest: what they made, the voices they added and what they had typed come along (all of it is in this browser).
   let ready = Promise.resolve();
   if (!guest) {
@@ -89,7 +86,8 @@ export function mount(view, { params } = {}) {
   ready.then((n) => { if (n > 0) carried = true; });
   const draft = takeDraft(!guest); // a guest keeps theirs (a reload doesn't lose the text); once signed in it is used and removed
   if (draft && !guest) carried = true;
-  if (draft && (S.text === DEFAULT_TEXT || !guest)) { S.text = draft.text; if (draft.voice && !S.voice) S.voice = draft.voice; }
+  if (draft && (S.text === DEFAULT_TEXT || !guest || draft.go)) { S.text = draft.text; if (draft.voice && !S.voice) S.voice = draft.voice; }
+  if (draft && draft.go && guest) saveDraft({ text: draft.text, voice: draft.voice }); // read out once, not again on a reload
   let alive = true;
   let tool = null;
   let booting = false;
@@ -135,7 +133,7 @@ export function mount(view, { params } = {}) {
       const c = ctx.cloud;
       return c && c.limit ? `${c.tier === "pro" ? "Pro" : "Basic"} · ${c.remaining.toLocaleString()} cloud characters left` : guest ? "No account · samples only" : c && c.trial && c.trial.remaining > 0 && S.tool === "ctts" ? `Free trial · ${c.trial.remaining.toLocaleString()} premium characters left` : "Free · samples only";
     }
-    if (guest) { const g = guestInfo(); return `No account · ${g.generationsLeft} of ${g.dailyGenerations} tries left today`; }
+    if (guest) return S.tool === "tts" || S.tool === "enh" ? "No account needed" : "Free account needed"; // (today's tries are shown on the page itself)
     const p = ctx.plan;
     if (p && p.active) return `${p.tier === "pro" ? "Pro" : "Basic"} · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"} left`;
     if (p && p.everActive) return "Plan ended";
@@ -169,11 +167,9 @@ export function mount(view, { params } = {}) {
   }
 
   // -------------------------------------------------------------------- body
-  // The fast built-in voices (Phonon) need no model up front. The classic engine, which speaks cloned voices (and built-in voices in other
-  // languages), is loaded only when something actually needs it: the Clone tool, a cloned voice being generated, or another language.
-  const phononFirst = () => phonon.supported() && !S.phononOff; // library voices carry their own language: the fast engine serves them all
-  const needsPocket = () => S.tool === "clone" || (S.tool === "tts" && !phononFirst());
-  const needsFast = () => S.tool === "tts" && phononFirst();
+  // Only the classic engine's own voices have to be loaded before they can be listed (it keeps the list itself).
+  const mainVoices = () => (neutts.supported() || phonon.supported()) && !S.phononOff;
+  const needsPocket = () => S.tool === "tts" && !mainVoices();
   async function loadCloned() {
     S.cloned = guest ? [] : await listVoices(ctx.user.id).catch(() => []);
     if (tool && tool.refreshVoices) tool.refreshVoices();
@@ -186,13 +182,12 @@ export function mount(view, { params } = {}) {
     ensureAccess,
     switchLanguage,
     ensurePocket,
-    retryFast: async () => { S.fastError = ""; return (await bootFast()); },
     openTool(id) {
       S.tool = id;
       paintSide();
       paintHead();
       paintBody();
-      if (toolOpen() && ((needsPocket() && !engine.ready) || (needsFast() && !phonon.isLoaded() && !S.fastError))) boot(); // each tool loads only what it needs
+      if (toolOpen() && needsPocket() && !engine.ready) boot();
     },
   };
 
@@ -210,11 +205,10 @@ export function mount(view, { params } = {}) {
     }
     // The cloud tools need no voice model on this device: they draw at once, for everyone (each explains what a plan adds).
     if (t.id === "ctts" || t.id === "cclone") {
-      overlay.cancelLoading();
       tool = t.id === "ctts" ? mountCloudTts(body, host) : mountCloudClone(body, host);
       return;
     }
-    if (guest && t.id !== "tts") {
+    if (guest && t.id !== "tts" && t.id !== "enh") {
       // a tool that needs an account: say why, in place (never a pop-up), and keep what they typed
       const trigger = t.id === "clone" ? "clone" : "save", c = promptCopy(trigger);
       body.innerHTML = `<div class="card locked">
@@ -226,7 +220,10 @@ export function mount(view, { params } = {}) {
         </div>
       </div>`;
       promptShown(trigger);
-      $("#gpGo").addEventListener("click", () => promptClicked(trigger, { text: S.text, voice: S.voice }));
+      $("#gpGo").addEventListener("click", () => {
+        promptClicked(trigger, { text: S.text, voice: S.voice });
+        if (t.id === "clone") { try { sessionStorage.setItem("kuku_after_login", "#/studio?tool=clone"); } catch (e) { /* private mode */ } } // signing in comes straight back here
+      });
       $("#gpBack").addEventListener("click", () => host.openTool("tts"));
       return;
     }
@@ -241,7 +238,7 @@ export function mount(view, { params } = {}) {
       return;
     }
     // The Voice Enhancer runs on its own small model and is free and unlimited for everyone signed in,
-    // so it never waits for a plan or for the voice engine to load.
+    // so it never waits for a plan or for the voice engine to load. Without an account it works too, for shorter recordings.
     if (t.id === "enh") {
       tool = mountEnhance(body, host);
       return;
@@ -258,7 +255,6 @@ export function mount(view, { params } = {}) {
       });
       return;
     }
-    if ((!engine.ready && needsPocket()) || (needsFast() && !phonon.isLoaded() && !S.fastError)) return; // the loading screen is up; we'll be called again when it finishes
     tool = t.id === "tts" ? mountTts(body, host) : mountClone(body, host);
   }
 
@@ -269,7 +265,6 @@ export function mount(view, { params } = {}) {
     try {
       await engine.start((p) => overlay.progress(p));
       await overlay.loaded();
-      S.clone.language = engine.language;
       return true;
     } catch (e) {
       engine.terminate();
@@ -278,42 +273,14 @@ export function mount(view, { params } = {}) {
     }
   }
 
-  /** Loads the Text to Speech voice model behind the loading screen (a real progress bar). False if the person gave up. */
-  async function bootFast() {
-    if (phonon.isLoaded("en")) { S.fastError = ""; overlay.cancelLoading(); return true; }
-    overlay.loading(0);
-    let best = 0;
-    const show = (f, text) => { best = Math.max(best, f); overlay.progress(best, text); };
-    // before the first byte arrives (the engine and the model's file list load first) the bar creeps forward, so it never looks stuck
-    const creep = setInterval(() => { if (best < 0.06) show(best + 0.006, "Your model is loading…"); }, 250);
-    try {
-      await phonon.load({ lang: "en", onProgress: (p) => { const lp = loadProgress(p); show(lp.fraction, lp.text); } });
-      clearInterval(creep);
-      show(1, "Almost ready…");
-      await overlay.loaded();
-      S.fastError = "";
-      return true;
-    } catch (e) {
-      clearInterval(creep);
-      if ((await overlay.error(friendlyError(e))) === "retry") return bootFast();
-      S.fastError = friendlyError(e);
-      return false;
-    }
-  }
-
   async function boot() {
-    if (booting || !canUse() || !toolOpen()) { overlay.cancelLoading(); return; }
+    if (booting || !canUse() || !toolOpen()) return;
     booting = true;
     try {
       await loadCloned();
-      if (needsFast() && !S.fastError) { // Text to Speech: its voice model, then the screen (after a failure it is tried again on a fresh load, or with "Try again": not on every visit)
-        await bootFast();
-        if (alive) paintBody();
-        if (alive) firstVisit();
-        return;
-      }
-      if (!needsPocket() || needsFast()) { overlay.cancelLoading(); if (alive && !tool) paintBody(); return; } // (needsFast() here means it failed earlier: show the screen with its "Try again")
-      const ok = await bootEngine();
+      if (!alive) return;
+      if (!needsPocket()) return void firstVisit();
+      const ok = await bootEngine(); // (this browser runs neither of the main engines, or the person asked for the classic voices)
       if (alive) paintBody();
       if (!ok && alive) toast("The voice engine didn’t start. Reload the page to try again.");
     } finally {
@@ -324,17 +291,17 @@ export function mount(view, { params } = {}) {
   /** An account that has never generated anything gets a three-step guide to its first voiceover, once (skippable; see onboard.js). */
   let guided = false;
   async function firstVisit() {
-    if (guided || guest || !ctx.onboarding || !ctx.onboarding.needed || S.tool !== "tts" || S.fastError || !tool) return;
+    if (guided || guest || !ctx.onboarding || !ctx.onboarding.needed || S.tool !== "tts" || !tool) return;
     guided = true;
     ctx.onboarding.needed = false;
     if (carried) { api.post("/api/account/onboarding", { skipped: true }).catch(() => {}); return; } // their own script is already in the box
-    const { startOnboarding, USE_CASES } = await import("./onboard.js");
+    const [{ startOnboarding, USE_CASES }] = await Promise.all([import("./onboard.js"), loadVoices().catch(() => {})]); // (it offers three voices by name)
     if (!alive) return;
     startOnboarding({
       onFinish({ useCase, voiceId, text, generate }) {
         if (!alive) return;
         const script = text || USE_CASES[USE_CASES.length - 1].script;
-        if (voiceId) { addVoice(ctx.user.id, voiceId); S.voice = { kind: "builtin", engine: ENGINE_PHONON, name: voiceId }; }
+        if (voiceId) { addVoice(ctx.user.id, voiceId); S.voice = { kind: "builtin", engine: (voiceById(voiceId) || {}).engine || "phonon", name: voiceId }; }
         S.text = script;
         if (S.tool !== "tts") host.openTool("tts");
         if (tool && tool.setText) { tool.setText(script); tool.refresh(); if (generate && tool.generateNow) tool.generateNow(); }
@@ -342,19 +309,24 @@ export function mount(view, { params } = {}) {
     });
   }
 
-  /** The Text to Speech language: English uses the fast voices (nothing to load); another language loads the classic engine for it. */
+  /** The classic voices' language (the main voices each carry their own). */
   async function switchLanguage(lang) {
     if (lang === S.language) return true;
     const prev = S.language;
     S.language = lang;
-    if (phononFirst()) return true;
+    if (mainVoices()) return true;
     if (await ensurePocket(lang)) return true;
     S.language = prev;
     return false;
   }
 
-  /** Makes sure the classic engine is loaded, in the given language (behind the loading screen). */
-  async function ensurePocket(lang = S.language) {
+  /** Makes sure the classic engine is loaded, in the given language: with onProgress(0..1) quietly, without it behind the loading screen. */
+  async function ensurePocket(lang = S.language, onProgress) {
+    if (onProgress) {
+      if (!engine.ready) await engine.start(onProgress, lang);
+      if (engine.language !== lang) await engine.setLanguage(lang, onProgress);
+      return true;
+    }
     if (!engine.ready && !(await bootEngine())) return false;
     if (engine.language !== lang) return pocketSwitchLanguage(lang);
     return true;
@@ -366,7 +338,6 @@ export function mount(view, { params } = {}) {
     try {
       await engine.setLanguage(lang, (p) => overlay.progress(p));
       await overlay.loaded();
-      S.clone.language = engine.language;
       return true;
     } catch (e) {
       if ((await overlay.error(friendly(e))) === "retry") return pocketSwitchLanguage(lang);
@@ -412,6 +383,7 @@ export function mount(view, { params } = {}) {
   function lockNow(reason = "plan") {
     engine.terminate();
     phonon.dispose();
+    neutts.dispose();
     overlay.hide();
     paintHead();
     paintBody();
@@ -460,6 +432,7 @@ export function mount(view, { params } = {}) {
   paintBody();
   loadCloned();
   boot();
+  if (draft && draft.go && tool && tool.generateNow) tool.generateNow(); // "Read my text" on the home page: it was already asked for
 
   return {
     destroy() {

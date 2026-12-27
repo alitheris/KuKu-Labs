@@ -6,10 +6,10 @@
 // Fields: slug, title (<= 60 chars is ideal), description (<= 160), kicker, h1, lead, cta {label, href},
 //         steps [{t, d}], features [{t, d}], note {t, d}, faq [{q, a}], related [slugs], updated (YYYY-MM-DD), priority
 // Optional: sections [{h, p: [text...], ul: [text...]}] (long-form copy; [text](/page) makes a link), blurb (one line for "More from" cards),
-//           article: true (a guide: adds Article data), voices: { all: true } or { locales: [...] } (adds the voice list for those locales).
+//           article: true (a guide: adds Article data; published = the day it first went live), stepsTitle, demo { h, p, items [{label, src}] } (clips to play), voices: { all: true } or { locales: [...] } (adds the voice list for those locales).
 // Tokens: {{VOICES}} = how many voices the library has; {{N}} = how many are on that page (both filled by build-seo.js).
 // Prices and limits are NEVER typed here: {{FREE_CHARS}} {{MAX_CHARS}} {{ENH_MIN}} {{PRICE_M}} {{PRICE_Y}} {{SAVE_Y}} {{PRICE_Y_PER_M}}
-// are filled from server/utils/facts.js, which reads the numbers the server enforces. tests/facts.test.js fails on a typed number.
+// {{GUEST_ENH}} {{PRIVATE_LANGS}} {{CLONE_LANGS}} are filled from server/utils/facts.js, which reads the numbers the server enforces. tests/facts.test.js fails on a typed number.
 const { fillDeep } = require("../server/utils/facts");
 module.exports = fillDeep([
   {
@@ -23,20 +23,20 @@ module.exports = fillDeep([
     cta: { label: "Try it — no sign-up", href: "/#/studio" },
     steps: [
       { t: "Write or paste your text", d: "Up to {{MAX_CHARS}} characters per generation with the Basic plan (about ten minutes of speech). Without a plan you get {{FREE_CHARS}} free characters every week." },
-      { t: "Choose a voice", d: "Browse {{VOICES}} private voices in five languages (or the premium voices in 48), hear a short sample of each, and add your favourites to your studio. Or clone your own voice." },
+      { t: "Choose a voice", d: "Browse {{VOICES}} private voices in seven languages (or the premium voices in 48), hear a short sample of each, and add your favourites to your studio. Or clone your own voice." },
       { t: "Generate, download, come back", d: "Watch the audio build up, play it back and download it as MP3 or WAV. Your last five generations stay in your browser, so a reload won’t lose them." },
     ],
     features: [
-      { t: "{{VOICES}} voices you can listen to", d: "English (US and UK), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus 12 English character voices. Every voice has its own page with a sample." },
+      { t: "{{VOICES}} voices you can listen to", d: "{{PRIVATE_LANGS}}, plus 12 English character voices. Every voice has a sample you can play first." },
       { t: "Your last five generations, kept", d: "Saved in your own browser. If the page reloads while you wait, they’re still there. Making a sixth removes the oldest." },
       { t: "Voice cloning", d: "Clone a voice from a short sample and use it like any other voice." },
-      { t: "Speed and calmness", d: "Slow it down or speed it up, and choose a calmer or livelier delivery." },
+      { t: "Speed and pauses", d: "Slow it down or speed it up, and set the pause between sentences. Some voices can also be made calmer or livelier." },
       { t: "Download MP3 or WAV", d: "Standard audio files that work in any editor, video tool or podcast app." },
     ],
     note: { t: "Your text stays with you.", d: "What you type is processed in your browser and isn’t uploaded to our servers. See our Privacy Policy for the details." },
     faq: [
       { q: "Is text to speech on KUKU Labs free?", a: "Yes, up to a point. Without an account you can make {{GUEST_TRIES}} voiceovers a day, up to {{GUEST_CHARS}} characters each. A free account gets {{FREE_CHARS}} private-voice characters every week, in as many generations as you like, plus {{CLOUD_TRIAL}} premium-voice characters once. Basic ({{PRICE_M}} a month, or {{PRICE_Y}} a year, renewing until you cancel) makes private generations unlimited, up to {{MAX_CHARS}} characters each, and adds {{CLOUD_BASIC}} premium characters a month." },
-      { q: "Which languages and voices are available?", a: "There are {{VOICES}} private voices: English (US and UK), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus 12 English character voices. The {{CTOTAL}} premium cloud voices speak 48 languages, including Italian, Urdu, Hindi and Arabic. Every voice has a sample you can hear first, and you can also clone your own voice." },
+      { q: "Which languages and voices are available?", a: "There are {{VOICES}} private voices: {{PRIVATE_LANGS}}, plus 12 English character voices. The {{CTOTAL}} premium cloud voices speak 48 languages, including Urdu, Hindi and Arabic. Every voice has a sample you can hear first, and you can also clone your own voice." },
       { q: "Is my text uploaded anywhere?", a: "Not with the private voices: they run in your browser and your text isn’t sent to our servers. The premium cloud voices are different: when you choose one, your text is sent to our cloud speech provider to make the audio." },
       { q: "How long can the text be?", a: "Up to {{MAX_CHARS}} characters per generation with the Basic plan (about ten minutes of speech), and up to {{FREE_CHARS}} characters a week in all on the free account." },
       { q: "Are my generations saved?", a: "Your last five generations are kept in your own browser, so a reload won’t lose them. They’re never uploaded. Making a sixth removes the oldest, you can delete any of them, and signing out clears them." },
@@ -58,12 +58,12 @@ module.exports = fillDeep([
         "With a plan, one generation can be up to {{MAX_CHARS}} characters, which is about ten minutes of speech, and you can make as many as you like. Longer scripts are easy to do in parts. Without a plan you get {{FREE_CHARS}} free characters a week, in as many generations as you like. Read more about [unlimited text to speech](/unlimited-text-to-speech).",
       ] },
       { h: "Voices and languages", p: [
-        "The library has {{VOICES}} ready-made voices: English (American and British), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus a set of English character voices. Browse them all in the [voice library](/voices), or start from a language: [English](/english-text-to-speech), [French](/french-text-to-speech), [German](/german-text-to-speech), [Spanish](/spanish-text-to-speech) or [Portuguese](/portuguese-text-to-speech).",
-        "You can slow the voice down or speed it up, and make the delivery calmer or livelier. The result downloads as MP3 or WAV and works in any editor.",
+        "The library has {{VOICES}} ready-made voices: {{PRIVATE_LANGS}}, plus a set of English character voices. Browse them all in the [voice library](/voices), or start from a language: [English](/english-text-to-speech), [French](/french-text-to-speech), [German](/german-text-to-speech), [Spanish](/spanish-text-to-speech) or [Portuguese](/portuguese-text-to-speech).",
+        "You can slow the voice down or speed it up, and set the pause between sentences. The result downloads as MP3 or WAV and works in any editor.",
       ] },
     ],
     related: ["unlimited-text-to-speech", "private-vs-cloud-text-to-speech", "voices", "voice-cloning"],
-    updated: "2026-11-14",
+    updated: "2026-12-27",
     priority: "0.9",
   },
   {
@@ -74,26 +74,26 @@ module.exports = fillDeep([
     h1: "Clone a voice from a short sample.",
     lead: "Upload a clear recording of a voice you have the right to use, give it a name, and use it for text to speech whenever you like. With private cloning your recording is never uploaded.",
     answer: "AI voice cloning learns a voice from a short, clear recording (about 10 to 30 seconds) and lets you type any text in that voice. KUKU Labs does private cloning in your browser, only for voices you own or have permission to use. A free account can clone a voice and speak with it within its {{FREE_CHARS}} characters a week; Basic ({{PRICE_M}} a month) makes private cloning unlimited and adds premium cloud cloning.",
-    cta: { label: "Create a free account", href: "/#/login" },
+    cta: { label: "Clone a voice free", href: "/#/studio?tool=clone" },
     steps: [
-      { t: "Add a short, clear recording", d: "A single speaker, little background noise. KUKU Labs picks the clearest stretch of your file automatically." },
+      { t: "Add a short, clear recording", d: "A single speaker, little background noise. KUKU Labs picks the clearest stretch and works out the words in it by itself." },
       { t: "Confirm you have permission", d: "Only clone your own voice, or one you have clear permission to use. You confirm this each time." },
       { t: "Use it", d: "Your cloned voice is saved in your browser and appears in its own section, above your other voices, ready for any text." },
     ],
     features: [
       { t: "Works from a short sample", d: "You don’t need a studio recording: a clean ten seconds of speech is enough to start." },
       { t: "Private and reusable", d: "Only the voice’s “fingerprint” is kept, in your own browser, linked to your account. With private cloning your original recording is not uploaded or kept (premium cloud cloning sends it to our cloud provider)." },
-      { t: "Per-language voices", d: "A cloned voice belongs to the language you made it in." },
+      { t: "Per-language voices", d: "A cloned voice speaks the language of its recording, which is recognised by itself: {{CLONE_LANGS}}." },
       { t: "Consent built in", d: "Every clone starts with a clear confirmation that you have the right to use that voice." },
-      { t: "Clean it up first", d: "Use the free Voice Enhancer to remove noise from a sample before you clone it." },
+      { t: "Clean it up first", d: "If your sample is noisy, the Studio says so and offers to enhance it before you clone." },
     ],
     note: { t: "Your recording stays with you.", d: "Your recording is processed in your browser and isn’t uploaded to our servers, and the saved voice lives in your own browser." },
     faq: [
       { q: "How long should the sample be?", a: "A clear recording of a single speaker, ideally 10–30 seconds. KUKU Labs automatically selects the clearest stretch, so a longer clean recording is fine." },
       { q: "Can I clone someone else’s voice?", a: "Only with their clear permission. You must confirm that you have it before cloning, and you must not use a cloned voice to mislead people or to commit fraud. Our Terms explain the rules." },
-      { q: "Is my recording stored?", a: "No. It is processed in your browser, and only the saved voice (a set of numbers, not audio) stays in your browser." },
+      { q: "Is my recording stored?", a: "No. It is processed in your browser, and only the saved voice (a set of numbers and the words in the sample, not the audio) stays in your browser." },
       { q: "Do I need a plan?", a: "No. A free account can clone a voice and speak with it, within its {{FREE_CHARS}} characters a week. The Basic plan ({{PRICE_M}} a month, or {{PRICE_Y}} a year, renewing until you cancel) makes private cloning unlimited." },
-      { q: "Why does cloning take longer than the built-in voices?", a: "Cloning has more to do: it studies your recording, builds the voice, and then speaks with it, which takes more time than using a built-in voice. If you want a quick result, use one of the {{VOICES}} built-in voices in Text to Speech." },
+      { q: "Why does cloning take longer than the built-in voices?", a: "Only the cloning step does: your browser downloads the cloning files, works out the words in your recording and builds the voice. After that your clone is used like any of the {{VOICES}} built-in voices." },
       { q: "What if I clear my browser data?", a: "Saved voices live in your browser, so clearing site data removes them. You can clone the voice again from a sample." },
     ],
     sections: [
@@ -106,8 +106,8 @@ module.exports = fillDeep([
         "A KUKU Labs account (free accounts can clone too, within their {{FREE_CHARS}} characters a week)",
       ] },
       { h: "How good will it sound?", p: [
-        "The clone can only be as good as the recording it learns from. A clean, steady recording gives the best result; background noise, echo and music are copied too. If your recording is noisy, clean it first with the free [Voice Enhancer](/voice-enhancer). Cloning usually takes more time than using a built-in voice, so if you want a quick result, use one of the [{{VOICES}} built-in voices](/voices).",
-        "A cloned voice belongs to the language you made it in. Cloning supports English, German, Italian, Portuguese and Spanish.",
+        "The clone can only be as good as the recording it learns from. A clean, steady recording gives the best result; background noise, echo and music are copied too. If your recording is noisy, clean it first with the free [Voice Enhancer](/voice-enhancer). If you want a result straight away, use one of the [{{VOICES}} built-in voices](/voices).",
+        "A cloned voice speaks the language of its recording. Private cloning works in {{CLONE_LANGS}}.",
       ] },
       { h: "What you can use a clone for", ul: [
         "Narrating your videos in your own voice without recording every line again",
@@ -120,7 +120,7 @@ module.exports = fillDeep([
       ] },
     ],
     related: ["unlimited-voice-cloning", "how-to-clone-a-voice", "voice-enhancer"],
-    updated: "2026-11-14",
+    updated: "2026-12-27",
     priority: "0.9",
   },
   {
@@ -129,32 +129,32 @@ module.exports = fillDeep([
     description: "Clean up voice recordings: remove noise, hum and echo, even out the volume and set broadcast loudness. Runs in your browser, nothing uploaded. Free, no limit.",
     kicker: "Voice Enhancer",
     h1: "Studio-grade clean-up for any voice.",
-    lead: "Drop in a podcast, interview, voice-over or video recording and get back clear, even, correctly loud speech. Your audio is never uploaded. Free and unlimited with a free account.",
-    answer: "The Voice Enhancer cleans up speech recordings: it removes background noise and echo, evens out the volume and sets the loudness. It runs in your browser, so the recording is not uploaded. It is free and unlimited for everyone with a free account, with or without a plan.",
-    cta: { label: "Enhance a recording free", href: "/#/login" },
+    lead: "Drop in a podcast, interview, voice-over or video recording and get back clear, even, correctly loud speech. Your audio is never uploaded. Free, with no account needed for recordings up to {{GUEST_ENH}} minutes.",
+    answer: "The Voice Enhancer cleans up speech recordings: it removes background noise and echo, evens out the volume and sets the loudness. It runs in your browser, so the recording is not uploaded. It is free and unlimited: up to {{GUEST_ENH}} minutes a recording without an account, and up to {{ENH_MIN}} minutes with a free one.",
+    cta: { label: "Enhance a recording free", href: "/#/studio?tool=enh" },
     steps: [
-      { t: "Drop in your recording", d: "WAV, MP3, M4A, FLAC, OGG, or a video with sound. Each recording can be up to {{ENH_MIN}} minutes long, on a free account or with a plan." },
+      { t: "Drop in your recording", d: "WAV, MP3, M4A, FLAC, OGG, or a video with sound. Up to {{GUEST_ENH}} minutes long without an account, up to {{ENH_MIN}} minutes with a free one." },
       { t: "Pick a preset", d: "Podcast, interview, noisy place, voice-over or a light touch — or fine-tune every setting yourself." },
       { t: "Compare and download", d: "Switch between the original and the enhanced version while it plays, see the loudness before and after, then download it as MP3 or WAV." },
     ],
     features: [
-      { t: "Neural noise and echo removal", d: "Powered by DeepFilterNet3, a state-of-the-art open speech-enhancement model, at full 48 kHz quality." },
+      { t: "Neural noise and echo removal", d: "Uses DeepFilterNet3, an open speech-enhancement model, at 48 kHz. In our December 2026 test it cut white noise by 41 dB and fan noise by 35 dB." },
       { t: "Hum removal", d: "Finds 50 or 60 Hz mains hum and its harmonics automatically and removes it." },
       { t: "Clarity and de-essing", d: "A studio-tone EQ and a de-esser that softens harsh “s” sounds only when they are too strong." },
       { t: "Even volume", d: "Evens out loud and quiet passages without pumping up the background in the pauses." },
       { t: "Broadcast loudness", d: "Sets the loudness to −16 LUFS for podcasts, −14 for YouTube and Spotify, −23 for broadcast, with a true-peak limiter so it never clips." },
       { t: "Before and after", d: "Play the original and the enhanced version side by side, then download WAV (16-bit or 24-bit) or MP3." },
     ],
-    note: { t: "Your audio never leaves your device.", d: "The enhancer runs in your browser. We only count how many times you use it, for your Account page — we never receive the audio, before or after." },
+    note: { t: "Your audio never leaves your device.", d: "The enhancer runs in your browser. If you are signed in, we count how many times you use it for your Account page. We never receive the audio, before or after." },
     faq: [
-      { q: "Is it really free?", a: "Yes. The Voice Enhancer is free and unlimited for every signed-in account, with or without a plan. Each recording can be up to {{ENH_MIN}} minutes long." },
+      { q: "Is it really free?", a: "Yes. The Voice Enhancer is free and unlimited. You can clean recordings up to {{GUEST_ENH}} minutes long without an account, and up to {{ENH_MIN}} minutes with a free one." },
       { q: "Is it the same as Adobe Podcast Enhance Speech?", a: "No. Adobe’s is a proprietary generative model. KUKU Labs uses the open DeepFilterNet3 model plus broadcast-style audio processing. It removes noise and much of the room sound very well, but it won’t rebuild a recording that is badly distorted or very echoey." },
-      { q: "Is my audio uploaded?", a: "No. Everything happens in your browser. We only record that a run happened and how long the audio was, so your Account page can show it." },
+      { q: "Is my audio uploaded?", a: "No. Everything happens in your browser. If you are signed in, we record that a run happened and how long the audio was, so your Account page can show it." },
       { q: "What files can I use?", a: "WAV, MP3, M4A, FLAC and OGG recordings, and videos that contain sound. The result is mono, 48 kHz, downloadable as WAV or MP3." },
       { q: "How long does it take?", a: "It depends on your device. A modern computer processes speech several times faster than real time; a very long file on a phone will be slower, so use a computer for 30-minute files." },
     ],
-    related: ["text-to-speech", "voice-cloning", "pricing", "remove-background-noise-from-audio"],
-    updated: "2026-11-14",
+    related: ["remove-background-noise-from-audio", "voice-cloning", "text-to-speech", "pricing"],
+    updated: "2026-12-27",
     priority: "0.9",
   },
   {
@@ -225,8 +225,8 @@ module.exports = fillDeep([
     title: "Pricing — Free to Try, {{PRICE_M}} a Month | KUKU Labs",
     description: "Free to try. Basic is {{PRICE_M}} a month with {{CLOUD_BASIC}} premium cloud characters. Pro is {{PRICE_PRO_M}} a month with {{CLOUD_PRO}}. Cancel any time.",
     kicker: "Pricing",
-    h1: "Free to try. Simple plans after that.",
-    lead: "Try text to speech with no account, or create a free account and use the free tools straight away. Both plans make private text to speech and voice cloning unlimited, and add premium cloud voices in 48 languages: Basic ({{PRICE_M}} a month) includes {{CLOUD_BASIC}} cloud characters a month, Pro ({{PRICE_PRO_M}} a month) includes {{CLOUD_PRO}}. Plans renew automatically, and you can cancel any time.",
+    h1: "Simple plans. Start free.",
+    lead: "Unlimited private voiceovers and voice cloning from {{PRICE_M}} a month. Cancel any time from your Account page.",
     cta: { label: "Buy plan", href: "#plans" },
     cta2: { label: "Try it — no sign-up", href: "/#/studio" },
     plansTitle: "Choose your plan",
@@ -313,7 +313,7 @@ module.exports = fillDeep([
     ],
     features: [
       { t: "No credits", d: "You are not buying minutes or characters. Generating again, or fixing one sentence, costs nothing extra." },
-      { t: "{{VOICES}} voices", d: "English (US and UK), French, German, Spanish and Portuguese, plus English character voices. Hear a sample of each first." },
+      { t: "{{VOICES}} voices", d: "{{PRIVATE_LANGS}}, plus English character voices. Hear a sample of each first." },
       { t: "Unlimited voice cloning", d: "Clone as many voices as you have permission to use and speak with them as much as you like, with no extra fee." },
       { t: "Your text stays with you", d: "The private voices make the speech in your browser, so what you type is not uploaded to our servers." },
       { t: "Cancel any time", d: "No contract. If you cancel, you keep your plan until the end of the period you paid for." },
@@ -340,7 +340,7 @@ module.exports = fillDeep([
       ] },
       { h: "Get the most out of it", ul: [
         "Generate a short test sentence first, then the whole section, so you hear the voice before you commit.",
-        "Make two or three takes with different speed or calmness settings and keep the one you like best.",
+        "Make two or three takes, with a different speed or voice, and keep the one you like best.",
         "Fix one sentence later by generating just that sentence again: it costs nothing extra.",
         "Download each result as soon as it is ready, because your browser keeps only your last five generations.",
       ] },
@@ -373,7 +373,7 @@ module.exports = fillDeep([
     h1: "Unlimited voice cloning. Free to try.",
     lead: "Clone a voice you have the right to use from 10 to 30 seconds of clear speech, then type anything in that voice. A free account can clone right away; Basic makes private cloning unlimited for {{PRICE_M}} a month, with no credits and no fee per voice.",
     answer: "KUKU Labs offers free voice cloning online: a free account can clone a voice from a 10 to 30 second recording and speak with it within {{FREE_CHARS}} characters a week. Basic ({{PRICE_M}} a month) makes private voice cloning unlimited, with no credits, and adds premium cloud cloning with up to {{CLOUD_CLONES_BASIC}} cloud voices.",
-    cta: { label: "Clone a voice free", href: "/#/login" },
+    cta: { label: "Clone a voice free", href: "/#/studio?tool=clone" },
     cta2: { label: "See pricing", href: "/pricing" },
     steps: [
       { t: "Create a free account", d: "Sign in with a link we email you, or with Google. No card is needed to clone your first voice." },
@@ -390,7 +390,7 @@ module.exports = fillDeep([
     table: { title: "Free, Basic and Pro: voice cloning compared", caption: "What each KUKU Labs plan includes for voice cloning", head: ["", "Free account", "Basic ({{PRICE_M}} a month)", "Pro ({{PRICE_PRO_M}} a month)"], rows: [
       ["Private voice cloning", "Yes, within {{FREE_CHARS}} characters a week", "Unlimited", "Unlimited"],
       ["Speaking with private clones", "Within {{FREE_CHARS}} characters a week", "Unlimited generations, up to {{MAX_CHARS}} characters each", "Unlimited generations, up to {{MAX_CHARS}} characters each"],
-      ["Private cloning languages", "English, German, Italian, Portuguese, Spanish", "English, German, Italian, Portuguese, Spanish", "English, German, Italian, Portuguese, Spanish"],
+      ["Private cloning languages", "{{CLONE_LANGS}}", "{{CLONE_LANGS}}", "{{CLONE_LANGS}}"],
       ["Premium cloud-cloned voices", "No", "Up to {{CLOUD_CLONES_BASIC}}", "Up to {{CLOUD_CLONES_PRO}}"],
       ["Premium cloud characters", "{{CLOUD_TRIAL}} to try, once", "{{CLOUD_BASIC}} a month", "{{CLOUD_PRO}} a month"],
       ["Card needed", "No", "Yes, renews until you cancel", "Yes, renews until you cancel"],
@@ -417,7 +417,7 @@ module.exports = fillDeep([
       { q: "Is voice cloning free?", a: "Yes, to start. A free account can clone a voice and speak with it within {{FREE_CHARS}} characters a week, with no card. Basic ({{PRICE_M}} a month) makes private cloning unlimited." },
       { q: "Is it really unlimited?", a: "On Basic, yes for private cloning: no limit on how many voices you clone or how many generations you make, each up to {{MAX_CHARS}} characters. Cloud cloning uses your {{CLOUD_BASIC}} cloud characters a month." },
       { q: "How long a recording do I need?", a: "About 10 to 30 seconds of one person speaking clearly in a quiet room. A longer clean recording is fine: the clearest part is picked automatically." },
-      { q: "Which languages can a clone speak?", a: "Private clones speak English, German, Italian, Portuguese and Spanish. Premium cloud clones speak 48 languages, including Urdu, Hindi and Arabic." },
+      { q: "Which languages can a clone speak?", a: "Private clones speak {{CLONE_LANGS}}. Premium cloud clones speak 48 languages, including Urdu, Hindi and Arabic." },
       { q: "How does it compare with ElevenLabs?", a: "ElevenLabs sells credits that every generation uses up. KUKU Labs Basic is a flat {{PRICE_M}} a month with unlimited private cloning. See the full [ElevenLabs alternative](/elevenlabs-alternative) comparison." },
       { q: "Can I clone someone else’s voice?", a: "Only with their clear permission. You confirm it each time you clone, and misleading or fraudulent use is not allowed under our Terms." },
     ],
@@ -427,63 +427,73 @@ module.exports = fillDeep([
   },
   {
     slug: "how-to-clone-a-voice",
-    title: "How to Clone a Voice: A Step-by-Step Guide | KUKU Labs",
-    description: "Learn how to clone a voice with AI: how to record a good sample, what to avoid, and how to get natural results. Only for voices you have permission to use.",
+    title: "How to Clone a Voice with AI, Free and Online | KUKU Labs",
+    description: "How to clone a voice with AI: record 10 to 30 seconds, upload it and type your text. Free to try, made in your browser, for voices you may use.",
     kicker: "How to clone a voice",
     blurb: "Record a good sample and get natural results.",
     article: true,
-    h1: "How to clone a voice, step by step.",
-    lead: "A good clone starts with a good recording. This guide shows how to record a clean sample, clone it, and get natural-sounding speech, in a few minutes and without leaving your browser.",
-    cta: { label: "Create a free account", href: "/#/login" },
-    cta2: { label: "About voice cloning", href: "/voice-cloning" },
+    h1: "How to clone a voice with AI",
+    lead: "You need 10 to 30 seconds of clear speech and the right to use the voice. The clone is made in your browser, and your recording is never uploaded.",
+    answer: "To clone a voice, record 10 to 30 seconds of one person speaking in a quiet room, upload it to a voice cloning tool, confirm that you have permission, and type the text you want to hear. KUKU Labs makes the clone in your browser and works out the words in the recording by itself. A free account can speak {{FREE_CHARS}} characters a week with it.",
+    cta: { label: "Clone a voice free", href: "/#/studio?tool=clone" },
+    cta2: { label: "Hear an example", href: "#example" },
+    ctaFirst: true,
+    stepsTitle: "Clone a voice in four steps",
     steps: [
-      { t: "Make sure you have permission", d: "Clone your own voice, or one you have clear, informed permission to use. You confirm this every time you clone." },
-      { t: "Record a clean sample", d: "10 to 30 seconds of one person speaking naturally, in a quiet room, with no music behind it." },
-      { t: "Upload it and name the voice", d: "Choose the language of the recording, give the voice a name and confirm that you have permission." },
-      { t: "Type your text and generate", d: "Your clone appears with your other voices. Pick it, write your text and generate." },
+      { t: "Get permission", d: "Clone your own voice, or one whose owner has clearly agreed. You confirm this every time." },
+      { t: "Record 10 to 30 seconds", d: "One person, speaking naturally, in a quiet room with no music. You can record in the Studio or use a file." },
+      { t: "Clean it if it’s noisy", d: "The Studio checks the recording and offers to enhance it first. A cleaner sample makes a better clone." },
+      { t: "Name it and type your text", d: "Press Clone. The voice joins your other voices, ready to read anything you write." },
     ],
+    demo: { h: "Hear a clone", p: "First the recording, then the clone made from it, reading a sentence the speaker never recorded. The recording was donated by a volunteer for this kind of use.", items: [{ label: "The recording", src: "/assets/audio/home/voice-recording.mp3" }, { label: "The clone", src: "/assets/audio/home/voice-clone.mp3" }] },
     features: [],
     sections: [
-      { h: "1. Choose a voice you may use", p: [
-        "Cloning is powerful, so start with the rule that matters most: only clone a voice that is your own, or when the speaker has clearly agreed to it and to the way you will use the result. Never use a clone to make it seem that a real person said something they did not. Our [Terms](/terms) set out the rules, and so do the conditions of the model we use.",
+      { h: "What you need to clone a voice", ul: [
+        "A recording of one person. 10 to 30 seconds is plenty, and 5 seconds of speech is the minimum.",
+        "Permission to use the voice, for the way you plan to use it.",
+        "A free KUKU Labs account and a current browser on a computer or phone.",
       ] },
-      { h: "2. Record a good sample", p: [
-        "The clone copies everything in the recording, including noise and room echo, so the recording matters more than anything else you do.",
+      { h: "How to record a good voice sample", p: [
+        "The clone copies everything in the recording, including noise and room echo. The recording matters more than anything else you do.",
       ], ul: [
-        "Use a quiet room. Soft furnishings such as curtains and a sofa reduce echo; a bathroom or an empty hall makes it worse.",
-        "Hold the microphone at a steady distance, about a hand’s width from your mouth. A phone voice-memo app is fine.",
-        "Speak naturally, at the pace and in the style you want the clone to have. A flat, bored read gives a flat clone.",
-        "Record one speaker only, with no music, no other voices and no sound effects.",
-        "Aim for 10 to 30 seconds. A longer clean recording is fine: the clearest stretch is picked for you.",
+        "Use a quiet room. Curtains and a sofa reduce echo; a bathroom or an empty hall makes it worse.",
+        "Keep the microphone about a hand’s width from your mouth. A phone’s voice memo app is fine.",
+        "Speak at the pace and in the mood you want the clone to have. A flat read gives a flat clone.",
+        "Record one speaker only, with no music and no sound effects.",
+        "Finish your sentences, and leave a short pause between them. The clearest stretch is picked for you.",
       ] },
-      { h: "3. Clean up a noisy recording", p: [
-        "If you could not avoid some noise, run the recording through the free [Voice Enhancer](/voice-enhancer) first. It removes noise and echo and evens out the volume, and it works in your browser, so the recording is not uploaded.",
+      { h: "Should you remove noise before cloning?", p: [
+        "Yes, if you can hear it. The Studio listens to your sample, tells you when it is noisy and offers to enhance it in one press. You can play both versions and keep the one that sounds more like the speaker. For other recordings, see [how to remove background noise from audio](/remove-background-noise-from-audio).",
       ] },
-      { h: "4. Clone it", p: [
-        "Open the Studio, choose Voice Cloning, add your recording, and pick the language it is in. A cloned voice belongs to the language you made it in, and cloning supports English, German, Italian, Portuguese and Spanish. Name the voice, tick the permission box and start. Cloning usually takes more time than using a built-in voice, and how long depends on your device.",
+      { h: "Which languages can you clone?", p: [
+        "Private cloning works in {{CLONE_LANGS}}. The language is recognised by itself, and the clone speaks the language of the recording. For Urdu, Hindi, Arabic and others, Basic and Pro include premium cloud cloning, which sends the recording to our cloud speech provider. The two are compared in [private vs cloud text to speech](/private-vs-cloud-text-to-speech).",
       ] },
-      { h: "5. Get natural results", ul: [
-        "Write the way people talk: short sentences and normal punctuation give natural pauses.",
+      { h: "How to make a cloned voice sound natural", ul: [
+        "Write the way people talk. Short sentences and normal punctuation give natural pauses.",
         "Spell out anything that is read wrongly, such as an unusual acronym or a long number.",
-        "Use the speed and calmness controls to match the mood you want.",
-        "Generate a short test sentence first. If it sounds off, the usual cause is the recording, so try a cleaner one.",
+        "Generate one short sentence first. If it sounds wrong, try a cleaner recording before you change the text.",
       ] },
-      { h: "If something sounds wrong", ul: [
-        "Robotic or buzzy: the recording had noise or echo. Re-record, or clean it first.",
-        "Wrong accent or odd pronunciation: check that you picked the language the recording is in.",
-        "Slow to start: this is normal for cloned voices. For a quick result, use one of the built-in voices in the [voice library](/voices).",
+      { h: "If the clone sounds wrong", ul: [
+        "Robotic or buzzy: the recording had noise or echo. Record again, or enhance it first.",
+        "Wrong accent: use a recording in the same language as the text you want to hear.",
+        "Slow the first time: your browser is downloading the voice engine. It is kept for the next visit.",
+      ] },
+      { h: "Is it legal to clone someone’s voice?", p: [
+        "Cloning your own voice is the simple case. For anyone else, get clear permission first, ideally in writing, that covers how the result will be used. Laws on voice and likeness differ between countries, so ask a lawyer when money or a public figure is involved. Never use a clone to make it seem that a real person said something they did not. Our [Terms](/terms) set out the rules here.",
       ] },
     ],
     note: { t: "Your recording stays with you.", d: "Private cloning happens in your browser. The recording is not uploaded to our servers, and only the saved voice is kept, in your own browser." },
     faq: [
-      { q: "How long should the sample be?", a: "A clear recording of one speaker, ideally 10 to 30 seconds. Longer is fine if it is clean." },
+      { q: "How do I clone a voice for free?", a: "Make a free KUKU Labs account, open Voice Cloning, add 10 to 30 seconds of clear speech and confirm that you may use the voice. A free account can speak {{FREE_CHARS}} characters a week with its clones. Basic, {{PRICE_M}} a month or {{PRICE_Y}} a year, makes private cloning unlimited." },
+      { q: "How long should the voice sample be?", a: "10 to 30 seconds of one person speaking clearly. A longer recording is fine: the clearest few seconds are picked for you." },
+      { q: "Do I have to type what is said in the recording?", a: "No. The words are worked out on your device before the voice is cloned." },
       { q: "Can I clone any voice?", a: "Only your own voice, or a voice whose owner has clearly agreed. You confirm this every time, and misuse can lead to your account being suspended." },
-      { q: "Is the clone free?", a: "Yes. A free account can clone a voice and use it within its {{FREE_CHARS}} characters a week. Basic, {{PRICE_M}} a month or {{PRICE_Y}} a year, makes it unlimited." },
-      { q: "Where is my recording stored?", a: "Nowhere on our side. It is processed in your browser and not uploaded. Only the saved voice is kept, in your browser." },
+      { q: "Where is my recording stored?", a: "Nowhere on our side. Private cloning processes it in your browser, and only the saved voice is kept there. Premium cloud cloning is separate and sends the recording to our cloud speech provider." },
     ],
     related: ["voice-cloning", "voice-enhancer", "text-to-speech"],
-    updated: "2026-11-14",
-    priority: "0.7",
+    published: "2026-10-24",
+    updated: "2026-12-27",
+    priority: "0.9",
   },
   {
     slug: "private-vs-cloud-text-to-speech",
@@ -494,7 +504,7 @@ module.exports = fillDeep([
     article: true,
     h1: "Private vs cloud text to speech: how they differ.",
     lead: "Some text to speech runs on your own device; some runs on a company’s servers. The difference decides where your script goes, which voices and languages you get, how fast it is and how you pay. KUKU Labs offers both, so here is how to choose.",
-    answer: "Private text to speech makes the audio in your browser, so your text isn’t uploaded; KUKU Labs has {{VOICES}} private voices in five languages, unlimited on Basic. Cloud text to speech sends the text to a speech provider’s servers; KUKU Labs has {{CTOTAL}} premium cloud voices in 48 languages, with a monthly character allowance.",
+    answer: "Private text to speech makes the audio in your browser, so your text isn’t uploaded; KUKU Labs has {{VOICES}} private voices in seven languages, unlimited on Basic. Cloud text to speech sends the text to a speech provider’s servers; KUKU Labs has {{CTOTAL}} premium cloud voices in 48 languages, with a monthly character allowance.",
     cta: { label: "Try it — no sign-up", href: "/#/studio" },
     cta2: { label: "Premium voices", href: "/premium-ai-voices" },
     steps: [
@@ -507,17 +517,17 @@ module.exports = fillDeep([
       ["Where the audio is made", "In your browser, on your own device", "On our cloud speech provider’s servers"],
       ["Does your text leave your device?", "No: it isn’t uploaded", "Yes: it is sent to the provider to make the audio"],
       ["Voices", "{{VOICES}}, plus the voices you clone", "{{CTOTAL}}, with native speakers in {{CLANGS}} languages"],
-      ["Languages", "English (US and UK), French, German, Spanish, Portuguese", "48, including Urdu, Hindi, Arabic and Italian"],
+      ["Languages", "{{PRIVATE_LANGS}}", "48, including Urdu, Hindi and Arabic"],
       ["Speed", "Depends on your phone or computer; the first use downloads the voice model once", "Doesn’t depend on your device"],
       ["Free", "{{FREE_CHARS}} characters a week with a free account", "{{CLOUD_TRIAL}} characters once with a free account"],
       ["Basic ({{PRICE_M}} a month)", "Unlimited generations, up to {{MAX_CHARS}} characters each", "{{CLOUD_BASIC}} characters a month"],
-      ["Voice cloning", "Private cloning in five languages, unlimited on Basic", "Cloud cloning with a consent recording; up to {{CLOUD_CLONES_BASIC}} voices on Basic"],
+      ["Voice cloning", "Private cloning in seven languages, unlimited on Basic", "Cloud cloning with a consent recording; up to {{CLOUD_CLONES_BASIC}} voices on Basic"],
       ["Downloads", "MP3 or WAV", "MP3 or WAV"],
     ], note: "Figures are KUKU Labs’ own plans, checked against what the app enforces. See [pricing](/pricing) for every plan." },
     sections: [
       { h: "What “private” text to speech means", p: [
         "A private voice is a speech model that your browser downloads once and then runs itself. When you press generate, the work happens on your phone or computer: the script never reaches our servers. That is why it can be unlimited for a flat price, since nothing runs on a server we pay for each time.",
-        "The trade-offs are honest ones. The first use takes a moment while the model downloads, long scripts are faster on a newer device, and the private voices cover five languages. For scripts you would rather not share, such as unreleased videos, client work or anything personal, it is the simplest choice.",
+        "The trade-offs are honest ones. The first use takes a moment while the model downloads, long scripts are faster on a newer device, and the private voices cover seven languages. For scripts you would rather not share, such as unreleased videos, client work or anything personal, it is the simplest choice.",
       ] },
       { h: "What “cloud” text to speech means", p: [
         "A cloud voice runs on a speech provider’s servers. Your text is sent there, the audio comes back, and your device only plays it. That gives you far more voices and languages, steady speed on any device, and voices recorded from native speakers, such as our [Urdu](/urdu-text-to-speech), [Hindi](/hindi-text-to-speech) and [Arabic](/arabic-text-to-speech) voices.",
@@ -545,7 +555,7 @@ module.exports = fillDeep([
       { q: "Does private text to speech work offline?", a: "Not fully. The Studio needs an internet connection to open and, on the free plans, to count your characters, but the speech itself is made on your device once the voice model has downloaded." },
     ],
     related: ["text-to-speech", "premium-ai-voices", "unlimited-text-to-speech"],
-    updated: "2026-11-20",
+    updated: "2026-12-27",
     priority: "0.7",
   },
   {
@@ -578,7 +588,7 @@ module.exports = fillDeep([
       ] },
       { h: "Tune the delivery", ul: [
         "Slow the speed a little for complex topics, and speed it up slightly for energetic content.",
-        "Use the calmness control to make the delivery steadier or livelier.",
+        "Set the pause between sentences to suit the pace of your video.",
         "Spell out anything that is read wrongly, such as acronyms and unusual names.",
         "Generate a short test sentence first, then the whole section.",
       ] },
@@ -609,11 +619,11 @@ module.exports = fillDeep([
   {
     slug: "voices",
     title: "AI Voice Library: {{VOICES}} Natural Voices | KUKU Labs",
-    description: "Browse {{VOICES}} private AI voices in five languages, plus {{CTOTAL}} premium voices in 48. Hear a sample of every voice, then use it for text to speech.",
+    description: "Browse {{VOICES}} private AI voices in seven languages, plus {{CTOTAL}} premium voices in 48. Hear a sample of every voice, then use it for text to speech.",
     kicker: "Voice library",
     blurb: "Hear every voice before you choose.",
     h1: "{{VOICES}} AI voices. Hear each one before you choose.",
-    lead: "English voices (American and British), French, German, Spanish and Portuguese voices, plus English character voices. Press play to hear a sample, open a voice for details, then use it for text to speech.",
+    lead: "Voices for {{PRIVATE_LANGS}}, sorted by the job: narration, stories, ads, lessons and assistants. Press play to hear one, then use it for text to speech.",
     cta: { label: "Open the voice library", href: "/#/voices" },
     cta2: { label: "Try it — no sign-up", href: "/#/studio" },
     voices: { all: true },
@@ -626,17 +636,17 @@ module.exports = fillDeep([
     sections: [
       { h: "How the library works", p: [
         "The voice library is open to everyone: you can listen to any voice without signing in. When you sign in you can add voices to your studio, and {{FREE_CHARS}} characters a week are free. Want a voice that nobody else has? [Clone your own](/voice-cloning) from a short recording.",
-        "Every voice has its own page with a sample and similar voices. The voices and samples come from Gradium and are shared under an open licence; see [Credits](/credits).",
+        "The voices come from Gradium, from Neuphonic’s NeuTTS set, and from volunteers who donated recordings of their own voice for this use. All are shared under open licences; see [Credits](/credits).",
       ] },
     ],
     note: { t: "Hear it before you choose.", d: "How your own text sounds can vary from voice to voice, so listen to the sample and try a short sentence first." },
     faq: [
-      { q: "Which languages are in the library?", a: "English (US and UK), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus a set of English character voices. Italian, Urdu, Hindi, Arabic and 40 more languages are in the premium cloud voices." },
+      { q: "Which languages are in the library?", a: "{{PRIVATE_LANGS}}, plus a set of English character voices. Urdu, Hindi, Arabic and many more languages are in the premium cloud voices, which read 48." },
       { q: "Can I hear a voice before I use it?", a: "Yes. Every voice has a sample you can play here or in the app, without signing in." },
       { q: "Is the library free?", a: "Listening is free for everyone. You also get {{FREE_CHARS}} free characters a week to generate with, and the Basic plan ({{PRICE_M}} a month or {{PRICE_Y}} a year) gives you unlimited generations." },
     ],
     related: ["text-to-speech", "unlimited-text-to-speech", "voice-cloning"],
-    updated: "2026-11-14",
+    updated: "2026-12-27",
     priority: "0.8",
   },
   {
@@ -669,7 +679,7 @@ module.exports = fillDeep([
     note: { t: "Hear it before you choose.", d: "Every voice has a sample. How your own text sounds can vary from voice to voice, so listen first and try a short sentence." },
     faq: [
       { q: "How many English voices are there?", a: "The library has {{N}} English voices: American and British, in a range of ages and styles." },
-      { q: "Can I clone a voice in English?", a: "Voice cloning supports English, German, Italian, Portuguese and Spanish." },
+      { q: "Can I clone a voice in English?", a: "Private voice cloning works in {{CLONE_LANGS}}." },
       { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any private voice, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "unlimited-text-to-speech", "text-to-speech-for-youtube"],
@@ -720,7 +730,7 @@ module.exports = fillDeep([
     note: { t: "Hear it before you choose.", d: "Every voice has a sample. How your own text sounds can vary from voice to voice, so listen first and try a short sentence." },
     faq: [
       { q: "How many French voices are there?", a: "The library has {{N}} French voices from France, in a range of ages and styles." },
-      { q: "Can I clone a voice in French?", a: "Private voice cloning does not support French yet (it supports English, German, Italian, Portuguese and Spanish). Premium cloud cloning, on Basic and Pro, speaks French." },
+      { q: "Can I clone a voice in French?", a: "Yes. Private voice cloning works in {{CLONE_LANGS}}. Premium cloud cloning, on Basic and Pro, speaks French too." },
       { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any private voice, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "english-text-to-speech", "unlimited-text-to-speech"],
@@ -757,7 +767,7 @@ module.exports = fillDeep([
     note: { t: "Hear it before you choose.", d: "Every voice has a sample. How your own text sounds can vary from voice to voice, so listen first and try a short sentence." },
     faq: [
       { q: "How many German voices are there?", a: "The library has {{N}} German voices, in a range of ages and styles." },
-      { q: "Can I clone a voice in German?", a: "Voice cloning supports English, German, Italian, Portuguese and Spanish." },
+      { q: "Can I clone a voice in German?", a: "Private voice cloning works in {{CLONE_LANGS}}." },
       { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any private voice, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "english-text-to-speech", "unlimited-text-to-speech"],
@@ -794,7 +804,7 @@ module.exports = fillDeep([
     note: { t: "Hear it before you choose.", d: "Every voice has a sample. How your own text sounds can vary from voice to voice, so listen first and try a short sentence." },
     faq: [
       { q: "How many Spanish voices are there?", a: "The library has {{N}} Spanish voices: some from Spain and some from Mexico." },
-      { q: "Can I clone a voice in Spanish?", a: "Voice cloning supports English, German, Italian, Portuguese and Spanish." },
+      { q: "Can I clone a voice in Spanish?", a: "Private voice cloning works in {{CLONE_LANGS}}." },
       { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any private voice, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "english-text-to-speech", "unlimited-text-to-speech"],
@@ -831,7 +841,7 @@ module.exports = fillDeep([
     note: { t: "Hear it before you choose.", d: "Every voice has a sample. How your own text sounds can vary from voice to voice, so listen first and try a short sentence." },
     faq: [
       { q: "How many Portuguese voices are there?", a: "The library has {{N}} Portuguese voices from Brazil, in a range of ages and styles." },
-      { q: "Can I clone a voice in Portuguese?", a: "Voice cloning supports English, German, Italian, Portuguese and Spanish." },
+      { q: "Can I clone a voice in Portuguese?", a: "Private voice cloning works in {{CLONE_LANGS}}." },
       { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any private voice, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "english-text-to-speech", "unlimited-text-to-speech"],
@@ -868,7 +878,7 @@ module.exports = fillDeep([
     note: { t: "Hear it before you choose.", d: "Every voice has a sample. How your own text sounds can vary from voice to voice, so listen first and try a short sentence." },
     faq: [
       { q: "How many character voices are there?", a: "The library has {{N}} English character voices." },
-      { q: "Can I clone a voice in character?", a: "Voice cloning supports English, German, Italian, Portuguese and Spanish." },
+      { q: "Can I clone a voice in character?", a: "Private voice cloning works in {{CLONE_LANGS}}." },
       { q: "Is it free to try?", a: "Yes. Every account gets {{FREE_CHARS}} free characters a week, with any private voice, in as many generations as you like. Basic is {{PRICE_M}} a month or {{PRICE_Y}} a year, with unlimited generations of up to {{MAX_CHARS}} characters each." }
     ],
     related: ["voices", "english-text-to-speech", "voice-cloning"],
@@ -877,64 +887,74 @@ module.exports = fillDeep([
   },
   {
     slug: "remove-background-noise-from-audio",
-    title: "Remove Background Noise from Audio Online — Free | KUKU Labs",
-    description: "Clean noisy voiceovers in your browser — free account, recordings never uploaded. Removes background noise, echo and hum from any voice recording.",
+    title: "How to Remove Background Noise from Audio (Free) | KUKU Labs",
+    description: "Remove background noise from audio free, with no sign-up. Fix hiss, static, white noise, hum and echo in a voice recording, without uploading the file.",
     kicker: "Remove background noise",
-    blurb: "Clean up noise, echo and uneven volume in a speech recording.",
+    blurb: "Get rid of hiss, static, hum and echo in a voice recording.",
     article: true,
-    h1: "How to remove background noise from audio.",
-    lead: "Noise, echo and uneven volume are the most common reasons a recording sounds amateur. Some of it you can prevent while you record; the rest you can clean up in a minute, in your browser, without uploading your audio.",
-    answer: "To remove background noise from a speech recording, run it through a speech enhancer: it takes out steady noise and echo, evens out the volume and sets the loudness. KUKU Labs does this in your browser, so the recording is not uploaded. It is free and unlimited with a free account.",
-    cta: { label: "Remove background noise free", href: "/#/studio?tool=enh" },
-    cta2: { label: "Create a free account", href: "/#/login" },
+    h1: "How to remove background noise from audio",
+    lead: "Add your recording and the noise is taken out in your browser. It’s free, recordings up to {{GUEST_ENH}} minutes need no account, and the file is never uploaded.",
+    answer: "To remove background noise from audio, open the recording in a noise removal tool, let it separate the voice from the noise, compare the result with the original, and save it as MP3 or WAV. KUKU Labs’ free Voice Enhancer does this in your browser. It works best on steady noise: hiss, white noise, static, fans and hum.",
+    cta: { label: "Remove noise from a recording", href: "/#/studio?tool=enh" },
+    cta2: { label: "Hear an example", href: "#example" },
     ctaFirst: true, // the tool's button comes before the "In short" paragraph (Search Console CTR fix pack, 2026-11-24)
+    stepsTitle: "Remove background noise in four steps",
     steps: [
-      { t: "Record as cleanly as you can", d: "A quiet room and a steady distance from the microphone fix half the problem before you start." },
-      { t: "Add your recording", d: "Drop in a podcast, interview, voice-over or video recording." },
-      { t: "Enhance it", d: "The Voice Enhancer removes noise and echo, evens out the volume and sets the loudness." },
-      { t: "Listen and download", d: "Compare it with the original, then download the cleaned file." },
+      { t: "Open the Voice Enhancer", d: "It runs in your browser, on a computer or a phone. There is nothing to install." },
+      { t: "Add your recording", d: "MP3, WAV, M4A, FLAC and OGG files work, and so do videos with sound." },
+      { t: "Press Enhance audio", d: "The noise is removed on your own device. The first time, your browser downloads the enhancer." },
+      { t: "Compare, then download", d: "Switch between the original and the cleaned version while it plays, and save the one you want as MP3 or WAV." },
     ],
+    demo: { h: "Hear the difference", p: "The same sentence twice. We added room echo and steady noise to a clean recording, then ran it through the Voice Enhancer.", items: [{ label: "Noisy recording", src: "/assets/audio/home/noisy-recording.mp3" }, { label: "After the Voice Enhancer", src: "/assets/audio/home/enhanced-recording.mp3" }] },
     features: [],
+    table: { title: "Which noises can be removed, and how well", caption: "How far the voice stands above the noise, before and after the Voice Enhancer (Podcast preset). Our own test, December 2026.", head: ["Noise", "Before", "After", "Noise reduced by"], rows: [
+      ["White noise or hiss", "10.4 dB", "51.3 dB", "41 dB"],
+      ["Static and crackle", "10.7 dB", "49.9 dB", "39 dB"],
+      ["Fan or air conditioner", "10.5 dB", "45.2 dB", "35 dB"],
+      ["Mains hum", "10.4 dB", "33.5 dB", "23 dB"],
+      ["Other people talking", "10.7 dB", "12.3 dB", "2 dB"],
+    ], note: "Measured in the pauses between words, as the average of three English voice recordings. We made the hiss, static, fan and hum ourselves; the talking was six other recordings mixed together. A noisier recording keeps more of its noise, so listen before you publish." },
     sections: [
-      { h: "Know what kind of noise you have", ul: [
-        "Steady noise, such as a fan, an air conditioner, a computer or a hum, is the easiest to remove.",
-        "Echo, the hollow sound of an empty room, can be reduced but is better prevented with soft furnishings.",
-        "Uneven volume, where one speaker is louder than another or you move away from the microphone, can be evened out.",
-        "Sudden noises that happen while someone is speaking, such as a door or a cough, are the hardest to remove.",
+      { h: "How to remove white noise and static from audio", p: [
+        "White noise is a steady hiss, like an untuned radio. Static is the same hiss with crackles in it. Both sound very different from a voice, which is why software removes them well: in our test they dropped by about 40 dB.",
+        "Start with the Podcast preset and listen to the pauses between words, where leftover noise is easiest to hear. If static comes and goes, look at the equipment before you record again. A loose cable or a microphone level set too high are common causes.",
       ] },
-      { h: "Prevent what you can", ul: [
-        "Switch off fans, air conditioners and notifications before you record.",
-        "Record in a room with curtains, a sofa or a bed: soft surfaces absorb echo.",
+      { h: "How to get rid of hum and buzzing", p: [
+        "A low, constant hum usually comes from mains power, at 50 or 60 Hz depending on the country. The Voice Enhancer looks for it and removes it by itself. To stop it at the source, move the microphone cable away from power adapters, or record with your laptop on battery.",
+      ] },
+      { h: "How to remove background noise from a voice recording on your phone", p: [
+        "Save the voice memo to your phone’s files, open the [Voice Enhancer](/voice-enhancer) in the phone’s browser and choose the file. A long recording takes longer on a phone than on a computer, so use a computer for a full interview if you have one.",
+        "Recordings up to {{GUEST_ENH}} minutes need no account. With a free account each one can be up to {{ENH_MIN}} minutes, and there is no limit on how many you clean.",
+      ] },
+      { h: "How to remove background noise in Audacity", p: [
+        "If you would rather use a desktop editor, Audacity is free and has a Noise Reduction effect. Select a short part of the recording that has only noise in it, open Noise Reduction from the Effect menu and click Get Noise Profile. Then select the whole recording, open the effect again and apply it.",
+        "The [Audacity manual](https://manual.audacityteam.org/man/noise_reduction.html) recommends the lowest setting that brings the noise to an acceptable level, and says the effect does not suit irregular noise such as traffic or an audience.",
+      ] },
+      { h: "How to stop background noise before you record", ul: [
+        "Switch off fans, air conditioning and notifications.",
+        "Choose a room with curtains, a sofa or a bed. Soft surfaces absorb echo.",
         "Keep the microphone about a hand’s width from your mouth, and keep it there.",
-        "Do a ten-second test recording and listen with headphones before the real one.",
+        "Record ten seconds and listen with headphones before the real take.",
       ] },
-      { h: "Clean it up in your browser", p: [
-        "Open the [Voice Enhancer](/voice-enhancer), add your recording and press enhance. It removes background noise and echo, evens out the volume and sets the loudness, then you can listen to the result and download it. It runs in your own browser, so the recording is not uploaded to our servers.",
-        "The Voice Enhancer is free and unlimited for everyone with an account, with or without a plan. Each recording can be up to {{ENH_MIN}} minutes long.",
+      { h: "What can’t be removed", p: [
+        "Other people talking is the hard case. The tool keeps speech, so a conversation behind you stays in the recording: in our test it dropped by only 2 dB. A door or a cough on top of a word is also difficult. If one of these covers an important line, record that line again.",
       ] },
-      { h: "What it cannot do", p: [
-        "A cleaning tool improves a recording; it cannot rescue every one. A very noisy recording, speech that was never clear, or noise that sounds like a voice may still be audible afterwards. If the result sounds odd, compare it with the original and, if you can, record again with the fixes above.",
+      { h: "Using the clean recording", p: [
+        "For a video, replace the original sound with the cleaned file in your video editor. A clean recording is also the best start for [cloning a voice](/how-to-clone-a-voice), because a clone copies the noise it hears.",
       ] },
-      { h: "After the clean-up", p: [
-        "A clean recording is also the best starting point for [cloning a voice](/how-to-clone-a-voice) or for mixing with generated speech in a video (see [text to speech for YouTube](/text-to-speech-for-youtube)).",
-      ] },
-    ],
-    faqH2: [
-      { q: "How do I remove background noise from audio?", a: "Use KUKU Labs' Voice Enhancer: it removes background noise, echo and hum from your recording automatically, then evens the volume. Processing runs in your browser on your own device, so the audio is never uploaded, and you can export a clean MP3 or WAV straight away." },
-      { q: "How do I remove background noise from a voice recording?", a: "Trim long silences first, then run the recording through the Voice Enhancer for noise and echo removal. KUKU Labs processes voice recordings on your own device, so private takes never leave your computer, and the cleaned audio exports as MP3 or WAV, ready for your video or podcast editor." },
-      { q: "How can I make background noise disappear completely?", a: "No tool erases heavy noise perfectly — aim for clean and natural instead. Remove steady noise like fans and hum with an enhancer such as KUKU Labs', keep the original file for comparison, and re-record the worst sections if you can. Steady background noise disappears cleanly; overlapping voices rarely do." },
-      { q: "How do I remove background noise from vocals?", a: "For vocals, remove broadband noise first, then even the volume so the performance keeps its warmth. KUKU Labs' Voice Enhancer combines noise and echo removal with loudness evening, runs entirely in your browser, and works on sung or spoken takes — your recordings are never uploaded to a server." },
-      { q: "How do I remove white noise from audio?", a: "White noise is a steady hiss spread across all frequencies, which makes it one of the easiest artifacts to remove automatically. Run the track through KUKU Labs' Voice Enhancer to strip the hiss, then even the loudness so the result sounds consistent from start to finish." },
-      { q: "How do I clear background noise in audio without installing software?", a: "Use a browser-based tool: KUKU Labs' Voice Enhancer runs entirely on your device in the browser — no installation and no upload of your files. It removes background noise and echo, evens the volume, and exports a clean MP3 or WAV." },
     ],
     note: { t: "Your audio stays with you.", d: "The Voice Enhancer works in your browser. The recording is not uploaded to our servers." },
     faq: [
-      { q: "Is the Voice Enhancer free?", a: "Yes, completely. It is free and unlimited for everyone with an account, with or without a plan. Each recording can be up to {{ENH_MIN}} minutes long." },
-      { q: "Is my recording uploaded?", a: "No. It is processed in your browser." },
-      { q: "Can it remove music or other voices?", a: "It is made for cleaning up speech: noise, echo and uneven volume. It does not separate music or other speakers from a recording." },
+      { q: "How do I remove background noise from audio for free?", a: "Open KUKU Labs’ Voice Enhancer, add the recording and press Enhance audio. It is free with no limit on how many recordings you clean: up to {{GUEST_ENH}} minutes each without an account, and up to {{ENH_MIN}} minutes each with a free one." },
+      { q: "Can I remove background noise without uploading my file?", a: "Yes. The Voice Enhancer runs in your browser, so the recording stays on your phone or computer." },
+      { q: "Can I remove background noise from a video?", a: "Yes, from its sound. Add the video, download the cleaned audio as MP3 or WAV, and put it back under the picture in your video editor." },
+      { q: "Can it remove music or other voices?", a: "No. It is made for noise, echo and uneven volume. It does not separate music or other speakers from a recording." },
+      { q: "Will removing noise change how my voice sounds?", a: "It can, especially when the noise was loud. Compare the result with the original, and try the Light touch preset if the voice sounds thin." },
+      { q: "What is the easiest background noise to remove?", a: "Steady noise. In our December 2026 test, white noise dropped by 41 dB, static by 39 dB and a fan by 35 dB. Other people talking dropped by only 2 dB." },
     ],
     related: ["voice-enhancer", "how-to-clone-a-voice", "text-to-speech-for-youtube"],
-    updated: "2026-11-14",
-    priority: "0.7",
+    published: "2026-10-24",
+    updated: "2026-12-27",
+    priority: "0.9",
   },
 ]);

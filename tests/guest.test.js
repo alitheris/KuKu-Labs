@@ -37,7 +37,7 @@ function visitor(ip) {
   await test("the allowance: 500 characters a voiceover, 3 voiceovers or 1,500 characters a day", async () => {
     assert.deepStrictEqual([GUEST.maxChars, GUEST.dailyGenerations, GUEST.dailyChars], [500, 3, 1500]);
     const j = await (await fetch(B + "/api/me")).json();
-    assert.deepStrictEqual(j.config.guest, { maxChars: 500, dailyGenerations: 3, dailyChars: 1500 });
+    assert.deepStrictEqual(j.config.guest, { maxChars: 500, dailyGenerations: 3, dailyChars: 1500, enhanceMaxSeconds: 300 });
   });
 
   await test("a new visitor has the whole allowance, and just looking sets no cookie", async () => {

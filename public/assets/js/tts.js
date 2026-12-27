@@ -11,9 +11,13 @@ import { regular, onSale } from "./prices.js";
 import { offerPopup } from "./offer.js";
 import { ctx, contactHref, payEnabled } from "./ctx.js";
 import { phonon, friendlyError, loadProgress } from "./phonon.js";
-import { ENGINE_PHONON, ENGINE_POCKET, engineOf, buildSections, stillOffered, defaultSelection, phononTemperature, describeVoice, phononLang, matchesVoice } from "./voices.js";
+import { neutts, friendlyNeuttsError, NEUTTS_LANGS } from "./neutts.js";
+import { asVoice, pieceSize, speakPiece } from "./neutts-speak.js";
+import { LivePlayer } from "./live-player.js";
+import { goodConnection, warmUp } from "./preload.js";
+import { ENGINE_NEUTTS, ENGINE_PHONON, ENGINE_POCKET, engineOf, buildSections, stillOffered, defaultSelection, phononTemperature, describeVoice, phononLang, matchesVoice, needsCloudVoice, USES, usesOf } from "./voices.js";
 import { allVoices, loadVoices, voiceById, voiceFileUrl } from "./voice-catalog.js";
-import { getMine, removeVoice } from "./my-voices.js";
+import { getMine, addVoice, removeVoice, addedCount } from "./my-voices.js";
 import { toggleSample, onSampleState, sampleState } from "./voice-sample.js";
 import { KEEP_RESULTS, saveResult, removeSaved, restoreInto } from "./saved-results.js";
 
@@ -52,14 +56,17 @@ export function mountTts(body, host) {
         <button type="button" class="tt-voice" id="selVoice" aria-label="Chosen voice. Press to see the voices."></button>
         <button class="act tt-go" id="go">Generate speech</button>
       </div>
+      <div class="tt-engine" id="engState" role="status" hidden></div>
+      <div class="tip" id="langTip" hidden></div>
       ${trial ? `<div class="upsell" id="upsell" hidden></div>` : ""}
       <div class="vsec-h res-head" id="resHead" hidden>Your audio</div>
       <div class="tt-results" id="results"></div>
       <div class="card" id="voicesCard">
-        <div class="vc-head"><div class="lbl" style="font-size:15px">Voices</div><a class="btn-ghost vc-browse" href="#/voices">Browse all 102 voices</a></div>
+        <div class="vc-head"><div class="lbl" style="font-size:15px">Voices</div><a class="btn-ghost vc-browse" href="#/voices" id="browseAll">Browse all voices</a></div>
         <div class="vc-err" id="fastErr" role="alert" hidden></div>
-        <div class="vsec-h">My cloned voices</div>
+        <div class="vsec-h" id="clonedHead">My cloned voices</div>
         <div id="cloned" class="vgrid"></div>
+        <div class="lib-chips vc-uses" id="uses" role="group" aria-label="Voices good for"></div>
         <div class="vsec-h"><span id="biTitle">My voices</span> <span id="biNote" class="vnote"></span></div>
         <div id="mineTools"></div>
         <div id="voices" class="vgrid"></div>
@@ -70,7 +77,7 @@ export function mountTts(body, host) {
       <div class="card" style="display:flex;flex-direction:column;gap:22px">
         <div class="lbl" style="font-size:15px">Settings</div>
         <div><div class="rowb"><span>Speed</span><span id="spv" class="rv"></span></div><input type="range" id="sp" min="0.5" max="2" step="0.1"></div>
-        <div><div class="rowb"><span>Calmness</span><span id="cav" class="rv"></span></div><input type="range" id="ca" min="0" max="100" step="5"></div>
+        <div><div class="rowb"><span id="caLbl">Calmness</span><span id="cav" class="rv"></span></div><input type="range" id="ca" min="0" max="100" step="5"></div>
         <div id="langBox" hidden><div class="lbl" style="margin-bottom:10px">Language <span class="vnote">(classic voices)</span></div><select id="lang" class="inp">${LANGUAGES.map((l) => `<option value="${l.id}">${l.label}</option>`).join("")}</select></div>
         <p class="cl-note" id="engNote" style="margin:0" aria-live="polite"></p>
         <p class="cl-note" id="savedNote" style="margin:0">Your last 5 generations are kept in this browser, so a reload won’t lose them. The oldest is removed when you make a sixth.</p>
@@ -91,18 +98,21 @@ export function mountTts(body, host) {
 
   // ------------------------------------------------------------------ voices
   // ------------------------------------------------------------------ voices
-  // The picker: "My cloned voices" first, then "My voices" — the library voices (all 102 Phonon voices) added to this studio, spoken by the fast
-  // engine. Only when the fast engine can't run here, or the person asks for it (Italian, the older voices), the classic engine's own list is shown.
+  // The picker: "My cloned voices" first, then "My voices": the library voices added to this studio. The main ones are spoken by NeuTTS, the others
+  // by Phonon. Only when neither can run here, or the person asks for the older voices, the classic engine's own list is shown.
   const uid = () => (ctx.user && ctx.user.id) || "guest";
   let fastError = S.fastError || ""; // why the voice model couldn't be loaded (a message for the person), else ""
   let catalogState = allVoices().length ? "ready" : "loading"; // the library's voice list: loading | ready | error
   let catalogError = "";
-  let mineQuery = "";
-  const fastOn = () => phonon.supported() && !S.phononOff;
+  let mineQuery = "", studioQuery = "";
+  let tab = S.voiceTab || (addedCount(uid()) < 3 ? "narration" : "mine"); // "mine", or what a voice is good for: a new studio opens on the narration voices
+  const TAB_SIZE = 11;
+  const canRun = (v) => (v.engine === ENGINE_NEUTTS ? neutts.supported() : phonon.supported());
+  const fastOn = () => (neutts.supported() || phonon.supported()) && !S.phononOff;
   const mode = () => (fastOn() ? "fast" : "classic");
   const dotFor = (id) => GRADS[[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % GRADS.length];
-  const cloneLang = (v) => (LANGUAGES.find((l) => l.id === v.language) || { label: "" }).label;
-  const mineVoices = () => getMine(uid()).map((id) => voiceById(id)).filter(Boolean);
+  const cloneLang = (v) => (v.engine === ENGINE_NEUTTS ? NEUTTS_LANGS[v.language] || "" : (LANGUAGES.find((l) => l.id === v.language) || { label: "" }).label);
+  const mineVoices = () => getMine(uid()).map((id) => voiceById(id)).filter((v) => v && canRun(v));
 
   function sectionsNow() {
     const classicReady = engine.ready && engine.language === S.language;
@@ -119,10 +129,45 @@ export function mountTts(body, host) {
   function paintEngNote(state, info) {
     const el = $("#engNote");
     if (!el) return;
-    const eng = engineOf(S.voice);
+    const eng = engineNow();
     if (state === "loading") el.textContent = progressText(info);
-    else if (eng === ENGINE_POCKET) el.textContent = S.voice.kind === "cloned" ? "Cloned voices take longer to generate." : "Classic voice · takes longer.";
+    else if (eng === ENGINE_POCKET) el.textContent = S.voice && S.voice.kind === "cloned" ? "This voice was cloned with the older engine, which takes longer. Clone it again for a faster, more natural voice." : "Classic voice · takes longer.";
     else el.textContent = "";
+    // the slider does what the chosen engine can do: NeuTTS decides its own delivery, so there it sets the pauses between sentences
+    $("#caLbl").textContent = eng === ENGINE_NEUTTS ? "Pauses" : "Calmness";
+    $("#ca").setAttribute("aria-label", eng === ENGINE_NEUTTS ? "Pauses between sentences" : "Calmness");
+    $("#cav").textContent = eng === ENGINE_NEUTTS ? `${calmSettings(S.calm).gap.toFixed(1)} s` : calmLabel(S.calm);
+  }
+  /** Which engine will speak the chosen voice (a cloned voice's own record says so). */
+  const engineNow = () => engineOf(S.voice && S.voice.kind === "cloned" ? { ...S.voice, engine: (S.cloned.find((v) => v.id === S.voice.id) || {}).engine } : S.voice);
+
+  /** A quiet line under Generate while the voices download for the first time. Nothing waits for it: writing, listening to samples, all of it works. */
+  function paintEngineState(st = neutts.status()) {
+    const el = $("#engState");
+    if (!el) return;
+    const show = st.state === "loading" && !st.cached && !S.busy && engineNow() === ENGINE_NEUTTS;
+    el.hidden = !show;
+    if (!show) return;
+    const pct = Math.min(99, Math.round(st.fraction * 100));
+    el.innerHTML = `<i style="width:${Math.max(2, pct)}%"></i><span>Getting the voices ready: ${pct}%. This happens once. You can write and press Generate now.</span>`;
+  }
+  /** The chosen voice's engine arrives in the background while the person writes. */
+  function warm() {
+    const eng = engineNow();
+    if (eng === ENGINE_PHONON) { const lv = voiceById(S.voice.name); if (lv && phonon.supported() && !phonon.isLoaded(phononLang(lv)) && goodConnection()) phonon.load({ lang: phononLang(lv) }).catch(() => {}); }
+    else if (eng !== ENGINE_POCKET) {
+      const lv = S.voice?.kind === "builtin" && voiceById(S.voice.name);
+      if (lv?.recording) neutts.ensureVoice(asVoice({ lv })).catch(() => {}); // Generate retries and reports failures
+      else warmUp();
+    }
+  }
+  /** Text in Urdu, Hindi, Arabic…: the private voices can't read it, the premium ones can. */
+  function paintLangTip() {
+    const el = $("#langTip"), lang = needsCloudVoice(txt.value);
+    if (el.dataset.lang === lang) return;
+    el.dataset.lang = lang;
+    el.hidden = !lang;
+    el.innerHTML = lang ? `<span><b>This text looks like ${lang}.</b> The private voices don’t speak it. Premium cloud voices do, and a free account can try them.</span><button type="button" class="btn-ghost" data-act="cloud">Use a ${lang} voice</button>` : "";
   }
 
   /** The chosen voice, next to the Generate button. */
@@ -133,7 +178,7 @@ export function mountTts(body, host) {
     let name = "", meta = "", dot = GRADS[0];
     if (!v) { el.innerHTML = `<span class="tv-none">Choose a voice</span>`; return; }
     if (v.kind === "cloned") { const c = S.cloned.find((x) => x.id === v.id); name = c ? c.name : "Cloned voice"; meta = `Cloned${c ? ` · ${cloneLang(c)}` : ""}`; dot = CLONE_GRAD; }
-    else if (v.engine === ENGINE_PHONON) { const lv = voiceById(v.name); name = lv ? lv.name : "Voice"; meta = lv ? describeVoice(lv) : ""; dot = dotFor(v.name); }
+    else if (v.engine === ENGINE_PHONON || v.engine === ENGINE_NEUTTS) { const lv = voiceById(v.name); name = lv ? lv.name : "Voice"; meta = lv ? describeVoice(lv) : ""; dot = dotFor(v.name); }
     else { name = cap(v.name); meta = `Classic · ${langLabel()}`; }
     el.innerHTML = `<span class="dot" style="background:${dot}"></span><span class="tv-t"><span class="tv-name">${esc(name)}</span><span class="tv-meta">${esc(meta)}</span></span>`;
   }
@@ -152,28 +197,37 @@ export function mountTts(body, host) {
     const sections = sectionsNow();
     const bs = sections.find((x) => x.id === "builtin");
     const grid = $("#voices");
+    grid.classList.toggle("studio-grid", tab === "studio" && m === "fast");
     const fe = $("#fastErr");
     if (fe) { fe.hidden = !fastError; fe.innerHTML = fastError ? `${esc(fastError)} <button class="linkbtn" data-act="retry-fast">Try again</button> · <button class="linkbtn" data-act="classic">Use classic voices instead</button>` : ""; }
     $("#biTitle").textContent = bs.title;
+    const uses = $("#uses");
+    uses.hidden = m !== "fast"; $("#biTitle").parentElement.hidden = m === "fast";
+    const studio = allVoices().filter(v => v.recording && canRun(v));
+    if (tab === "studio" && catalogState === "ready" && !studio.length) tab = "mine";
+    uses.innerHTML = [...(studio.length ? [{ id: "studio", label: `Studio (${studio.length})` }] : []), ...USES, { id: "mine", label: "My voices" }].map((u) => `<button type="button" class="chip${tab === u.id ? " on" : ""}" data-tab="${u.id}" aria-pressed="${tab === u.id}">${u.label}</button>`).join("");
     $("#langBox").hidden = m !== "classic";
     if (m === "fast") {
       $("#biNote").textContent = "";
       const all = mineVoices();
-      $("#mineTools").innerHTML = all.length > 12 ? `<input class="inp mv-q" id="mineQ" type="search" placeholder="Search my voices" value="${esc(mineQuery)}" aria-label="Search my voices">` : "";
+      const inStudio = tab === "studio";
+      $("#mineTools").innerHTML = inStudio ? `<input class="inp mv-q" id="mineQ" type="search" placeholder="Search name, language, style or category" value="${esc(studioQuery)}" aria-label="Search Studio voices">` : tab === "mine" && all.length > 12 ? `<input class="inp mv-q" id="mineQ" type="search" placeholder="Search my voices" value="${esc(mineQuery)}" aria-label="Search my voices">` : "";
       if (catalogState === "loading") grid.innerHTML = `<div class="empty">Loading voices…</div>`;
       else if (catalogState === "error") grid.innerHTML = `<div class="empty">${esc(catalogError)} <button class="linkbtn" data-act="retry-list">Try again</button></div>`;
       else {
-        const list = all.filter((v) => matchesVoice(v, { q: all.length > 12 ? mineQuery : "" }));
-        const add = `<a class="voice add" href="#/voices"><span class="add-plus">+</span><span class="vname">Add voices</span><span class="vsub">from the library of 102</span></a>`;
+        const mine = tab === "mine";
+        const list = inStudio ? studio.filter(v => matchesVoice(v, { q: studioQuery })) : mine ? all.filter((v) => matchesVoice(v, { q: all.length > 12 ? mineQuery : "" })) : allVoices().filter((v) => canRun(v) && v.lang === "en" && usesOf(v).includes(tab)).slice(0, TAB_SIZE);
+        const add = inStudio ? "" : `<a class="voice add" href="#/voices${mine ? "" : `?use=${tab}`}"><span class="add-plus">+</span><span class="vname">${mine ? "Add voices" : "More like these"}</span><span class="vsub">from the library of ${allVoices().length}</span></a>${S.cloned.length ? "" : `<button type="button" class="voice add" data-act="clone"><span class="add-plus">+</span><span class="vname">Clone a voice</span><span class="vsub">from a short recording</span></button>`}`;
+        const ba = $("#browseAll"); if (ba) ba.textContent = `Browse all ${allVoices().length} voices`;
         grid.innerHTML = list.map((v) => {
-          const on = S.voice && S.voice.kind === "builtin" && S.voice.engine === ENGINE_PHONON && S.voice.name === v.id;
-          return `<div class="voice ${on ? "on" : ""}" role="button" tabindex="0" data-b="${esc(v.id)}" data-e="phonon"><button class="del" data-rm="${esc(v.id)}" aria-label="Remove ${esc(v.name)} from my voices" title="Remove from my voices">✕</button><span style="display:flex;align-items:center;gap:10px;padding-right:16px"><span class="dot" style="background:${dotFor(v.id)}"></span><span class="vname">${esc(v.name)}</span></span><span class="vsub">${esc(describeVoice(v))}</span><span class="smp-row"><button class="smp" type="button" data-smp="${esc(v.id)}" aria-label="Hear a sample of ${esc(v.name)}">▶ Sample</button><a class="smp-more" href="#/voices/${encodeURIComponent(v.id)}" aria-label="About ${esc(v.name)}">Details</a></span></div>`;
-        }).join("") + (mineQuery && !list.length ? `<div class="empty">No voice in your studio matches “${esc(mineQuery)}”.</div>` : "") + add;
+          const on = S.voice && S.voice.kind === "builtin" && S.voice.name === v.id;
+          return `<div class="voice ${on ? "on" : ""}" role="button" tabindex="0" data-b="${esc(v.id)}" data-e="${v.engine === ENGINE_NEUTTS ? ENGINE_NEUTTS : ENGINE_PHONON}">${mine ? `<button class="del" data-rm="${esc(v.id)}" aria-label="Remove ${esc(v.name)} from my voices" title="Remove from my voices">✕</button>` : ""}<span style="display:flex;align-items:center;gap:10px;padding-right:16px"><span class="dot" style="background:${dotFor(v.id)}"></span><span class="vname">${esc(v.name)}</span></span><span class="vsub">${esc(describeVoice(v))}</span>${inStudio ? `<span class="vsub">${esc(v.about)}</span>` : ""}<span class="smp-row"><button class="smp" type="button" data-smp="${esc(v.id)}" aria-label="Hear a sample of ${esc(v.name)}">▶ Sample</button><a class="smp-more" href="#/voices/${encodeURIComponent(v.id)}" aria-label="About ${esc(v.name)}">Details</a></span></div>`;
+        }).join("") + (inStudio && !list.length ? `<div class="empty">No matching Studio voices.</div>` : mine && mineQuery && !list.length ? `<div class="empty">No voice in your studio matches “${esc(mineQuery)}”.</div>` : "") + add;
       }
-      $("#classicNote").innerHTML = !phonon.supported() ? "" : `Need Italian, or the older voices? <button class="linkbtn" data-act="classic">Use classic voices</button> (they take longer).`;
+      $("#classicNote").innerHTML = `Looking for the older voices? <button class="linkbtn" data-act="classic">Use classic voices</button> (they take longer).`;
     } else {
       $("#mineTools").innerHTML = "";
-      $("#biNote").innerHTML = phonon.supported() ? `· Classic, takes longer · <button class="linkbtn" data-act="fast-again">Try the fast voices again</button>` : "· Classic, takes longer";
+      $("#biNote").innerHTML = neutts.supported() || phonon.supported() ? `· Classic, takes longer · <button class="linkbtn" data-act="fast-again">Back to the main voices</button>` : "· Classic, takes longer";
       $("#classicNote").textContent = "";
       grid.innerHTML = bs.voices.length
         ? bs.voices.map((cv, i) => {
@@ -186,6 +240,7 @@ export function mountTts(body, host) {
 
     const cl = sections.find((x) => x.id === "cloned");
     if ($("#cloned") && cl) {
+      $("#cloned").hidden = $("#clonedHead").hidden = m === "fast" && !cl.voices.length; // (nothing cloned yet: "Clone a voice" is one of the cards below)
       $("#cloned").innerHTML = cl.voices.length
         ? cl.voices
             .map((cv) => {
@@ -199,6 +254,7 @@ export function mountTts(body, host) {
     paintSelected();
     paintSamples();
     paintEngNote();
+    paintEngineState();
   }
 
   body.addEventListener("click", async (e) => {
@@ -206,7 +262,8 @@ export function mountTts(body, host) {
     if (act) {
       const a = act.dataset.act;
       if (a === "clone") return host.openTool("clone");
-      if (a === "retry-fast") { fastError = ""; S.fastError = ""; return host.retryFast ? host.retryFast().then(() => { renderVoices(); paintControls(); }) : renderVoices(); }
+      if (a === "cloud") { S.cloud.text = txt.value; return host.openTool("ctts"); }
+      if (a === "retry-fast") { fastError = ""; S.fastError = ""; renderVoices(); if (engineNow() === ENGINE_NEUTTS) neutts.load().catch((e) => { fastError = friendlyNeuttsError(e); if (body.isConnected) renderVoices(); }); return paintControls(); }
       if (a === "retry-list") { catalogState = "loading"; renderVoices(); return startList(); }
       if (a === "fast-again") { S.phononOff = false; S.voice = null; fastError = ""; renderVoices(); return paintControls(); }
       if (a === "classic") {
@@ -234,16 +291,21 @@ export function mountTts(body, host) {
       }
       return;
     }
+    const tb = e.target.closest("[data-tab]");
+    if (tb) { tab = S.voiceTab = tb.dataset.tab; $("#voices").scrollTop = 0; return renderVoices(); }
     const b = e.target.closest("[data-b]");
     if (b) {
+      if (tab !== "mine" && b.dataset.e) addVoice(uid(), b.dataset.b); // a voice you use is one of yours
       S.voice = { kind: "builtin", engine: b.dataset.e || ENGINE_POCKET, name: b.dataset.b };
       renderVoices();
+      warm();
       return paintControls();
     }
     const c = e.target.closest("[data-c]");
     if (c) {
       S.voice = { kind: "cloned", id: c.dataset.c };
       renderVoices();
+      warm();
     }
   });
   body.addEventListener("keydown", (e) => {
@@ -314,7 +376,9 @@ export function mountTts(body, host) {
   function paintControls() {
     cc.textContent = `${txt.value.length.toLocaleString()} / ${MAX}`;
     $("#spv").textContent = `${S.speed}×`;
-    $("#cav").textContent = calmLabel(S.calm);
+    paintEngNote();
+    paintEngineState();
+    paintLangTip();
     const left = freeLeft(), spent = left !== null && left <= 0;
     if (spent) upsell("out"); else if (upsellShown === "out") upsell(null);
     if (guest && spent && promptOn !== "guest_limit" && !promptClosed.has("guest_limit")) prompt("guest_limit");
@@ -330,7 +394,7 @@ export function mountTts(body, host) {
     const rh = $("#resHead"); if (rh) rh.hidden = !S.results.length;
   }
   body.addEventListener("input", (e) => {
-    if (e.target && e.target.id === "mineQ") { mineQuery = e.target.value; const pos = e.target.selectionStart; renderVoices(); const q = $("#mineQ"); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }
+    if (e.target && e.target.id === "mineQ") { if (tab === "studio") studioQuery = e.target.value; else mineQuery = e.target.value; const pos = e.target.selectionStart; $("#voices").scrollTop = 0; renderVoices(); const q = $("#mineQ"); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }
   });
   txt.addEventListener("input", () => {
     S.text = txt.value;
@@ -400,12 +464,31 @@ export function mountTts(body, host) {
     paintEngNote();
   }
 
+  /** The same for a main voice (or a cloned one): the engine if it isn't here yet, with real progress on the card, then the voice's own small file. */
+  async function prepareNeutts(r, voice) {
+    r.prep = "Getting ready…";
+    refresh(r);
+    const off = neutts.watch((st) => { if (st.state === "loading") { r.prep = st.cached ? "Starting…" : `Getting the voices ready: ${Math.min(99, Math.round(st.fraction * 100))}% (first time only)`; refresh(r); } });
+    try { await neutts.load(); }
+    catch (e) { fastError = friendlyNeuttsError(e); if (body.isConnected) renderVoices(); throw new Error(fastError); }
+    finally { off(); }
+    fastError = ""; S.fastError = "";
+    r.prep = "Preparing voice…"; refresh(r);
+    await neutts.ensureVoice(voice);
+  }
+
   async function generate() {
     if (S.busy) return;
+    const live = new LivePlayer(SR);
+    live.prime(); // inside the click: afterwards the browser wouldn't let sound start by itself
+    try { await make(live); } finally { if (!live.used) live.close(); }
+  }
+  async function make(live) {
     const text = txt.value.trim();
     if (!text) return toast("Write something to generate first.");
     if (!S.voice) return toast("Choose a voice first.");
     if (!(await host.ensureAccess())) return;
+    await loadVoices().catch(() => {}); // (pressed before the list of voices has arrived)
     const left = freeLeft();
     if (guest) { // the limit is explained, with the next step, and the text stays where it is
       if (left <= 0) return prompt("guest_limit");
@@ -418,9 +501,10 @@ export function mountTts(body, host) {
     const voice = S.voice;
     const saved = voice.kind === "cloned" ? S.cloned.find((v) => v.id === voice.id) : null;
     if (voice.kind === "cloned" && !saved) return toast("That cloned voice is no longer saved.");
-    const eng = engineOf(voice); // ENGINE_PHONON (fast, library voices) or ENGINE_POCKET (cloned voices, and the classic built-in voices)
-    const lv = eng === ENGINE_PHONON ? voiceById(voice.name) : null;
-    if (eng === ENGINE_PHONON && !lv) return toast("That voice isn’t in the library any more. Pick another one.");
+    const eng = engineNow(); // ENGINE_NEUTTS (the main voices and cloned voices), ENGINE_PHONON, or ENGINE_POCKET (voices cloned before, and the classic ones)
+    const lv = voice.kind === "builtin" && eng !== ENGINE_POCKET ? voiceById(voice.name) : null;
+    const nv = eng === ENGINE_NEUTTS && (lv || saved) ? asVoice({ lv, saved }) : null; // the voice as NeuTTS takes it
+    if (eng !== ENGINE_POCKET && !lv && !saved) return toast("That voice isn’t in the library any more. Pick another one.");
     const want = saved ? saved.language : S.language; // the classic engine speaks a clone in the language it was cloned in
 
     // a free account takes the characters from this week's allowance first (the server decides; given back if it fails or is cancelled)
@@ -458,9 +542,12 @@ export function mountTts(body, host) {
     withDelete(r);
     r.onCancel = () => {
       r.cancelled = true;
-      if (eng === ENGINE_PHONON) phonon.stop();
+      if (eng === ENGINE_NEUTTS) neutts.stop();
+      else if (eng === ENGINE_PHONON) phonon.stop();
       else engine.stop();
+      live.pause();
     };
+    r.live = live; live.used = true;
     S.results.unshift(r);
     liveViews.set(r.id, mountResult(results, r, { prepend: true }));
     const cardEl = results.querySelector(`[data-id="${r.id}"]`);
@@ -473,20 +560,28 @@ export function mountTts(body, host) {
       if (eng === ENGINE_POCKET) {
         // the classic engine loads only now, when a cloned (or classic) voice is actually used
         if (!engine.ready || engine.language !== want) { r.prep = "Loading the classic voice engine…"; refresh(r); }
-        if (!(await host.ensurePocket(want))) throw new Error("The voice engine didn’t start.");
+        if (!(await host.ensurePocket(want, (p) => { r.prep = `Loading the classic voice engine: ${Math.round(p * 100)}%`; refresh(r); }))) throw new Error("The voice engine didn’t start.");
         if (saved) await engine.useSaved(saved);
+      } else if (eng === ENGINE_NEUTTS) {
+        await prepareNeutts(r, nv);
       } else {
         await preparePhonon(r, lv);
       }
       r.prep = null;
       if (r.cancelled) throw new Error("cancelled");
 
-      const chunks = splitText(text);
+      const chunks = splitText(text, eng === ENGINE_NEUTTS ? pieceSize(lv ? lv.lang : saved.language) : undefined);
       const total = chunks.reduce((a, c) => a + c.length, 0);
       const K = calmSettings(S.calm);
       if (eng === ENGINE_POCKET) engine.setParams(K);
       // One piece after another on ONE engine (the way it has always sounded best: each piece is spoken whole, in order).
-      const synth = eng === ENGINE_PHONON
+      const seed = (Math.random() * 2 ** 32) >>> 0, spoken = []; // one take: the same seed for every piece, so the delivery doesn't change half-way
+      const speed = Math.min(2, Math.max(0.5, S.speed)), asItComes = Math.abs(speed - 1) < 0.02; // (another speed is worked out a piece at a time)
+      let heardAt = 0, heardFrom = 0; // how fast it is being made, counted from the first sound
+      let from = 0, autoplay = true; // where this piece starts in the finished audio, in seconds
+      const synth = eng === ENGINE_NEUTTS
+        ? (chunk, cb) => speakPiece(chunk, { voice: nv, seed }, cb, (w) => spoken.push({ text: w.text, start: from + w.start / speed, end: from + w.end / speed }))
+        : eng === ENGINE_PHONON
         ? async (chunk, cb) => { const st = await phonon.synth(chunk, { voice: voice.name, temperature: phononTemperature(S.calm) }, cb); if (st && st.cancelled) throw new Error("cancelled"); }
         : (chunk, cb) => engine.generate(chunk, voice.kind === "cloned" ? "custom" : voice.name, cb);
       const gap = new Int16Array(Math.round(SR * K.gap));
@@ -508,6 +603,10 @@ export function mountTts(body, host) {
           if (firstAudioMs === null) firstAudioMs = Math.round(performance.now() - pressedAt);
           bufs.push(data);
           produced += data.length / SR;
+          if (asItComes) live.push(data);
+          // it starts by itself as soon as it is certain to keep ahead of the listener
+          if (autoplay && !heardAt) { heardAt = performance.now(); heardFrom = live.seconds; }
+          if (autoplay && live.seconds > 1.2 && !r.cancelled) { const rate = (live.seconds - heardFrom) / ((performance.now() - heardAt) / 1000 || 1); if (rate > 1.2 || (rate > 1.03 && live.seconds > 5)) { autoplay = false; live.play(); } }
           const within = Math.min(0.97, produced / expected);
           const p = Math.min(0.995, (doneChars + within * chunks[i].length) / total);
           r.pct = Math.max(r.pct, p);
@@ -526,8 +625,11 @@ export function mountTts(body, host) {
         for (const b of bufs) { raw.set(b, o); o += b.length; }
         rawSec += len / SR;
         rawWords += words(chunks[i]);
-        parts.push(toInt16(stretch(raw, Math.min(2, Math.max(0.5, S.speed)))));
-        if (i < chunks.length - 1) parts.push(gap);
+        const piece = stretch(raw, speed);
+        if (!asItComes) live.push(piece);
+        parts.push(toInt16(piece));
+        if (i < chunks.length - 1) { parts.push(gap); live.push(new Float32Array(gap.length)); }
+        from += (piece.length + gap.length) / SR;
         doneChars += chunks[i].length;
         r.pct = Math.max(r.pct, doneChars / total);
         refresh(r);
@@ -540,14 +642,16 @@ export function mountTts(body, host) {
       r.seconds = seconds;
       r.peaks = peaks(parts, 90);
       r.filename = `kuku-${r.voiceLabel.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}.wav`;
+      r.words = spoken.length ? spoken : null;
       r.pct = 1;
+      live.end();
       r.status = "done";
       refresh(r);
       // tell the server it happened (just a count, for the Account page): never the text or the audio
       if (!guest) api.post("/api/usage/device", { id: reservation || r.id, chars: text.length, seconds: Math.round(seconds) }).catch(() => {});
       reservation = null; // (kept: it was used)
       r.chars = text.length;
-      track("generate_completed", { voice_id: voice.kind === "cloned" ? "cloned" : voice.name, chars: text.length, ms_to_first_audio: firstAudioMs === null ? undefined : firstAudioMs, engine: eng === ENGINE_PHONON ? "phonon" : "pocket", tier: tier() });
+      track("generate_completed", { voice_id: voice.kind === "cloned" ? "cloned" : voice.name, chars: text.length, ms_to_first_audio: firstAudioMs === null ? undefined : firstAudioMs, engine: eng, tier: tier() });
       if (isFree() && ctx.free && ctx.free.remaining > 0 && ctx.free.remaining <= ctx.free.weekly * 0.4 && !upsellShown) upsell("after");
       offerPopup("generation", "tts"); // free users: the sale / the owner's code, if there is one (offer.js decides; nothing for plan holders) // most of the week is used: say what Basic changes, once
       // keep it in this browser (the last five), so a reload or a closed tab doesn't lose it
@@ -589,7 +693,7 @@ export function mountTts(body, host) {
   // the library's voice list (a small file from this site), your studio's list changing, and a sample starting or stopping
   function startList() {
     loadVoices().then(
-      () => { catalogState = "ready"; if (body.isConnected) { renderVoices(); paintControls(); } },
+      () => { catalogState = "ready"; if (body.isConnected) { renderVoices(); paintControls(); warm(); } },
       (e) => { catalogState = "error"; catalogError = e.message || "The voice list couldn’t be loaded."; if (body.isConnected) renderVoices(); }
     );
   }
@@ -599,6 +703,8 @@ export function mountTts(body, host) {
   if (catalogState === "loading") startList();
   renderVoices();
   paintControls();
+  const offEngine = neutts.watch((st) => { if (body.isConnected) paintEngineState(st); });
+  warm();
 
   return {
     refreshVoices() { renderVoices(); paintControls(); }, // the saved cloned voices finished loading
@@ -606,6 +712,7 @@ export function mountTts(body, host) {
     setText(v) { txt.value = v; S.text = v; fit(); paintControls(); },
     destroy() {
       setDownloadGate(null);
+      offEngine();
       offSample();
       window.removeEventListener("kuku:myvoices", onMine);
       stopAllPlayback();

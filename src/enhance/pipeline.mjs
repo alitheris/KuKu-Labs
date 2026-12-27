@@ -1,6 +1,7 @@
 // pipeline.mjs — the whole Voice Enhancer chain, from a decoded recording to a finished one.
 //
-//   measure → hum notch → DeepFilterNet3 (noise + room) → clarity EQ → de-ess → leveler → loudness + limiter → measure
+//   measure → hum notch → DeepFilterNet3 (noise + room) → quieter pauses → tone matching → clarity EQ → de-ess
+//   → leveler → compressor → loudness + limiter → measure
 //
 // Input is mono 48 kHz Float32. It works in place on what it is given, so a long recording is never copied more than needed.
 import * as D from "./dsp.mjs";
@@ -71,12 +72,16 @@ export async function runPipeline(pcm, options, ctx) {
   if (cancelled()) throw new Error("cancelled");
 
   onProgress("polish", 0.05);
-  D.clarityEq(audio, o.clarity); // always removes rumble; adds studio tone in proportion to `clarity`
+  stats.pauses = D.quietPauses(audio, { reduceDb: 14 * o.strength });
+  stats.tone = D.toneMatch(audio, { amount: Math.min(1, o.clarity * 1.3) });
+  onProgress("polish", 0.15);
+  D.clarityEq(audio, o.clarity * 0.7); // always removes rumble; adds studio tone in proportion to `clarity`
   onProgress("polish", 0.25);
   stats.deEss = o.deEss > 0 ? D.deEss(audio, { amount: o.deEss }) : { maxReductionDb: 0 };
   onProgress("polish", 0.5);
   const lv = LEVELER[o.leveler];
   stats.leveler = lv.amount > 0 ? D.leveler(audio, lv) : { moved: 0 };
+  stats.compress = D.compress(audio, { amount: lv.amount * 0.8 });
   onProgress("polish", 0.7);
   if (o.loudness !== null) stats.normalize = D.normalizeLoudness(audio, o.loudness, { ceilingDb: -1 });
   else if (o.peakNormalize) stats.normalize = { gainDb: D.normalizePeak(audio, -1) };

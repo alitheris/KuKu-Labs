@@ -40,7 +40,7 @@ const BODIES = {
         <div style="position:relative;margin-top:16px;height:130px;border-radius:16px;background:#fbfbfd;border:1px solid rgba(0,0,0,.07);overflow:hidden;padding:0 8px;display:flex;align-items:center;gap:2px">${bars(90, 4, 12)}
           <div style="position:absolute;left:0;top:0;bottom:0;width:13.3%;background:rgba(245,245,247,.72)"></div>
           <div style="position:absolute;right:0;top:0;bottom:0;width:60%;background:rgba(245,245,247,.72)"></div>
-          <div style="position:absolute;left:13.3%;width:26.7%;top:0;bottom:0;border:2px solid #1d1d1f;border-radius:10px;background:rgba(0,102,255,.07)"></div></div>
+          <div style="position:absolute;left:13.3%;width:26.7%;top:0;bottom:0;border:2px solid #1d1d1f;border-radius:10px;background:rgba(0,0,0,.06)"></div></div>
         <div style="margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:20px">
           <div><div class="rowb"><span>Start</span><span class="rv">0:04</span></div><input type="range" min="0" max="29" value="4" disabled></div>
           <div><div class="rowb"><span>End</span><span class="rv">0:12</span></div><input type="range" min="1" max="30" value="12" disabled></div></div>`)}

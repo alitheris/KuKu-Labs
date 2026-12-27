@@ -71,7 +71,7 @@ test("the per-generation limit is the same everywhere: “up to N characters” 
 test("the Basic price is the same everywhere: $10 a month, $100 a year (and US$10 / US$100 in the Terms)", () => {
   none(offenders(/(?<![\w.])(?:US)?\$(\d+(?:\.\d\d)?)\s*(?:a|per|every|\/)\s*month\b/gi, (m, t) => {
     const ctx = t.slice(Math.max(0, m.index - 160), m.index + 40);
-    return m[1] === String(FACTS.monthlyCents / 100) || (m[1] === String(FACTS.proMonthlyCents / 100) && /Pro\b|pro_monthly|Subscribe/i.test(ctx)) || /about|first month|referr|affiliate|coupon|instead of|sale|\$8\.33|ElevenLabs|Murf|Creator, \$228|per-character|Popular \$\d+ \$\d+ a month a year|cloud voice \$\d+ \$\d+ a month a year/i.test(ctx);
+    return m[1] === String(FACTS.monthlyCents / 100) || (m[1] === String(FACTS.proMonthlyCents / 100) && /Pro\b|pro_monthly|Subscribe/i.test(ctx)) || /about|first month|referr|affiliate|coupon|instead of|sale|\$8\.33|ElevenLabs|Murf|Creator, \$228|per-character|Recommended \$\d+ \$\d+ a month a year|cloud voice \$\d+ \$\d+ a month a year/i.test(ctx);
   }), "a different monthly price");
   none(offenders(/(?<![\w.])(?:US)?\$(\d+(?:\.\d\d)?)\s*(?:a|per|every|\/)\s*year\b/gi, (m, t) => {
     const ctx = t.slice(Math.max(0, m.index - 160), m.index + 40);
@@ -95,7 +95,8 @@ test("the structured data carries the same prices (search engines read these)", 
 
 test("the Voice Enhancer is free and unlimited everywhere, up to " + TOKENS.ENH_MIN + " minutes a recording: no monthly quota survives", () => {
   none(offenders(/\b\d+\s+(?:recordings\s+)?a month\s*\((?:each\s+)?up to|\b5 free a month\b|enhance \d+ recordings a month|(?<!\$)\b(?:30|40) a month\b[^.]{0,40}(?:Voice Enhancer|Basic)|up to 10 minutes long; the Basic plan|ENHANCE_LIMITS|apply the monthly allowance|\(monthly allowance\)/gi), "an enhancer quota that doesn't exist");
-  none(offenders(/(?:recordings?|each|audio)[^.]{0,30}up to (\d+) minutes/gi, (m) => m[1] === TOKENS.ENH_MIN), "a different recording length");
+  none(offenders(/(?:recordings?|each|audio)[^.]{0,30}up to (\d+) minutes/gi, (m, t) => m[1] === TOKENS.ENH_MIN || (m[1] === TOKENS.GUEST_ENH && /without an account|no account/i.test(t.slice(Math.max(0, m.index - 80), m.index + m[0].length + 60)))), "a different recording length"); // (the shorter limit only where it says it is the one without an account)
+  assert.strictEqual(cfg.GUEST.enhanceMaxSeconds, FACTS.guestEnhanceMinutes * 60);
   assert.strictEqual(cfg.enhanceInfo({}, 0).unlimited, true); assert.strictEqual(cfg.ENHANCE_MAX_SECONDS, FACTS.enhanceMaxMinutes * 60);
 });
 
@@ -117,9 +118,9 @@ test("the privacy policy doesn't deny the analytics cookies it lists", () => {
 });
 
 test("the tools that don't exist yet are not in the navigation (Studio sidebar, home page)", () => {
-  const studio = fs.readFileSync(path.join(ROOT, "public/assets/js/studio.js"), "utf8"), home = fs.readFileSync(path.join(ROOT, "public/assets/js/home.js"), "utf8"), shell = fs.readFileSync(path.join(ROOT, "public/assets/js/shell.js"), "utf8");
+  const studio = fs.readFileSync(path.join(ROOT, "public/assets/js/studio.js"), "utf8"), home = ["home.js", "home-view.js"].map((f) => fs.readFileSync(path.join(ROOT, "public/assets/js", f), "utf8")).join("\n"), shell = fs.readFileSync(path.join(ROOT, "public/assets/js/shell.js"), "utf8");
   assert.ok(/TOOLS\.filter\(\(t\) => t\.live\)\.map/.test(studio) && !/class="soon">Soon</.test(studio), "the Studio sidebar lists live tools only");
-  assert.ok(/const TOOLS = ALL_TOOLS\.filter\(\(t\) => t\.live\)/.test(home), "the home page lists live tools only");
+  assert.ok(!/Thumbnail|coming soon/i.test(home), "the home page shows only tools that exist");
   const nav = shell.slice(shell.indexOf("export function navHtml"), shell.indexOf("export function footHtml"));
   assert.ok(!/soon/i.test(nav), "the top bar has no 'coming soon'");
   assert.ok(!/soon/i.test(strip(built.find(([n]) => n === "index.html")[1].split("<noscript>")[0])), "nothing in the home page's first frame says 'coming soon'");

@@ -55,7 +55,7 @@ function legalConfig(req) {
     priceYearly: `US$${PLANS.yearly.amountCents / 100}`,
     pricePro: `US$${PLANS.pro_monthly.amountCents / 100}`,
     priceProYearly: `US$${PLANS.pro_yearly.amountCents / 100}`,
-    updated: "October 30, 2026",
+    updated: "December 27, 2026",
   };
 }
 
@@ -132,12 +132,13 @@ const GUEST = {
   dailyChars: 1500,
   ipDailyGenerations: 12, // per address (a household or an office shares one), so clearing cookies doesn't reset the count
   ipDailyChars: 6000,
+  enhanceMaxSeconds: 5 * 60, // one recording in the Voice Enhancer (it runs on their own device, so how many isn't counted); an account handles 30 minutes
 };
 // What someone is making (asked once, on their first visit to the Studio): used to pick the starting script and voices.
 const USE_CASES = ["youtube", "shorts", "podcast", "audiobook", "ads", "course", "testing"];
 
 // ---- The Voice Enhancer ---------------------------------------------------------------------
-// Free and unlimited for everyone who is signed in, with a plan or without (it runs on the person's own device). Each run is still
+// Free and unlimited, with a plan or without (it runs on the person's own device). Without an account too, for shorter recordings (GUEST above). Each run is still
 // counted, per calendar month (UTC), only so the Account page can show how much was enhanced. One recording can be up to 30 minutes.
 const ENHANCE_MAX_SECONDS = 30 * 60;
 function monthBounds(now = Date.now()) {
@@ -222,12 +223,22 @@ function addMonths(timestamp, months) {
 const devMailLog = () => !emailConfig().configured && !configuredUrl().startsWith("https://") && !process.env.NETLIFY && process.env.NODE_ENV !== "production";
 const emailLoginEnabled = () => emailConfig().configured || devMailLog();
 
+/**
+ * NEUTTS_MODEL_URL: a folder on Hugging Face with the owner's own copy of the three NeuTTS files, for example
+ * https://huggingface.co/<you>/<repo>/resolve/main/ . Only Hugging Face: the pages' security policy lets the browser reach nothing else.
+ */
+function neuttsModelUrl() {
+  const u = String(process.env.NEUTTS_MODEL_URL || "").trim();
+  return /^https:\/\/huggingface\.co\/[\w.-]+\/[\w.-]+\/resolve\/[\w./-]+$/.test(u) ? u : "";
+}
+
 function publicConfig() {
   return {
     emailLoginEnabled: emailLoginEnabled(),
     cloudEnabled: !!String(process.env.SPEECHIFY_API_KEY || process.env.CLOUD_TTS_API_KEY || "").trim(), // premium cloud voices are set up
     cloud: { limits: CLOUD.limits, clones: CLOUD.clones, trial: CLOUD.trial, maxPerGeneration: CLOUD.maxPerGeneration, maxPerRequest: CLOUD.maxPerRequest, parallel: CLOUD.parallel }, // sign in with an emailed link or a password (beside Google)
-    guest: { maxChars: GUEST.maxChars, dailyGenerations: GUEST.dailyGenerations, dailyChars: GUEST.dailyChars }, // trying without an account
+    neuttsModelUrl: neuttsModelUrl(), // the owner's own copy of the voice model, tried before the public ones
+    guest: { maxChars: GUEST.maxChars, dailyGenerations: GUEST.dailyGenerations, dailyChars: GUEST.dailyChars, enhanceMaxSeconds: GUEST.enhanceMaxSeconds }, // trying without an account
     paymentsEnabled: stripeSettings().enabled, // true when people can pay for a plan online
     googleEnabled: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
     // people reach the owner by email only: the contact link is always a mailto: (a WhatsApp or other link in SUPPORT_CONTACT is ignored)

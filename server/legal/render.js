@@ -50,8 +50,8 @@ ${doc.noindex ? '<meta name="robots" content="noindex">' : ""}
 <div class="page">
   <div class="nav-wrap"><div class="nav">
     <a href="/" class="brand"><img src="/logo.svg" alt="" height="24" style="height:24px;width:auto"><span>${esc(c.name)}</span></a>
-    <div class="nav-links"><a href="/">Home</a><a href="/affiliate-program" class="nav-aff">Affiliate</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
-    <a href="/" class="nav-pill">Open ${esc(c.name)}</a>
+    <div class="nav-links"><a href="/voices">Voices</a><a href="/pricing">Pricing</a><a href="/affiliate-program">Affiliate</a></div>
+    <a href="/#/studio" class="nav-pill">Open Studio</a>
   </div></div>
 
   <main class="legal">

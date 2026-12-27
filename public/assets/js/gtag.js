@@ -16,6 +16,7 @@
   gtag("config", ID, { allow_google_signals: false, allow_ad_personalization_signals: false });
 
   function load() {
+    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return; // working on the site must not count as visits
     var s = document.createElement("script");
     s.async = true;
     s.src = "https://www.googletagmanager.com/gtag/js?id=" + ID;

@@ -115,12 +115,17 @@ export function mount(body, host) {
     err.hidden = !E.fileError;
     err.textContent = E.fileError;
   }
+  // without an account the server isn't asked: nothing is counted, and the limit is the one for guests
+  const quota = () => ctx.enhance || (ctx.user ? null : { maxSeconds: ((ctx.config && ctx.config.guest) || {}).enhanceMaxSeconds || 300, guest: true });
+  const tooLong = (secs, q) => `This recording is ${fmtTime(secs)} long. ${q.guest ? `Without an account the limit is ${Math.round(q.maxSeconds / 60)} minutes. Create a free account for recordings up to 30 minutes.` : `The Voice Enhancer handles recordings up to ${Math.round(q.maxSeconds / 60)} minutes.`}`;
   function paintQuota() {
-    const q = ctx.enhance, el = $("#enQuota");
+    const q = quota(), el = $("#enQuota");
     if (!q) { el.innerHTML = ""; return; }
     const mins = Math.round(q.maxSeconds / 60);
     el.innerHTML = `<span class="tag on">Free · unlimited</span>
-      <span>Enhance as many recordings as you like, up to ${mins} minutes each.</span>`;
+      <span>Enhance as many recordings as you like, up to ${mins} minutes each.${q.guest ? ` <a href="#/login" id="enLogin">Free account: up to 30 minutes</a>` : ""}</span>`;
+    const li = el.querySelector("#enLogin");
+    if (li) li.addEventListener("click", () => { try { sessionStorage.setItem("kuku_after_login", "#/studio?tool=enh"); } catch (e) { /* private mode */ } });
   }
   async function choose(file) {
     if (!file || E.phase === "running") return;
@@ -129,8 +134,8 @@ export function mount(body, host) {
     const secs = await probeDuration(file);
     if (E.file !== file) return;
     E.fileSeconds = secs;
-    const q = ctx.enhance;
-    if (secs && q && secs > q.maxSeconds + 2) E.fileError = `This recording is ${fmtTime(secs)} long. The Voice Enhancer handles recordings up to ${Math.round(q.maxSeconds / 60)} minutes.`;
+    const q = quota();
+    if (secs && q && secs > q.maxSeconds + 2) E.fileError = tooLong(secs, q);
     paintFile(); paintGo();
   }
   dz.addEventListener("click", () => { if (E.phase !== "running") input.click(); });
@@ -160,9 +165,11 @@ export function mount(body, host) {
     try {
       const { pcm, seconds } = await decodeToMono48k(E.file);
       if (E.cancelled) throw Object.assign(new Error("cancelled"), { code: "cancelled" });
-      const started = await api.post("/api/enhance/start", { seconds }); // may refuse: too long, or the allowance is used up
-      usageId = started.id;
-      ctx.enhance = started.enhance;
+      if (ctx.user) {
+        const started = await api.post("/api/enhance/start", { seconds }); // may refuse: too long, or the allowance is used up
+        usageId = started.id;
+        ctx.enhance = started.enhance;
+      } else if (seconds > quota().maxSeconds + 2) throw new ReadError(tooLong(seconds, quota())); // (a file that didn't say how long it is)
       E.label = E.engine.ready ? "Preparing…" : "Downloading the enhancer (first time only)…"; E.pct = 0.02; paintAll();
       await E.engine.load((p) => { E.pct = 0.02 + p * 0.1; E.label = "Downloading the enhancer (first time only)… " + Math.round(p * 100) + "%"; tick(); });
       if (E.cancelled) throw Object.assign(new Error("cancelled"), { code: "cancelled" });
@@ -179,7 +186,7 @@ export function mount(body, host) {
       const wav = new Blob([r.wav], { type: "audio/wav" });
       E.result = { blob: wav, url: URL.createObjectURL(wav), origUrl: URL.createObjectURL(E.file), stats: r.stats, before: r.before, after: r.after, name: E.file.name.replace(/\.[^.]+$/, ""), bytes: wav.size, downloaded: false, seconds: r.stats.durationSec, version: "after" };
       E.phase = "done"; E.pct = 1;
-      await ctx.refresh();
+      if (ctx.user) await ctx.refresh();
     } catch (e) {
       E.phase = "idle";
       if (usageId) { try { const c = await api.post("/api/enhance/cancel", { id: usageId }); ctx.enhance = c.enhance; } catch (_) { /* the count is fixed on the next refresh */ } }

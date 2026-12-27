@@ -5,6 +5,9 @@
 //   normalise  iterates gain + limiter until the integrated loudness hits the target
 //   leveler    slow, speech-gated volume riding: evens out loud and quiet passages
 //   clarity    "studio tone" EQ: removes boxiness, adds presence and air
+//   toneMatch  undoes what a microphone or room did to the voice's tone, measured against studio voices
+//   quietPauses turns down what is left of the room between phrases
+//   compress   gentle density, like a close microphone
 //   deEss      dynamic sibilance control
 //   humRemove  detects 50/60 Hz mains hum and notches it
 //   wavEncode  16-bit (TPDF-dithered) or 24-bit WAV
@@ -293,6 +296,102 @@ export function clarityStages(amount) {
   ];
 }
 export function clarityEq(x, amount) { filterInPlace(x, clarityStages(amount)); }
+
+// ------------------------------------------------------------------ tone matching (what the microphone did to the voice)
+// How speech energy is spread over the spectrum, in dB relative to the whole, measured on 102 studio-recorded voices: the range most of them
+// fall in (15th to 85th percentile). A voice inside the range is left alone; one outside it (muffled laptop, boomy room, tinny phone) is
+// brought back towards the edge it is past.
+const TONE = [
+  { lo: 120, hi: 250, min: -9.3, max: -3.0 }, { lo: 250, hi: 500, min: -6.2, max: -2.9 }, { lo: 500, hi: 1000, min: -11.1, max: -4.3 },
+  { lo: 1000, hi: 2000, min: -18.4, max: -9.9 }, { lo: 2000, hi: 4000, min: -24.1, max: -14.2 }, { lo: 4000, hi: 7000, min: -33.6, max: -22.8 },
+  { lo: 7000, hi: 11000, min: -35.4, max: -20.2 },
+];
+/** dB of each TONE band relative to all of them, over the frames that hold speech. Null when there is too little speech. */
+export function toneOf(x) {
+  const N = 2048, step = Math.max(2400, Math.floor(x.length / 1500)), frames = [];
+  for (let o = 0; o + N <= x.length; o += step) { let e = 0; for (let i = 0; i < N; i += 2) e += x[o + i] * x[o + i]; frames.push([o, e]); }
+  const loud = frames.map((f) => f[1]).sort((a, b) => b - a)[Math.floor(frames.length * 0.05)] || 0;
+  const use = frames.filter((f) => f[1] > loud * 0.003 && f[1] > 1e-7);
+  if (use.length < 12) return null;
+  const re = new Float64Array(N), im = new Float64Array(N), p = new Float64Array(N / 2);
+  for (const [o] of use) {
+    for (let i = 0; i < N; i++) { re[i] = x[o + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N)); im[i] = 0; }
+    fftPow2(re, im);
+    for (let k = 1; k < N / 2; k++) p[k] += re[k] * re[k] + im[k] * im[k];
+  }
+  const band = TONE.map(({ lo, hi }) => { let s = 0; for (let k = Math.ceil((lo * N) / FS); k < (hi * N) / FS; k++) s += p[k]; return s; });
+  const all = band.reduce((a, b) => a + b, 0);
+  return band.map((v) => 10 * Math.log10(Math.max(v, 1e-15) / all));
+}
+/** Corrects the tone in place. Returns the gains it used (dB per band). */
+export function toneMatch(x, { amount = 0.7, maxDb = 7, margin = 1.5 } = {}) {
+  const total = TONE.map(() => 0);
+  if (amount <= 0) return total;
+  for (let pass = 0; pass < 2; pass++) { // the bands overlap, so a second, smaller pass finishes the job
+    const t = toneOf(x);
+    if (!t) return total;
+    const stages = [];
+    TONE.forEach((b, i) => {
+      let g = t[i] > b.max + margin ? b.max + margin - t[i] : t[i] < b.min - margin ? b.min - margin - t[i] : 0;
+      if (g > 0 && t[i] < b.min - 22) g = 0; // nothing was recorded up there (a phone call): turning it up would only raise hiss
+      const most = b.lo >= 2000 ? 1.5 : 4; // the least and the most: missing treble is a dull microphone, but plenty of it is often just a bright voice
+      g = Math.max(-most - total[i], Math.min(maxDb - total[i], g * amount));
+      if (Math.abs(g) < 0.4) return;
+      total[i] += g;
+      stages.push(i === TONE.length - 1 ? biquad("highshelf", 7500, 0.7071, g) : biquad("peaking", Math.sqrt(b.lo * b.hi), 1.1, g));
+    });
+    if (!stages.length) break;
+    filterInPlace(x, stages);
+  }
+  return total;
+}
+
+// ------------------------------------------------------------------ pauses: what is left of the room between the words
+/**
+ * Turns the gaps between phrases down (never to silence, which sounds cut), after the noise model: a room's tail and faint breaths sit there.
+ * It opens 12 ms before a word starts and closes slowly after it ends, so no consonant is clipped.
+ */
+export function quietPauses(x, { reduceDb = 12, belowDb = 30 } = {}) {
+  const n = x.length, integ = integratedLufs(x);
+  if (reduceDb <= 0 || !isFinite(integ)) return { quieted: 0 };
+  const thr = dbToGain(integ - belowDb), soft = dbToGain(integ - belowDb - 14), floor = dbToGain(-reduceDb);
+  const H = 48, blocks = Math.ceil(n / H), env = new Float32Array(blocks);
+  let e = 0;
+  const fall = Math.exp(-H / (0.03 * FS));
+  for (let b = 0; b < blocks; b++) { let m = 0; for (let i = b * H; i < Math.min(n, (b + 1) * H); i++) { const v = Math.abs(x[i]); if (v > m) m = v; } e = m > e ? m : m + (e - m) * fall; env[b] = e; }
+  const AHEAD = 12, open = Math.exp(-H / (0.004 * FS)), close = Math.exp(-H / (0.14 * FS));
+  let g = 1, prev = 1, low = 0;
+  for (let b = 0; b < blocks; b++) {
+    let m = 0; for (let k = b; k <= Math.min(blocks - 1, b + AHEAD); k++) if (env[k] > m) m = env[k];
+    const want = m >= thr ? 1 : m <= soft ? floor : floor * Math.pow(1 / floor, Math.log(m / soft) / Math.log(thr / soft));
+    g = want + (g - want) * (want > g ? open : close);
+    if (g < 0.7) low++;
+    for (let i = 0; i < H && b * H + i < n; i++) x[b * H + i] *= prev + ((g - prev) * (i + 1)) / H;
+    prev = g;
+  }
+  return { quieted: low / blocks };
+}
+
+// ------------------------------------------------------------------ compressor (density: the "close microphone" sound)
+/** Gentle soft-knee compression of the words' own dynamics, relative to the speech's loudness. Returns the deepest reduction (dB). */
+export function compress(x, { amount = 0.5 } = {}) {
+  const integ = integratedLufs(x);
+  if (amount <= 0 || !isFinite(integ)) return { maxReductionDb: 0 };
+  const thr = integ + 2, slope = 0.5 * amount, knee = 8, att = Math.exp(-1 / (0.006 * FS)), rel = Math.exp(-1 / (0.11 * FS)), pw = Math.exp(-1 / (0.01 * FS));
+  let p = 0, red = 0, deepest = 0, g = 1;
+  for (let i = 0; i < x.length; i++) {
+    p = x[i] * x[i] + (p - x[i] * x[i]) * pw;
+    if ((i & 15) === 0) {
+      const over = 10 * Math.log10(p + 1e-12) - thr, want = over <= -knee / 2 ? 0 : over >= knee / 2 ? over * slope : (slope * (over + knee / 2) ** 2) / (2 * knee);
+      const c = want > red ? att : rel;
+      red = want + (red - want) * c ** 16;
+      if (red > deepest) deepest = red;
+      g = dbToGain(-red);
+    }
+    x[i] *= g;
+  }
+  return { maxReductionDb: deepest };
+}
 
 // ------------------------------------------------------------------ de-esser
 class Chain { // streaming biquad cascade: keeps its state between blocks

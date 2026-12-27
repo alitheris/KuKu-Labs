@@ -42,7 +42,7 @@ function renderFooter() {
   foot.innerHTML = footHtml({ signedIn: ctx.isIn(), spa: true });
 }
 function renderNav() {
-  navEl.innerHTML = navHtml({ signedIn: ctx.isIn(), spa: true, mark: logoSvg });
+  navEl.innerHTML = navHtml({ signedIn: ctx.isIn(), upgrade: !!ctx.user && !(ctx.plan && ctx.plan.active), spa: true, mark: logoSvg });
 }
 ctx.nav = () => { renderNav(); renderFooter(); };
 
@@ -71,12 +71,6 @@ document.addEventListener("click", (e) => {
   // an upgrade link outside the upgrade card (the Studio's badge, the free meter): which one was pressed
   const pw = e.target.closest("[data-pw]");
   if (pw) track("paywall_cta_clicked", { reason: "always_on", surface: pw.dataset.pw, price_shown: onSale("monthly") || regular("monthly") });
-  const tools = e.target.closest("#navTools");
-  if (tools && (location.hash || "#/") === "#/") {
-    e.preventDefault();
-    const t = document.getElementById("tools");
-    if (t) window.scrollTo({ top: t.offsetTop - 40, behavior: "smooth" });
-  }
 });
 
 // ---- scroll reveal ([data-r] elements fade and rise in) ----
@@ -124,7 +118,6 @@ function parseHash() {
   return { path: path.replace(/\/+$/, ""), params: new URLSearchParams(query) };
 }
 
-let studioOpened = false;
 async function route() {
   const { path, params } = parseHash();
   if (path === "terms" || path === "privacy" || path === "pricing") return location.replace("/" + path); // real pages now
@@ -139,23 +132,19 @@ async function route() {
     await ctx.pending;
   }
   if (NEEDS_USER.has(name) && !ctx.user) {
-    if (name === "buy") { try { sessionStorage.setItem("kuku_after_login", "#/buy"); } catch (e) { /* private mode */ } } // sign in, then carry on to buying
+    if (name === "buy") { const want = params.get("plan"); try { sessionStorage.setItem("kuku_after_login", "#/buy" + (/^(pro_)?(monthly|yearly)$/.test(want || "") ? `?plan=${want}` : "")); } catch (e) { /* private mode */ } } // sign in, then carry on to buying
     return location.replace("#/login");
   }
   if (ctx.user) {
     let next = null;
     try { next = sessionStorage.getItem("kuku_after_login"); sessionStorage.removeItem("kuku_after_login"); } catch (e) { /* private mode */ }
     // sign in, then carry on to what they were doing: buying, or the voice they were looking at
-    const back = /^#\/(buy|studio(\?tool=(tts|ctts|enh))?|voices(\/[\w-]+)?)$/.test(next || "") ? next : null;
+    const back = /^#\/(buy(\?plan=(pro_)?(monthly|yearly))?|studio(\?tool=(tts|ctts|enh|clone|cclone))?|voices(\/[\w-]+)?)$/.test(next || "") ? next : null;
     if (back && location.hash !== back) return location.replace(back);
   }
   if (name === "login" && ctx.user) return location.replace("#/studio");
 
   const token = ++routeToken;
-  // Opening the Studio on a fresh page: its first screen (Text to Speech) loads a voice model behind the loading screen. Show that screen
-  // now, before the Studio's own files arrive, so the visitor sees it at once instead of an empty page (the Studio takes it over, or away).
-  if (name === "studio" && !studioOpened) overlay.loading(0);
-  if (name === "studio") studioOpened = true;
   const page = await LOADERS[name]();
   if (token !== routeToken) return; // the person has already gone somewhere else
   if (current && current.destroy) current.destroy();

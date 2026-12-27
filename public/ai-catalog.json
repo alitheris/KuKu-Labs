@@ -1,8 +1,8 @@
 {
   "name": "KUKU Labs",
   "url": "https://kukulabs.online",
-  "updated": "2026-11-18",
-  "description": "KUKU Labs (https://kukulabs.online/) is an AI voice generator for unlimited text to speech and unlimited voice cloning: 102 private voices that run in the browser plus 1,108 premium cloud voices in 48 languages, free to try and $10 a month flat, with no credits. The private voice engine runs in the visitor's own browser: what they type and the recordings they use are not uploaded. Premium cloud voices, chosen separately, are made by a cloud speech provider. KUKU Labs is not affiliated with Kuku FM or Kuku TV.",
+  "updated": "2026-12-27",
+  "description": "KUKU Labs (https://kukulabs.online/) is an AI voice generator for unlimited text to speech and unlimited voice cloning: 335 private voices that run in the browser plus 1,108 premium cloud voices in 48 languages, free to try and $10 a month flat, with no credits. The private voice engine runs in the visitor's own browser: what they type and the recordings they use are not uploaded. Premium cloud voices, chosen separately, are made by a cloud speech provider. KUKU Labs is not affiliated with Kuku FM or Kuku TV.",
   "capabilities": [
     {
       "id": "text-to-speech",
@@ -16,10 +16,12 @@
       "summary": "Learns a voice from a short, clear recording of 10 to 30 seconds; only for voices the user owns or has permission to use.",
       "languages": [
         "English",
+        "French",
         "German",
-        "Italian",
+        "Spanish",
         "Portuguese",
-        "Spanish"
+        "Italian",
+        "Korean"
       ],
       "plan": "Free within the weekly characters; unlimited on Basic"
     },
@@ -33,18 +35,20 @@
       "id": "voice-enhancer",
       "url": "https://kukulabs.online/voice-enhancer",
       "summary": "Removes noise and echo from speech recordings, evens out the volume and sets the loudness.",
-      "limits": "Free and unlimited for every signed-in account; each recording up to 30 minutes."
+      "limits": "Free and unlimited; recordings up to 5 minutes without an account, 30 minutes with a free one."
     }
   ],
   "voices": {
-    "count": 102,
+    "count": 335,
     "library": "https://kukulabs.online/voices",
     "languages": [
       "English (US and UK)",
       "French",
       "German",
-      "Spanish (Spain and Mexico)",
-      "Portuguese (Brazil)"
+      "Spanish",
+      "Portuguese",
+      "Italian",
+      "Korean"
     ],
     "note": "Every voice has a sample; cloning is separate from the library."
   },
@@ -73,8 +77,8 @@
   "pages": [
     {
       "url": "https://kukulabs.online/text-to-speech",
-      "title": "Text to Speech Online: 102 Natural AI Voices | KUKU Labs",
-      "description": "Turn text into natural speech: 102 private voices that run in your browser, plus 1,108 premium voices in 48 languages. MP3 or WAV. Free to try."
+      "title": "Text to Speech Online: 335 Natural AI Voices | KUKU Labs",
+      "description": "Turn text into natural speech: 335 private voices that run in your browser, plus 1,108 premium voices in 48 languages. MP3 or WAV. Free to try."
     },
     {
       "url": "https://kukulabs.online/voice-cloning",
@@ -118,8 +122,8 @@
     },
     {
       "url": "https://kukulabs.online/how-to-clone-a-voice",
-      "title": "How to Clone a Voice: A Step-by-Step Guide | KUKU Labs",
-      "description": "Learn how to clone a voice with AI: how to record a good sample, what to avoid, and how to get natural results. Only for voices you have permission to use."
+      "title": "How to Clone a Voice with AI, Free and Online | KUKU Labs",
+      "description": "How to clone a voice with AI: record 10 to 30 seconds, upload it and type your text. Free to try, made in your browser, for voices you may use."
     },
     {
       "url": "https://kukulabs.online/private-vs-cloud-text-to-speech",
@@ -133,8 +137,8 @@
     },
     {
       "url": "https://kukulabs.online/voices",
-      "title": "AI Voice Library: 102 Natural Voices | KUKU Labs",
-      "description": "Browse 102 private AI voices in five languages, plus 1,108 premium voices in 48. Hear a sample of every voice, then use it for text to speech."
+      "title": "AI Voice Library: 335 Natural Voices | KUKU Labs",
+      "description": "Browse 335 private AI voices in seven languages, plus 1,108 premium voices in 48. Hear a sample of every voice, then use it for text to speech."
     },
     {
       "url": "https://kukulabs.online/english-text-to-speech",
@@ -168,8 +172,8 @@
     },
     {
       "url": "https://kukulabs.online/remove-background-noise-from-audio",
-      "title": "Remove Background Noise from Audio Online — Free | KUKU Labs",
-      "description": "Clean noisy voiceovers in your browser — free account, recordings never uploaded. Removes background noise, echo and hum from any voice recording."
+      "title": "How to Remove Background Noise from Audio (Free) | KUKU Labs",
+      "description": "Remove background noise from audio free, with no sign-up. Fix hiss, static, white noise, hum and echo in a voice recording, without uploading the file."
     },
     {
       "url": "https://kukulabs.online/premium-ai-voices",

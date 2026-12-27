@@ -1,21 +1,21 @@
 # KUKU Labs — full reference
 
-> KUKU Labs (https://kukulabs.online/) is an AI voice generator for unlimited text to speech and unlimited voice cloning: 102 private voices that run in the browser plus 1,108 premium cloud voices in 48 languages, free to try and $10 a month flat, with no credits. It also has a free voice enhancer and a multitrack voice editor. KUKU Labs is not affiliated with Kuku FM or Kuku TV. Updated 2026-11-14.
+> KUKU Labs (https://kukulabs.online/) is an AI voice generator for unlimited text to speech and unlimited voice cloning: 335 private voices that run in the browser plus 1,108 premium cloud voices in 48 languages, free to try and $10 a month flat, with no credits. It also has a free voice enhancer and a multitrack voice editor. KUKU Labs is not affiliated with Kuku FM or Kuku TV. Updated 2026-12-27.
 
 ## Facts
-- Private voices: 102, in English (US and UK), French, German, Spanish and Portuguese. They run in the browser; text is not uploaded.
+- Private voices: 335, in English (US and UK), French, German, Spanish, Portuguese, Italian and Korean. They run in the browser; text is not uploaded.
 - Premium cloud voices: 1,108, with native speakers in 45 languages; every voice reads 48 languages. Premium cloud voices (more than a thousand voices, 48 languages) come with a plan: Basic includes 100,000 cloud characters a month and Pro ($50 a month) includes 2,000,000, for cloud text to speech and cloud voice cloning together. A free account can try the premium voices once, with 1,000 characters. Cloud voices send the text to our cloud speech provider; the private voices run on the device and stay unlimited.
 - Price: free up to 5,000 characters a week (as many generations as you like), then the Basic plan at $10 a month or $100 a year; Pro $50 a month or $500 a year. Full plans: https://kukulabs.online/pricing.md
 - Trying it: No account is needed to try it: 3 voiceovers a day, up to 500 characters each.
-- Voice Enhancer: The Voice Enhancer is free and unlimited for every signed-in account, with or without a plan. Each recording can be up to 30 minutes long.
+- Voice Enhancer: The Voice Enhancer is free and unlimited. Recordings can be up to 5 minutes long without an account, and up to 30 minutes with a free one.
 
 ## Text to speech that sounds human.
 URL: https://kukulabs.online/text-to-speech
-KUKU Labs is an online text to speech studio. Paste your text, choose one of 102 private voices (they run in your browser, so your text isn’t uploaded) or 1,108 premium cloud voices in 48 languages, and download MP3 or WAV. 5,000 characters a week are free; Basic is $10 a month.
+KUKU Labs is an online text to speech studio. Paste your text, choose one of 335 private voices (they run in your browser, so your text isn’t uploaded) or 1,108 premium cloud voices in 48 languages, and download MP3 or WAV. 5,000 characters a week are free; Basic is $10 a month.
 - Q: Is text to speech on KUKU Labs free?
   A: Yes, up to a point. Without an account you can make 3 voiceovers a day, up to 500 characters each. A free account gets 5,000 private-voice characters every week, in as many generations as you like, plus 1,000 premium-voice characters once. Basic ($10 a month, or $100 a year, renewing until you cancel) makes private generations unlimited, up to 10,000 characters each, and adds 100,000 premium characters a month.
 - Q: Which languages and voices are available?
-  A: There are 102 private voices: English (US and UK), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus 12 English character voices. The 1,108 premium cloud voices speak 48 languages, including Italian, Urdu, Hindi and Arabic. Every voice has a sample you can hear first, and you can also clone your own voice.
+  A: There are 335 private voices: English (US and UK), French, German, Spanish, Portuguese, Italian and Korean, plus 12 English character voices. The 1,108 premium cloud voices speak 48 languages, including Urdu, Hindi and Arabic. Every voice has a sample you can hear first, and you can also clone your own voice.
 - Q: Is my text uploaded anywhere?
   A: Not with the private voices: they run in your browser and your text isn’t sent to our servers. The premium cloud voices are different: when you choose one, your text is sent to our cloud speech provider to make the audio.
 - Q: How long can the text be?
@@ -33,23 +33,23 @@ AI voice cloning learns a voice from a short, clear recording (about 10 to 30 se
 - Q: Can I clone someone else’s voice?
   A: Only with their clear permission. You must confirm that you have it before cloning, and you must not use a cloned voice to mislead people or to commit fraud. Our Terms explain the rules.
 - Q: Is my recording stored?
-  A: No. It is processed in your browser, and only the saved voice (a set of numbers, not audio) stays in your browser.
+  A: No. It is processed in your browser, and only the saved voice (a set of numbers and the words in the sample, not the audio) stays in your browser.
 - Q: Do I need a plan?
   A: No. A free account can clone a voice and speak with it, within its 5,000 characters a week. The Basic plan ($10 a month, or $100 a year, renewing until you cancel) makes private cloning unlimited.
 - Q: Why does cloning take longer than the built-in voices?
-  A: Cloning has more to do: it studies your recording, builds the voice, and then speaks with it, which takes more time than using a built-in voice. If you want a quick result, use one of the 102 built-in voices in Text to Speech.
+  A: Only the cloning step does: your browser downloads the cloning files, works out the words in your recording and builds the voice. After that your clone is used like any of the 335 built-in voices.
 - Q: What if I clear my browser data?
   A: Saved voices live in your browser, so clearing site data removes them. You can clone the voice again from a sample.
 
 ## Studio-grade clean-up for any voice.
 URL: https://kukulabs.online/voice-enhancer
-The Voice Enhancer cleans up speech recordings: it removes background noise and echo, evens out the volume and sets the loudness. It runs in your browser, so the recording is not uploaded. It is free and unlimited for everyone with a free account, with or without a plan.
+The Voice Enhancer cleans up speech recordings: it removes background noise and echo, evens out the volume and sets the loudness. It runs in your browser, so the recording is not uploaded. It is free and unlimited: up to 5 minutes a recording without an account, and up to 30 minutes with a free one.
 - Q: Is it really free?
-  A: Yes. The Voice Enhancer is free and unlimited for every signed-in account, with or without a plan. Each recording can be up to 30 minutes long.
+  A: Yes. The Voice Enhancer is free and unlimited. You can clean recordings up to 5 minutes long without an account, and up to 30 minutes with a free one.
 - Q: Is it the same as Adobe Podcast Enhance Speech?
   A: No. Adobe’s is a proprietary generative model. KUKU Labs uses the open DeepFilterNet3 model plus broadcast-style audio processing. It removes noise and much of the room sound very well, but it won’t rebuild a recording that is badly distorted or very echoey.
 - Q: Is my audio uploaded?
-  A: No. Everything happens in your browser. We only record that a run happened and how long the audio was, so your Account page can show it.
+  A: No. Everything happens in your browser. If you are signed in, we record that a run happened and how long the audio was, so your Account page can show it.
 - Q: What files can I use?
   A: WAV, MP3, M4A, FLAC and OGG recordings, and videos that contain sound. The result is mono, 48 kHz, downloadable as WAV or MP3.
 - Q: How long does it take?
@@ -69,9 +69,9 @@ The KUKU Labs Voice Editor is a free online multitrack audio editor for voiceove
 - Q: Can I edit audio I recorded myself?
   A: Yes. Drag in any WAV, MP3, M4A, OGG or FLAC file, or a video with sound, and edit it on the timeline like any other clip.
 
-## Free to try. Simple plans after that.
+## Simple plans. Start free.
 URL: https://kukulabs.online/pricing
-Try text to speech with no account, or create a free account and use the free tools straight away. Both plans make private text to speech and voice cloning unlimited, and add premium cloud voices in 48 languages: Basic ($10 a month) includes 100,000 cloud characters a month, Pro ($50 a month) includes 2,000,000. Plans renew automatically, and you can cancel any time.
+Unlimited private voiceovers and voice cloning from $10 a month. Cancel any time from your Account page.
 - Q: What do I get for free?
   A: 5,000 text-to-speech characters every week (as many generations as you like), voice cloning within those characters, and unlimited voice enhancing, each recording up to 30 minutes. You can also hear a sample of every voice in the Voice Library.
 - Q: What does Basic include?
@@ -141,27 +141,29 @@ KUKU Labs offers free voice cloning online: a free account can clone a voice fro
 - Q: How long a recording do I need?
   A: About 10 to 30 seconds of one person speaking clearly in a quiet room. A longer clean recording is fine: the clearest part is picked automatically.
 - Q: Which languages can a clone speak?
-  A: Private clones speak English, German, Italian, Portuguese and Spanish. Premium cloud clones speak 48 languages, including Urdu, Hindi and Arabic.
+  A: Private clones speak English, French, German, Spanish, Portuguese, Italian and Korean. Premium cloud clones speak 48 languages, including Urdu, Hindi and Arabic.
 - Q: How does it compare with ElevenLabs?
   A: ElevenLabs sells credits that every generation uses up. KUKU Labs Basic is a flat $10 a month with unlimited private cloning. See the full ElevenLabs alternative comparison.
 - Q: Can I clone someone else’s voice?
   A: Only with their clear permission. You confirm it each time you clone, and misleading or fraudulent use is not allowed under our Terms.
 
-## How to clone a voice, step by step.
+## How to clone a voice with AI
 URL: https://kukulabs.online/how-to-clone-a-voice
-A good clone starts with a good recording. This guide shows how to record a clean sample, clone it, and get natural-sounding speech, in a few minutes and without leaving your browser.
-- Q: How long should the sample be?
-  A: A clear recording of one speaker, ideally 10 to 30 seconds. Longer is fine if it is clean.
+To clone a voice, record 10 to 30 seconds of one person speaking in a quiet room, upload it to a voice cloning tool, confirm that you have permission, and type the text you want to hear. KUKU Labs makes the clone in your browser and works out the words in the recording by itself. A free account can speak 5,000 characters a week with it.
+- Q: How do I clone a voice for free?
+  A: Make a free KUKU Labs account, open Voice Cloning, add 10 to 30 seconds of clear speech and confirm that you may use the voice. A free account can speak 5,000 characters a week with its clones. Basic, $10 a month or $100 a year, makes private cloning unlimited.
+- Q: How long should the voice sample be?
+  A: 10 to 30 seconds of one person speaking clearly. A longer recording is fine: the clearest few seconds are picked for you.
+- Q: Do I have to type what is said in the recording?
+  A: No. The words are worked out on your device before the voice is cloned.
 - Q: Can I clone any voice?
   A: Only your own voice, or a voice whose owner has clearly agreed. You confirm this every time, and misuse can lead to your account being suspended.
-- Q: Is the clone free?
-  A: Yes. A free account can clone a voice and use it within its 5,000 characters a week. Basic, $10 a month or $100 a year, makes it unlimited.
 - Q: Where is my recording stored?
-  A: Nowhere on our side. It is processed in your browser and not uploaded. Only the saved voice is kept, in your browser.
+  A: Nowhere on our side. Private cloning processes it in your browser, and only the saved voice is kept there. Premium cloud cloning is separate and sends the recording to our cloud speech provider.
 
 ## Private vs cloud text to speech: how they differ.
 URL: https://kukulabs.online/private-vs-cloud-text-to-speech
-Private text to speech makes the audio in your browser, so your text isn’t uploaded; KUKU Labs has 102 private voices in five languages, unlimited on Basic. Cloud text to speech sends the text to a speech provider’s servers; KUKU Labs has 1,108 premium cloud voices in 48 languages, with a monthly character allowance.
+Private text to speech makes the audio in your browser, so your text isn’t uploaded; KUKU Labs has 335 private voices in seven languages, unlimited on Basic. Cloud text to speech sends the text to a speech provider’s servers; KUKU Labs has 1,108 premium cloud voices in 48 languages, with a monthly character allowance.
 - Q: Is private text to speech really private?
   A: Yes, for the private voices: the speech is made in your browser and your text isn’t uploaded to our servers. The premium cloud voices are different: they send the text to our cloud speech provider.
 - Q: Which sounds better?
@@ -183,11 +185,11 @@ You do not need a studio or a microphone to narrate a video. Here is a simple wo
 - Q: What if I want it to sound like me?
   A: Clone your own voice from a short recording. It works on a free account too.
 
-## 102 AI voices. Hear each one before you choose.
+## 335 AI voices. Hear each one before you choose.
 URL: https://kukulabs.online/voices
-English voices (American and British), French, German, Spanish and Portuguese voices, plus English character voices. Press play to hear a sample, open a voice for details, then use it for text to speech.
+Voices for English (US and UK), French, German, Spanish, Portuguese, Italian and Korean, sorted by the job: narration, stories, ads, lessons and assistants. Press play to hear one, then use it for text to speech.
 - Q: Which languages are in the library?
-  A: English (US and UK), French, German, Spanish (Spain and Mexico) and Portuguese (Brazil), plus a set of English character voices. Italian, Urdu, Hindi, Arabic and 40 more languages are in the premium cloud voices.
+  A: English (US and UK), French, German, Spanish, Portuguese, Italian and Korean, plus a set of English character voices. Urdu, Hindi, Arabic and many more languages are in the premium cloud voices, which read 48.
 - Q: Can I hear a voice before I use it?
   A: Yes. Every voice has a sample you can play here or in the app, without signing in.
 - Q: Is the library free?
@@ -199,7 +201,7 @@ American and British voices, from calm narrators to upbeat presenters. Hear each
 - Q: How many English voices are there?
   A: The library has 25 English voices: American and British, in a range of ages and styles.
 - Q: Can I clone a voice in English?
-  A: Voice cloning supports English, German, Italian, Portuguese and Spanish.
+  A: Private voice cloning works in English, French, German, Spanish, Portuguese, Italian and Korean.
 - Q: Is it free to try?
   A: Yes. Every account gets 5,000 free characters a week, with any private voice, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
 
@@ -209,7 +211,7 @@ French voices from France. Hear the sample of each voice first: how your own tex
 - Q: How many French voices are there?
   A: The library has 15 French voices from France, in a range of ages and styles.
 - Q: Can I clone a voice in French?
-  A: Private voice cloning does not support French yet (it supports English, German, Italian, Portuguese and Spanish). Premium cloud cloning, on Basic and Pro, speaks French.
+  A: Yes. Private voice cloning works in English, French, German, Spanish, Portuguese, Italian and Korean. Premium cloud cloning, on Basic and Pro, speaks French too.
 - Q: Is it free to try?
   A: Yes. Every account gets 5,000 free characters a week, with any private voice, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
 
@@ -219,7 +221,7 @@ German voices in different ages and styles. Hear the sample of each voice first,
 - Q: How many German voices are there?
   A: The library has 13 German voices, in a range of ages and styles.
 - Q: Can I clone a voice in German?
-  A: Voice cloning supports English, German, Italian, Portuguese and Spanish.
+  A: Private voice cloning works in English, French, German, Spanish, Portuguese, Italian and Korean.
 - Q: Is it free to try?
   A: Yes. Every account gets 5,000 free characters a week, with any private voice, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
 
@@ -229,7 +231,7 @@ Voices from Spain and from Mexico. Hear the sample of each voice first, then try
 - Q: How many Spanish voices are there?
   A: The library has 25 Spanish voices: some from Spain and some from Mexico.
 - Q: Can I clone a voice in Spanish?
-  A: Voice cloning supports English, German, Italian, Portuguese and Spanish.
+  A: Private voice cloning works in English, French, German, Spanish, Portuguese, Italian and Korean.
 - Q: Is it free to try?
   A: Yes. Every account gets 5,000 free characters a week, with any private voice, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
 
@@ -239,7 +241,7 @@ Brazilian Portuguese voices. Hear the sample of each voice first, then try a sho
 - Q: How many Portuguese voices are there?
   A: The library has 12 Portuguese voices from Brazil, in a range of ages and styles.
 - Q: Can I clone a voice in Portuguese?
-  A: Voice cloning supports English, German, Italian, Portuguese and Spanish.
+  A: Private voice cloning works in English, French, German, Spanish, Portuguese, Italian and Korean.
 - Q: Is it free to try?
   A: Yes. Every account gets 5,000 free characters a week, with any private voice, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
 
@@ -249,19 +251,25 @@ Voices with personality, for games, stories, animation and videos. Hear each sam
 - Q: How many character voices are there?
   A: The library has 12 English character voices.
 - Q: Can I clone a voice in character?
-  A: Voice cloning supports English, German, Italian, Portuguese and Spanish.
+  A: Private voice cloning works in English, French, German, Spanish, Portuguese, Italian and Korean.
 - Q: Is it free to try?
   A: Yes. Every account gets 5,000 free characters a week, with any private voice, in as many generations as you like. Basic is $10 a month or $100 a year, with unlimited generations of up to 10,000 characters each.
 
-## How to remove background noise from audio.
+## How to remove background noise from audio
 URL: https://kukulabs.online/remove-background-noise-from-audio
-To remove background noise from a speech recording, run it through a speech enhancer: it takes out steady noise and echo, evens out the volume and sets the loudness. KUKU Labs does this in your browser, so the recording is not uploaded. It is free and unlimited with a free account.
-- Q: Is the Voice Enhancer free?
-  A: Yes, completely. It is free and unlimited for everyone with an account, with or without a plan. Each recording can be up to 30 minutes long.
-- Q: Is my recording uploaded?
-  A: No. It is processed in your browser.
+To remove background noise from audio, open the recording in a noise removal tool, let it separate the voice from the noise, compare the result with the original, and save it as MP3 or WAV. KUKU Labs’ free Voice Enhancer does this in your browser. It works best on steady noise: hiss, white noise, static, fans and hum.
+- Q: How do I remove background noise from audio for free?
+  A: Open KUKU Labs’ Voice Enhancer, add the recording and press Enhance audio. It is free with no limit on how many recordings you clean: up to 5 minutes each without an account, and up to 30 minutes each with a free one.
+- Q: Can I remove background noise without uploading my file?
+  A: Yes. The Voice Enhancer runs in your browser, so the recording stays on your phone or computer.
+- Q: Can I remove background noise from a video?
+  A: Yes, from its sound. Add the video, download the cleaned audio as MP3 or WAV, and put it back under the picture in your video editor.
 - Q: Can it remove music or other voices?
-  A: It is made for cleaning up speech: noise, echo and uneven volume. It does not separate music or other speakers from a recording.
+  A: No. It is made for noise, echo and uneven volume. It does not separate music or other speakers from a recording.
+- Q: Will removing noise change how my voice sounds?
+  A: It can, especially when the noise was loud. Compare the result with the original, and try the Light touch preset if the voice sounds thin.
+- Q: What is the easiest background noise to remove?
+  A: Steady noise. In our December 2026 test, white noise dropped by 41 dB, static by 39 dB and a fan by 35 dB. Other people talking dropped by only 2 dB.
 
 ## 1,108 premium AI voices, in 48 languages.
 URL: https://kukulabs.online/premium-ai-voices

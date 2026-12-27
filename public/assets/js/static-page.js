@@ -5,6 +5,8 @@
     if (localStorage.getItem("kuku_in") !== "1") return;
     var pill = document.querySelector(".nav-pill");
     if (pill) { pill.textContent = "Open Studio"; pill.setAttribute("href", "/#/studio"); }
+    var login = document.querySelector(".nav-in");
+    if (login) login.remove();
   } catch (e) { /* private mode: nothing to do */ }
 })();
 
@@ -58,7 +60,7 @@
   var audio = null, current = null, token = 0, cache = {};
   function stop() {
     if (audio) { audio.pause(); audio = null; }
-    if (current) { current.textContent = "\u25B6 Hear sample"; current.setAttribute("aria-pressed", "false"); current = null; }
+    if (current) { current.textContent = current.getAttribute("data-label") || "\u25B6 Hear sample"; current.setAttribute("aria-pressed", "false"); current = null; }
   }
   btns.forEach(function (b) {
     if (!canOgg && b.getAttribute("data-format") !== "mp3") { // an older browser that can't play Ogg Opus: the app makes a short preview instead

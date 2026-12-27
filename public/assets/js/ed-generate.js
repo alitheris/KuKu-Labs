@@ -1,12 +1,14 @@
 // ed-generate.js — speech made inside the Voice Editor, with the same engines as Text to Speech, on this device:
-// the library voices with Phonon (fast), and cloned voices with the classic engine (Pocket TTS; it needs an active plan).
+// the main voices and voices cloned today with NeuTTS, the Phonon voices with Phonon, and older clones with the classic engine they were made for.
 // Free accounts use their weekly allowance here (the same 5,000 characters a week as in Text to Speech, kept by the server).
 import { api } from "./api.js";
 import { ctx } from "./ctx.js";
 import { phonon, friendlyError, loadProgress } from "./phonon.js";
 import { engine } from "./engine.js";
+import { neutts, friendlyNeuttsError } from "./neutts.js";
+import { asVoice, pieceSize, speakPiece } from "./neutts-speak.js";
 import { splitText, calmSettings, stretch, SR } from "./audio.js";
-import { phononLang, phononTemperature } from "./voices.js";
+import { phononLang, phononTemperature, engineOf, ENGINE_NEUTTS, ENGINE_PHONON } from "./voices.js";
 import { voiceFileUrl } from "./voice-catalog.js";
 import { toProjectRate } from "./ed-audio.js";
 
@@ -41,11 +43,17 @@ export async function generate({ text, voice, speed = 1, calm = 40, onStatus = (
   }
 
   let cancelled = false;
-  running = { cancel: () => { cancelled = true; if (voice.kind === "library") phonon.stop(); else engine.stop(); } };
+  const by = voice.kind === "library" ? voice.lv.engine || ENGINE_PHONON : engineOf({ kind: "cloned", engine: voice.saved.engine });
+  running = { cancel: () => { cancelled = true; if (by === ENGINE_NEUTTS) neutts.stop(); else if (by === ENGINE_PHONON) phonon.stop(); else engine.stop(); } };
   try {
-    const K = calmSettings(calm), chunks = splitText(text), total = chunks.reduce((s, c) => s + c.length, 0);
+    const K = calmSettings(calm), chunks = by === ENGINE_NEUTTS ? splitText(text, pieceSize(voice.lv ? voice.lv.lang : voice.saved.language)) : splitText(text), total = chunks.reduce((s, c) => s + c.length, 0);
     let say;
-    if (voice.kind === "library") {
+    if (by === ENGINE_NEUTTS) {
+      const off = neutts.watch((st) => { if (st.state === "loading") onStatus(`Getting the voices ready: ${Math.round(st.fraction * 100)}% (first time only)`, 0.02 + st.fraction * 0.08); });
+      try { await neutts.load(); } catch (e) { throw new Error(friendlyNeuttsError(e)); } finally { off(); }
+      const v = asVoice(voice), seed = Math.floor(Math.random() * 1e9); // one seed for the whole text: every piece sounds alike
+      say = async (chunk, cb) => { try { await speakPiece(chunk, { voice: v, seed }, cb); } catch (e) { throw e.message === "cancelled" ? e : new Error(friendlyNeuttsError(e)); } };
+    } else if (by === ENGINE_PHONON) {
       const lang = phononLang(voice.lv);
       try {
         if (!phonon.isLoaded(lang)) await phonon.load({ lang, onProgress: (p) => { const lp = loadProgress(p); onStatus(lp.text, 0.02 + lp.fraction * 0.08); } });

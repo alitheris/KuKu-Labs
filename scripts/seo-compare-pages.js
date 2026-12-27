@@ -141,3 +141,4 @@ module.exports = [
     priority: "0.8",
   },
 ];
+module.exports.CHECKED = CHECKED; // (the home page repeats one of these prices, with the same date)

@@ -14,6 +14,8 @@ const OUT = fs.mkdtempSync(path.join(os.tmpdir(), "kuku-seo-"));
 const pages = [...require("../scripts/seo-content"), ...require("../scripts/seo-cloud-pages"), ...require("../scripts/seo-compare-pages")]; // (the cloud voice pages are built from the catalog snapshot, which is in the repository)
 const SLUGS = pages.map((p) => p.slug);
 const VOICES = require("../scripts/seo-voices").voiceEntries();
+// every private voice: the library with a page each, and the packs served from this site
+const PRIVATE_COUNT = VOICES.length + JSON.parse(fs.readFileSync(path.join(__dirname, "../public/assets/lists/voice-packs.json"), "utf8")).packs.reduce((n, f) => n + JSON.parse(fs.readFileSync(path.join(__dirname, "../public", f), "utf8")).voices.length, 0);
 const VOICE_FILES = VOICES.map((v) => `voice/${v.slug}.html`);
 
 execFileSync("node", [path.join(ROOT, "scripts", "build-seo.js")], { env: { ...process.env, APP_URL: BASE, SEO_OUT: OUT }, stdio: "pipe" });
@@ -74,7 +76,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
   });
   await test("no broken internal links: every link on every generated page goes somewhere that exists", () => {
     const known = new Set(["/", "/privacy", "/terms", "/credits", "/affiliate-terms", ...SLUGS.map((s) => "/" + s), ...VOICES.map((v) => "/voice/" + v.slug), ...VOICES.filter((v) => v.engine === "donated").map((v) => v.sampleUrl)]); // (a donated sample is reached through this site: server/routes/voices.js)
-    for (const f of ALL_FILES) for (const m of read(f).matchAll(/href="(\/[^"]*)"/g)) { const href = m[1].split("?")[0]; if (href.startsWith("/#") || href.startsWith("/assets/") || known.has(href) || fs.existsSync(path.join(PUBLIC, href)) || fs.existsSync(path.join(PUBLIC, href + ".html"))) continue; /* (/editor is editor.html: Netlify and the server both serve it without the extension) */ assert.fail(`${f} links to ${href}, which doesn't exist`); }
+    for (const f of ALL_FILES) for (const m of read(f).matchAll(/href="(\/[^"]*)"/g)) { const [href, anchor] = m[1].split("?")[0].split("#"); if (anchor && href !== "/") { const to = path.join(OUT, href + ".html"); assert.ok(fs.existsSync(to) && fs.readFileSync(to, "utf8").includes(`id="${anchor}"`), `${f} links to ${m[1]}: there is no such place on that page`); } if (href.startsWith("/#") || href.startsWith("/assets/") || known.has(href) || fs.existsSync(path.join(PUBLIC, href)) || fs.existsSync(path.join(PUBLIC, href + ".html"))) continue; /* (/editor is editor.html: Netlify and the server both serve it without the extension) */ assert.fail(`${f} links to ${href}, which doesn't exist`); }
   });
   await test("speed: the home page preloads its first scripts and the font, hides the footer until there is content, and loads nothing from third-party font hosts", () => {
     const h = read("index.html"); assert.ok(h.includes('rel="modulepreload" href="/assets/js/app.js"') && h.includes('rel="modulepreload" href="/assets/js/home.js"') && h.includes('rel="modulepreload" href="/assets/js/shell.js"'));
@@ -142,12 +144,12 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
     for (const [slug, list] of Object.entries(by)) { const h = read(slug + ".html"); for (const v of list) assert.ok(h.includes(`data-voice="${v.id}"`), `${slug} misses ${v.slug}`); assert.ok(new RegExp(`The ${list.length} voices`).test(h), slug + " states how many voices it lists"); }
     assert.strictEqual(Object.values(by).reduce((n, l) => n + l.length, 0), VOICES.length);
   });
-  await test("language pages tell the truth about cloning (French is not supported) and tell people to listen before they choose", () => {
-    const fr = read("french-text-to-speech.html"); assert.ok(/does not support French yet/.test(fr), "the French page must not offer French cloning");
+  await test("language pages tell the truth about cloning (in every language the engine clones, French included) and tell people to listen before they choose", () => {
+    const fr = read("french-text-to-speech.html"); assert.ok(fr.includes(`Private voice cloning works in ${require("../server/utils/facts").TOKENS.CLONE_LANGS}`) && !/does not support French/.test(fr), "the French page offers French cloning");
     for (const l of ["french", "german", "spanish", "portuguese"]) assert.ok(/Hear (it|the sample)|listen/i.test(read(`${l}-text-to-speech.html`)), l + ": hear it first");
   });
   await test("llms.txt and robots.txt exist, list the real pages and facts, and nothing private", () => {
-    const t = read("llms.txt"); assert.ok(t.includes(`${VOICES.length} ready-made voices`) && t.includes("$10 a month or $100 a year") && t.includes(`${BASE}/unlimited-text-to-speech`));
+    const t = read("llms.txt"); assert.ok(t.includes(`${PRIVATE_COUNT} ready-made voices`) && t.includes("$10 a month or $100 a year") && t.includes(`${BASE}/unlimited-text-to-speech`));
     assert.ok(!/\/api\/|unsubscribe|affiliate bonus/i.test(t));
   });
   await test("the sample player is the safe kind: it fetches from the allowed host and plays from memory, with no inline script on any page", () => {
@@ -156,7 +158,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log(`  ✓ $
   });
   await test("ai-catalog.json is valid, and its prices and voice count are the real ones", () => {
     const c = JSON.parse(read("ai-catalog.json")), { PLANS } = require("../server/utils/config");
-    assert.strictEqual(c.url, BASE); assert.strictEqual(c.voices.count, VOICES.length);
+    assert.strictEqual(c.url, BASE); assert.strictEqual(c.voices.count, PRIVATE_COUNT);
     assert.deepStrictEqual([c.pricing.plans[0].monthly, c.pricing.plans[0].yearly], [PLANS.monthly.amountCents / 100, PLANS.yearly.amountCents / 100]);
     assert.ok(c.pages.length === SLUGS.length && c.pages.every((x) => x.url.startsWith(BASE + "/")) && c.capabilities.length === 4);
   });

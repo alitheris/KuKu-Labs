@@ -1,5 +1,5 @@
-// voice-sample.js — hear a voice before using it. Plays the official sample of a library voice (a short Ogg Opus clip from Hugging Face,
-// fetched once and kept). One sample plays at a time, anywhere on the site. Browsers that can't play Ogg Opus (older Safari) get a short sample
+// voice-sample.js — hear a voice before using it. Plays the sample of a library voice (a short clip, fetched once and kept: MP3 for the main
+// voices, Ogg Opus for the Phonon ones). One sample plays at a time, anywhere on the site. Browsers that can't play Ogg Opus (older Safari) get a short sample
 // made on the device with the voice itself instead (it loads the speech model once).
 import { sampleUrl, voiceFileUrl } from "./voice-catalog.js";
 
@@ -28,14 +28,15 @@ async function cachedFetch(u) {
   const r = await fetch(u, { mode: "cors" });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const blob = await r.blob();
-  try { if (cache) await cache.put(u, new Response(blob, { headers: { "content-type": "audio/ogg" } })); } catch (e) { /* storage full: fine */ }
+  try { if (cache) await cache.put(u, new Response(blob, { headers: { "content-type": blob.type || "audio/ogg" } })); } catch (e) { /* storage full: fine */ }
   return blob;
 }
 
 async function sampleBlob(v) {
   if (blobs.has(v.id)) return blobs.get(v.id);
   let blob;
-  if (canPlayOgg()) {
+  if (v.engine === "neutts") blob = new Blob([await cachedFetch(sampleUrl(v))], { type: "audio/mpeg" });
+  else if (canPlayOgg()) {
     const b = await cachedFetch(sampleUrl(v));
     blob = new Blob([b], { type: b.type && b.type.startsWith("audio/") ? b.type : "audio/ogg" }); // keep what the server says it is, else Ogg
   } else {

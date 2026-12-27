@@ -22,6 +22,20 @@ const VOICES = V.voiceEntries();
 // {{VOICES}} = how many voices the library has; {{N}} = how many are on that page: so the text can never fall behind the list
 const deep = (x, f) => (typeof x === "string" ? f(x) : Array.isArray(x) ? x.map((y) => deep(y, f)) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, deep(v, f)])) : x);
 const voicesOn = (pg) => (!pg.voices ? [] : pg.voices.all ? VOICES : VOICES.filter((v) => pg.voices.locales.includes(v.locale)));
+// The voice packs (public/assets/lists/voice-packs.json): the main voices, spoken by NeuTTS. Their lists are kept on this site even when the voices themselves aren't.
+if (!process.env.SEO_OUT) require("./studio-voices").build();
+const PACKV = (() => {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(PUBLIC, "assets/lists/voice-packs.json"), "utf8")).packs.flatMap((u) => {
+      const f = path.join(PUBLIC, u.replace(/^\//, ""));
+      if (!fs.existsSync(f)) return [];
+      const p = JSON.parse(fs.readFileSync(f, "utf8"));
+      return p.voices.map((v) => ({ ...v, sampleUrl: v.recording ? p.base + (v.preview || v.recording) : `${p.base}${v.id}.mp3` }));
+    });
+  } catch (e) { return []; }
+})();
+const { CHECKED } = require("./seo-compare-pages");
+const PRIVATE_COUNT = VOICES.length + PACKV.length; // every voice that runs on the visitor's device
 // The premium cloud voices (a snapshot of the real catalog: scripts/data/cloud-voices.json, refreshed with npm run build:cloud-voices).
 const CLOUDV = (() => { try { return require("./data/cloud-voices.json").voices || []; } catch (e) { return []; } })();
 // Without the catalog every page would say "0 premium voices" and the language pages would drop out of the sitemap (that went live once,
@@ -43,7 +57,7 @@ function cloudOn(pg) {
 const { fillDeep: fillFacts } = require("../server/utils/facts");
 const fillPage = (pg) => {
   const cl = cloudOn(pg);
-  return deep(pg, (t) => t.replace(/\{\{VOICES\}\}/g, VOICES.length).replace(/\{\{N\}\}/g, voicesOn(pg).length)
+  return deep(pg, (t) => t.replace(/\{\{VOICES\}\}/g, PRIVATE_COUNT).replace(/\{\{N\}\}/g, voicesOn(pg).length)
     .replace(/\{\{CN\}\}/g, cl.length).replace(/\{\{CN_F\}\}/g, cl.filter((v) => v.gender === "female").length).replace(/\{\{CN_M\}\}/g, cl.filter((v) => v.gender === "male").length)
     .replace(/\{\{CTOTAL\}\}/g, CLOUDV.length.toLocaleString("en-US")).replace(/\{\{CLANGS\}\}/g, CLANGS)
     .replace(/\{\{CTOTAL_FR\}\}/g, String(CLOUDV.length).replace(/\B(?=(\d{3})+(?!\d))/g, " ")).replace(/\{\{PRICE_M_FR\}\}/g, `${F.PRICE_M.replace(/^\$/, "")} $`));
@@ -53,14 +67,14 @@ const pages = [...require("./seo-content"), ...(CLOUDV.length ? fillFacts(requir
 const linkify = (t) => esc(t).replace(/\[([^\]]+)\]\((\/[a-z0-9\-\/#]*)\)/g, (m, a, h) => `<a href="${h}">${a}</a>`).replace(/\[([^\]]+)\]\((https:\/\/[a-z0-9.\-]+\.[a-z]{2,}(?:\/[a-zA-Z0-9\-\/._?=&;]*)?)\)/g, (m, a, h) => `<a href="${h}" rel="nofollow noopener" target="_blank">${a}</a>`); // [text](/page) and [text](https://source) in the copy become links
 const TODAY = new Date().toISOString().slice(0, 10);
 const INDEXNOW_KEY = "7c4f1d9e2b6a48c3a5e0f8d1b2c3e4f5"; // IndexNow (Bing, Yandex, Seznam…): a public key, served at /<key>.txt
-const SITE_UPDATED = "2026-11-14"; // the home page's last real change (move it when the home page's words change)
+const SITE_UPDATED = "2026-12-27"; // the home page's last real change (move it when the home page's words change)
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const esm = (file) => import("data:text/javascript;base64," + Buffer.from(fs.readFileSync(file, "utf8")).toString("base64"));
 const NAMES = Object.fromEntries(pages.map((p) => [p.slug, p.kicker.replace(/ · Coming soon/, "")]));
 NAMES.pricing = "Pricing";
 const BLURBS = {
-  "text-to-speech": "Natural speech from any text: private voices in five languages, premium voices in 48.",
+  "text-to-speech": "Natural speech from any text: private voices in seven languages, premium voices in 48.",
   "voice-cloning": "A reusable digital voice from a short sample.",
   "voice-enhancer": "Remove noise and echo, even out the volume, set the loudness.",
   "voice-editor": "A multitrack editor: arrange, trim and export your voices.",
@@ -110,7 +124,7 @@ ${extra}<script type="application/ld+json">${JSON.stringify({ "@context": "https
 }
 
 // One definition of the brand, word for word, everywhere an AI assistant or search engine reads about it (and apart from Kuku FM, a different company).
-const DEFINITION = `${SITE} (${BASE}/) is an AI voice generator for unlimited text to speech and unlimited voice cloning: ${VOICES.length} private voices that run in the browser plus ${CLOUDV.length.toLocaleString("en-US")} premium cloud voices in 48 languages, free to try and ${F.PRICE_M} a month flat, with no credits.`;
+const DEFINITION = `${SITE} (${BASE}/) is an AI voice generator for unlimited text to speech and unlimited voice cloning: ${PRIVATE_COUNT} private voices that run in the browser plus ${CLOUDV.length.toLocaleString("en-US")} premium cloud voices in 48 languages, free to try and ${F.PRICE_M} a month flat, with no credits.`;
 const NOT_KUKU_FM = `${SITE} is not affiliated with Kuku FM or Kuku TV.`;
 // The ONE "what's free, what's paid" table (both audits: the free tiers and limits were described four different ways). Every number comes
 // from server/utils/facts.js, which reads what the server enforces, so the table can't disagree with the checkout.
@@ -147,7 +161,7 @@ const OFFERS = [
   sub(String(FACTS.proYearlyCents / 100), "year", "Pro plan, yearly subscription (renews until cancelled)"),
 ];
 // What the app does, in plain words (read by search engines and AI assistants).
-const FEATURES = [`Text to speech with ${VOICES.length} private voices in five languages`, `${CLOUDV.length.toLocaleString("en-US")} premium cloud voices in 48 languages`, "Voice cloning from a short sample", "Voice Enhancer: removes noise and echo and evens out the volume", "Voice Editor: a multitrack audio editor", "MP3 and WAV downloads", "Private voices run in the browser (text not uploaded); premium voices run on a cloud speech provider"];
+const FEATURES = [`Text to speech with ${PRIVATE_COUNT} private voices in seven languages`, `${CLOUDV.length.toLocaleString("en-US")} premium cloud voices in 48 languages`, "Voice cloning from a short sample", "Voice Enhancer: removes noise and echo and evens out the volume", "Voice Editor: a multitrack audio editor", "MP3 and WAV downloads", "Private voices run in the browser (text not uploaded); premium voices run on a cloud speech provider"];
 const app = (name, description, url) => ({ "@type": "WebApplication", "@id": `${url}#app`, name, url, description, applicationCategory: "MultimediaApplication", operatingSystem: "Any (web browser)", browserRequirements: "A modern browser with WebAssembly", featureList: FEATURES, screenshot: `${BASE}/og-image.png`, offers: OFFERS, publisher: { "@id": `${BASE}/#org` } });
 
 async function main() {
@@ -158,6 +172,26 @@ async function main() {
   const NAV_STATIC = navHtml({ signedIn: false, spa: false, mark: mark(24) });
   const FOOT_STATIC = footHtml({ signedIn: false, spa: false });
 
+  // ---------------------------------------------------------------- the numbers the home page shows (site-facts.js)
+  // the voices on the home page: three for each kind of work, no voice twice
+  const { USES, usesOf, traits } = await esm(path.join(JS, "voices.js"));
+  const shownVoices = new Set();
+  const pickThree = (id) => { // a low, a middle and a high voice where there are, so the three can be told apart
+    const all = PACKV.filter((v) => v.lang === "en" && traits(v) && usesOf(v).includes(id) && !shownVoices.has(v.id));
+    const three = [/^(low|deep)/i, /^mid/i, /^high/i].map((re) => all.find((v) => re.test(traits(v)))).filter(Boolean);
+    const out = [...three, ...all.filter((v) => !three.includes(v))].slice(0, 3);
+    out.forEach((v) => shownVoices.add(v.id));
+    return out.map((v) => ({ id: v.id, name: v.name, traits: traits(v), sample: v.sampleUrl }));
+  };
+  const featured = ["narration", "story", "ads", "lesson"].map((id) => ({ id, label: USES.find((u) => u.id === id).label, voices: pickThree(id) })).filter((g) => g.voices.length);
+  const facts = {
+    voices: String(PRIVATE_COUNT), cloudVoices: CLOUDV.length.toLocaleString("en-US"), cloudLanguages: "48", freeChars: F.FREE_CHARS, maxChars: F.MAX_CHARS,
+    cloudBasic: F.CLOUD_BASIC, cloudPro: F.CLOUD_PRO, cloudTrial: F.CLOUD_TRIAL, clonesPro: F.CLOUD_CLONES_PRO, priceM: F.PRICE_M, priceY: F.PRICE_Y, saveY: F.SAVE_Y,
+    priceProM: F.PRICE_PRO_M, priceProY: F.PRICE_PRO_Y, saveProY: F.SAVE_PRO_Y, guestTries: F.GUEST_TRIES, guestChars: F.GUEST_CHARS, enhMin: F.ENH_MIN, checked: CHECKED, featured,
+  };
+  fs.mkdirSync(path.join(OUT, "assets", "js"), { recursive: true });
+  fs.writeFileSync(path.join(OUT, "assets", "js", "site-facts.js"), `// site-facts.js — written by scripts/build-seo.js. Don't edit: the limits and prices are in server/utils/config.js, the voices in public/assets/lists.\nexport const FACTS = ${JSON.stringify(facts, null, 2)};\n`);
+
   // ---------------------------------------------------------------- files to preload for the home page
   const imports = (f) => [...fs.readFileSync(path.join(JS, f), "utf8").matchAll(/(?:^|\n)\s*import\s+(?:[^"';]*?from\s+)?"\.\/([^"]+)"/g)].map((m) => m[1]);
   const seen = []; const walk = (f) => { if (seen.includes(f)) return; seen.push(f); imports(f).forEach(walk); };
@@ -166,34 +200,22 @@ async function main() {
 
   // ---------------------------------------------------------------- home page
   const homeTitle = `${SITE}: Unlimited AI Voice Generator & Text to Speech`;
-  const homeDesc = `Unlimited AI voiceovers for ${F.PRICE_M} a month: ${VOICES.length} private voices, ${CLOUDV.length.toLocaleString("en-US")} premium voices in 48 languages, voice cloning and a free voice enhancer.`;
+  const homeDesc = `Unlimited AI voiceovers for ${F.PRICE_M} a month: ${PRIVATE_COUNT} private voices, ${CLOUDV.length.toLocaleString("en-US")} premium voices in 48 languages, voice cloning and a free voice enhancer.`;
   const homeLd = [ORG, WEBSITE,
     { "@type": "WebPage", "@id": `${BASE}/#webpage`, url: `${BASE}/`, name: homeTitle, description: homeDesc, isPartOf: { "@id": `${BASE}/#website` }, about: { "@id": `${BASE}/#app` }, inLanguage: "en", dateModified: SITE_UPDATED },
     app(SITE, homeDesc, `${BASE}/`)];
-  const toolLinks = ["text-to-speech", "voice-cloning", "voice-enhancer", "voice-editor", "thumbnail-generator", "pricing"].map((s) => `<li><a href="/${s}"><b>${esc(NAMES[s])}</b></a> — ${esc(BLURBS[s])}</li>`).join("");
-  // every guide and language page, as plain links: crawlers that don't run JavaScript (many AI assistants' crawlers) find them from the home page
-  const exploreLinks = pages.filter((pg) => !["text-to-speech", "voice-cloning", "voice-enhancer", "voice-editor", "thumbnail-generator", "pricing"].includes(pg.slug)).map((pg) => `<li><a href="/${pg.slug}">${esc(pg.h1 || pg.title)}</a></li>`).join("");
-  const cl = (s) => pages.find((p) => p.slug === s);
-  const homeStatic = `<div class="home-static">
-  <section class="mk-hero"><div class="mk-in">
-    <p class="mk-kicker">AI voice generator · text to speech · voice cloning</p>
-    <h1>AI voiceovers without credit anxiety.</h1>
-    <p class="mk-lead">${esc(SITE)} is an online studio for AI voiceovers: text to speech with ${VOICES.length} private voices and ${CLOUDV.length.toLocaleString("en-US")} premium voices in 48 languages, voice cloning, a free voice enhancer and a multitrack voice editor. Private voices are unlimited on Basic (${F.PRICE_M} a month), with no credits; premium voices come with a monthly character allowance.</p>
-    <p class="mk-answer"><b>In short:</b> ${esc(SITE)} turns text into natural speech, with private voices in your browser or premium cloud voices. Try it with no account (${F.GUEST_TRIES} voiceovers a day), get ${F.FREE_CHARS} free characters a week and ${F.CLOUD_TRIAL} premium characters once with a free account, or make private voices unlimited with Basic (${F.PRICE_M} a month, including ${F.CLOUD_BASIC} premium cloud characters) or Pro (${F.PRICE_PRO_M} a month, ${F.CLOUD_PRO} cloud characters).</p>
-    <div class="mk-cta"><a class="btn-dark" href="#/studio" style="padding:15px 30px">Try it — no sign-up</a><a class="btn-ghost" href="/pricing" style="padding:15px 30px">See pricing</a></div>
-  </div></section>
-  <section class="mk-sec"><div class="mk-in"><h2>Tools</h2><div class="mk-grid">${["text-to-speech", "premium-ai-voices", "voice-cloning", "voice-enhancer", "voice-editor", "voices"].filter((s) => NAMES[s]).map((s) => `<a class="mk-card mk-link" href="/${s}"><h3>${esc(NAMES[s])}</h3><p>${esc(BLURBS[s])}</p></a>`).join("")}</div></div></section>
-  <section class="mk-sec"><div class="mk-in"><h2>Text to speech in your language</h2><p>Private voices in English, French, German, Spanish and Portuguese, and premium voices in 48 languages, including <a href="/urdu-text-to-speech">Urdu</a>, <a href="/hindi-text-to-speech">Hindi</a> and <a href="/arabic-text-to-speech">Arabic</a>.</p><ul class="mk-az">${pages.filter((p) => /-text-to-speech$/.test(p.slug) && p.slug !== "unlimited-text-to-speech").map((p) => `<li><a href="/${p.slug}">${esc(NAMES[p.slug] || p.kicker)}</a></li>`).join("")}</ul></div></section>
-  <section class="mk-sec" id="free-vs-paid"><div class="mk-in">${entitlementTable()}</div></section>
-  <section class="mk-sec"><div class="mk-in"><h2>Private by design</h2><p>The private voices, voice cloning and the voice enhancer run on your own device: your text and recordings are not uploaded. Premium cloud voices are made by our cloud speech provider, only when you choose them.</p></div></section>
-  <section class="mk-sec"><div class="mk-in"><h2>Unlimited, with no credits</h2><p>Most AI voice tools sell credits that run out. ${esc(SITE)} Basic is ${F.PRICE_M} a month flat.</p><ul>${["unlimited-text-to-speech", "unlimited-voice-cloning", "elevenlabs-alternative", "murf-alternative"].map(cl).filter(Boolean).map((p) => `<li><a href="/${p.slug}">${esc(p.title.replace(/ \| .*$/, "").replace(/:.*$/, ""))}</a>: ${esc(p.blurb || p.description)}</li>`).join("")}</ul></div></section>
-  <section class="mk-sec"><div class="mk-in"><h2>Guides</h2><ul>${pages.filter((p) => p.article).map((p) => `<li><a href="/${p.slug}">${esc(p.h1)}</a></li>`).join("")}</ul></div></section>
-</div>`;
-  void cl;
+  // The home page's own markup is public/assets/js/home-view.js: the same function draws it here and in the browser, so the first frame, what a
+  // crawler without JavaScript reads, and the working page are one and the same. Its numbers are in site-facts.js.
+  const src = (f) => fs.readFileSync(path.join(JS, f), "utf8");
+  const HOME = await import("data:text/javascript;base64," + Buffer.from(src("home-demos.js") + src("home-view.js").replace(/^import .*home-demos\.js";$/m, "")).toString("base64"));
+  for (const [slug] of [...HOME.LANGUAGE_LINKS, ...HOME.GUIDE_LINKS]) if (!pages.some((p) => p.slug === slug)) throw new Error(`The home page links to /${slug}, which doesn't exist.`);
+  const homeStatic = HOME.homeHtml(facts, { signedIn: false });
+  homeLd.push({ "@type": "FAQPage", "@id": `${BASE}/#faq`, mainEntity: HOME.faq(facts).map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
   const index = `<!doctype html>
 <html lang="en">
 <head>
 ${headTags({ title: homeTitle, description: homeDesc, p: "/", ld: homeLd, extra: preload + "\n" })}
+<script src="/assets/js/early.js" async></script>
 </head>
 <body>
 <div id="app"><div class="page"><div id="nav">${NAV}</div><main id="view">${homeStatic}</main><footer id="foot" hidden style="${FOOT_STYLE}"></footer></div></div>
@@ -222,7 +244,7 @@ ${headTags({ title: homeTitle, description: homeDesc, p: "/", ld: homeLd, extra:
       { "@type": "BreadcrumbList", "@id": `${url}#crumbs`, itemListElement: crumbs },
       { "@type": "FAQPage", "@id": `${url}#faq`, mainEntity: [...(pg.faqH2 || []), ...pg.faq].map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }];
     if (pg.slug !== "thumbnail-generator" && !pg.article) ld.push(app(pg.slug === "pricing" ? SITE : `${SITE} ${NAMES[pg.slug]}`, pg.description, url));
-    if (pg.article) ld.push({ "@type": "Article", "@id": `${url}#article`, headline: pg.h1, description: pg.description, image: `${BASE}/og-image.png`, datePublished: pg.updated, dateModified: pg.updated, inLanguage: "en", author: { "@id": `${BASE}/#org` }, publisher: { "@id": `${BASE}/#org` }, mainEntityOfPage: { "@id": `${url}#webpage` } });
+    if (pg.article) ld.push({ "@type": "Article", "@id": `${url}#article`, headline: pg.h1, description: pg.description, image: `${BASE}/og-image.png`, datePublished: pg.published || pg.updated, dateModified: pg.updated, inLanguage: "en", author: { "@id": `${BASE}/#org` }, publisher: { "@id": `${BASE}/#org` }, mainEntityOfPage: { "@id": `${url}#webpage` } });
     const listed = voicesOn(pg);
     const clouds = cloudOn(pg);
     if (clouds.length) ld.push({ "@type": "ItemList", "@id": `${url}#cloud-voices`, name: pg.h1, numberOfItems: clouds.length, itemListElement: clouds.map((v, i) => ({ "@type": "ListItem", position: i + 1, name: `${v.name} (${v.language}${v.accent && v.accent !== v.region ? ", " + v.accent : ""})` })) });
@@ -233,7 +255,7 @@ ${headTags({ title: homeTitle, description: homeDesc, p: "/", ld: homeLd, extra:
     const pk = (pl) => (pl.soon ? null : pl.key === "basic" ? "" : pl.key === "pro" ? "pro_" : null); // the price keys a card's prices come from (the owner can change them)
     const both = (o, kind) => (typeof o === "string" ? esc(o) : `<span class="pm">${esc(o.monthly)}</span><span class="py">${esc(o.yearly)}</span>`);
     const card = (pl) => `<div class="mk-plan${pl.featured ? " feat" : ""}${pl.soon ? " mk-upcoming" : ""}" data-plan="${pl.key}">
-      <div class="mk-pn">${esc(pl.name)}${pl.soon ? `<span class="mk-tag">Coming soon</span>` : pl.featured ? `<span class="mk-tag">Popular</span>` : pl.key === "pro" ? `<span class="mk-tag">Most cloud voice</span>` : ""}</div>
+      <div class="mk-pn">${esc(pl.name)}${pl.soon ? `<span class="mk-tag">Coming soon</span>` : pl.featured ? `<span class="mk-tag">Recommended</span>` : pl.key === "pro" ? `<span class="mk-tag">Most cloud voice</span>` : ""}</div>
       <div class="mk-price">${pk(pl) != null ? `<span class="pm" data-price="${pk(pl)}monthly">${esc(pl.price.monthly)}</span><span class="py" data-price="${pk(pl)}yearly">${esc(pl.price.yearly)}</span>` : both(pl.price)}</div>
       <div class="mk-psub">${both(pl.per)}</div>
       ${pk(pl) != null ? `<span class="mk-salenote" data-salenote="${pk(pl)}" hidden></span>` : ""}
@@ -241,10 +263,12 @@ ${headTags({ title: homeTitle, description: homeDesc, p: "/", ld: homeLd, extra:
       <ul>${pl.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
       ${pl.button.href ? (typeof pl.button.href === "string" ? `<a class="mk-btn ghost" href="${esc(pl.button.href)}">${esc(pl.button.label)}</a>` : `<a class="mk-btn pm" href="${esc(pl.button.href.monthly)}"${pk(pl) != null ? ` data-pay="${pk(pl)}monthly"` : ""}>${esc(pl.button.label.monthly)}</a><a class="mk-btn py" href="${esc(pl.button.href.yearly)}"${pk(pl) != null ? ` data-pay="${pk(pl)}yearly"` : ""}>${esc(pl.button.label.yearly)}</a>`) : `<button class="mk-btn off" type="button" disabled aria-disabled="true">${esc(pl.button.label)}</button>`}
     </div>`;
-    const plans = pg.plans ? section("mk-plans-sec", `<h2>${esc(pg.plansTitle || "Plans")}</h2>
+    const plans = pg.plans ? section("mk-plans-sec", `<h2 class="sr-only">${esc(pg.plansTitle || "Plans")}</h2>
       <div class="mk-toggle" role="group" aria-label="Billing period"><button type="button" class="on" data-period="monthly" aria-pressed="true">Monthly</button><button type="button" data-period="yearly" aria-pressed="false">Yearly <span class="mk-save">2 months free</span></button></div>
       <div class="mk-plans" data-period="monthly">${pg.plans.map(card).join("")}</div>`, "plans") : "";
     const features = pg.features.length ? section("", `<h2>What you get</h2><div class="mk-grid">${pg.features.map((f) => `<div class="mk-card"><h3>${esc(f.t)}</h3><p>${esc(f.d)}</p></div>`).join("")}</div>`) : "";
+    // clips to play: a recording before and after (static-page.js plays any button with data-sample)
+    const demo = pg.demo ? section("mk-demo", `<h2>${esc(pg.demo.h)}</h2><p>${esc(pg.demo.p)}</p><div class="mk-clips">${pg.demo.items.map((x) => `<button type="button" class="mk-play" data-sample="${esc(x.src)}" data-format="mp3" data-label="▶ ${esc(x.label)}">▶ ${esc(x.label)}</button>`).join("")}</div>`, "example") + "\n  " : "";
     const tableBlock = pg.table ? section("", `<h2>${esc(pg.table.title)}</h2><div class="mk-tablewrap"><table class="mk-table"><caption>${esc(pg.table.caption)}</caption><thead><tr>${pg.table.head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead><tbody>${pg.table.rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th>${r.slice(1).map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="mk-fine">${linkify(pg.table.note)}</p>`) : "";
     const prose = (pg.sections || []).map((sec) => section("mk-prose", `<h2>${esc(sec.h)}</h2>${(sec.p || []).map((t) => `<p>${linkify(t)}</p>`).join("")}${sec.ul ? `<ul>${sec.ul.map((t) => `<li>${linkify(t)}</li>`).join("")}</ul>` : ""}`)).join("\n  ");
     // the voices of this page: a card for each with a sample you can play; the library page also lists every language and every voice
@@ -256,20 +280,20 @@ ${headTags({ title: homeTitle, description: homeDesc, p: "/", ld: homeLd, extra:
     const cloudBlock = !clouds.length ? "" : section("", `<h2>${pg.cloud.langs ? `The ${clouds.length} ${esc(clouds[0].language)} voices` : "A few of the voices"}</h2><div class="mk-voices">${clouds.map(cloudCard).join("")}</div><p class="mk-fine" style="margin-top:18px">Every sample is free to hear. <a href="/#/voices?tab=cloud">Browse all ${CLOUDV.length.toLocaleString("en-US")} voices</a> and add your favourites to your studio.</p>`, "voices")
       + (pg.cloud.langTable ? section("", `<h2>Native voices by language</h2><div class="mk-tablewrap"><table class="mk-table"><caption>Premium voices recorded by native speakers, by language. Every voice can also read 48 languages.</caption><thead><tr><th scope="col">Language</th><th scope="col">Native voices</th></tr></thead><tbody>${langCounts.map(([l, nn]) => `<tr><th scope="row">${esc(l)}</th><td>${nn}</td></tr>`).join("")}</tbody></table></div>`) : "");
     const voiceBlock = !listed.length ? "" : pg.voices.all
-      ? section("", `<h2>Browse by language</h2><div class="mk-grid">${hubs.map((h) => `<a class="mk-card mk-link" href="/${h.slug}"><h3>${esc(NAMES[h.slug])}</h3><p>${voicesOn(h).length} voices · ${esc(voicesOn(h).slice(0, 3).map((v) => v.name).join(", "))} and more</p></a>`).join("")}</div>`) + section("", `<h2>All ${listed.length} voices, A to Z</h2><ul class="mk-az">${[...listed].sort((a, b) => a.name.localeCompare(b.name)).map((v) => `<li><a href="/voice/${v.slug}">${esc(v.name)}</a> <span>${esc(v.localeLabel)}</span></li>`).join("")}</ul>`)
+      ? section("", `<h2>Browse by language</h2><div class="mk-grid">${hubs.map((h) => `<a class="mk-card mk-link" href="/${h.slug}"><h3>${esc(NAMES[h.slug])}</h3><p>${voicesOn(h).length} voices · ${esc(voicesOn(h).slice(0, 3).map((v) => v.name).join(", "))} and more</p></a>`).join("")}</div>`) + section("", `<h2>${listed.length} voices with a page of their own, A to Z</h2><ul class="mk-az">${[...listed].sort((a, b) => a.name.localeCompare(b.name)).map((v) => `<li><a href="/voice/${v.slug}">${esc(v.name)}</a> <span>${esc(v.localeLabel)}</span></li>`).join("")}</ul>`)
       : section("", `<h2>The ${listed.length} voices</h2><div class="mk-voices">${listed.map(voiceCard).join("")}</div>`, "voices");
     const body = `<div class="page"><div id="nav">${NAV_STATIC}</div>
 <main>
-  <section class="mk-hero"><div class="mk-in">
+  <section class="mk-hero${pg.plans ? " mk-tight" : ""}"><div class="mk-in">
     <nav class="mk-crumb" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">›</span> ${esc(NAMES[pg.slug])}</nav>
-    <p class="mk-kicker">${esc(pg.kicker)}</p>
+    ${pg.plans ? "" : `<p class="mk-kicker">${esc(pg.kicker)}</p>`}
     <h1>${esc(pg.h1)}</h1>
     <p class="mk-lead">${esc(pg.lead)}</p>${pg.ctaFirst ? heroCta(pg) : ""}${pg.answer ? `<p class="mk-answer"><b>In short:</b> ${esc(pg.answer)}</p>` : ""}
-    ${pg.ctaFirst ? "" : heroCta(pg)}
+    ${pg.ctaFirst || pg.plans ? "" : heroCta(pg)}
   </div></section>
   ${plans}
-  ${section("", `<h2>${pg.slug === "pricing" ? "How it works" : "How it works"}</h2><ol class="mk-steps">${pg.steps.map((s, i) => `<li><span class="mk-n">${i + 1}</span><div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p></div></li>`).join("")}</ol>`)}
-  ${features}
+  ${section("", `<h2>${esc(pg.stepsTitle || "How it works")}</h2><ol class="mk-steps">${pg.steps.map((s, i) => `<li><span class="mk-n">${i + 1}</span><div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p></div></li>`).join("")}</ol>`)}
+  ${demo}${features}
   ${voiceBlock}
   ${cloudBlock}
   ${tableBlock}
@@ -357,7 +381,7 @@ Sitemap: ${BASE}/sitemap.xml
     ...VOICES.map((v) => ({ p: "/voice/" + v.slug, lastmod: V.UPDATED, pr: "0.4", cf: "monthly" })),
     { p: "/privacy", lastmod: SITE_UPDATED, pr: "0.3", cf: "yearly" },
     { p: "/terms", lastmod: SITE_UPDATED, pr: "0.3", cf: "yearly" },
-    { p: "/credits", lastmod: "2026-10-24", pr: "0.3", cf: "yearly" },
+    { p: "/credits", lastmod: SITE_UPDATED, pr: "0.3", cf: "yearly" },
     { p: "/affiliate-terms", lastmod: "2026-10-24", pr: "0.2", cf: "yearly" },
   ];
   fs.writeFileSync(path.join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
@@ -369,15 +393,15 @@ ${urls.map((u) => `  <url>\n    <loc>${BASE}${u.p}</loc>\n    <lastmod>${u.lastm
   // ai-catalog.json: the same facts as llms.txt for programs that prefer structured data; made from the same pages and the same plan prices, so it can't drift
   const { PLANS } = require("../server/utils/config");
   fs.writeFileSync(path.join(OUT, "ai-catalog.json"), JSON.stringify({
-    name: SITE, url: BASE, updated: "2026-11-18",
+    name: SITE, url: BASE, updated: SITE_UPDATED,
     description: `${DEFINITION} The private voice engine runs in the visitor's own browser: what they type and the recordings they use are not uploaded. Premium cloud voices, chosen separately, are made by a cloud speech provider. ${NOT_KUKU_FM}`,
     capabilities: [
       { id: "text-to-speech", url: `${BASE}/text-to-speech`, summary: "Turns text into natural speech with private browser voices or premium cloud voices; downloads as MP3 or WAV.", limits: `${SENTENCES.ttsLimits} ${SENTENCES.guest}` },
-      { id: "voice-cloning", url: `${BASE}/voice-cloning`, summary: "Learns a voice from a short, clear recording of 10 to 30 seconds; only for voices the user owns or has permission to use.", languages: ["English", "German", "Italian", "Portuguese", "Spanish"], plan: "Free within the weekly characters; unlimited on Basic" },
+      { id: "voice-cloning", url: `${BASE}/voice-cloning`, summary: "Learns a voice from a short, clear recording of 10 to 30 seconds; only for voices the user owns or has permission to use.", languages: F.CLONE_LANGS.split(/, | and /), plan: "Free within the weekly characters; unlimited on Basic" },
       { id: "premium-ai-voices", url: `${BASE}/premium-ai-voices`, summary: `${CLOUDV.length.toLocaleString("en-US")} premium cloud voices with native speakers in ${CLANGS} languages; every voice reads 48 languages. Speed, pitch and even loudness.`, limits: SENTENCES.cloud },
       { id: "voice-enhancer", url: `${BASE}/voice-enhancer`, summary: "Removes noise and echo from speech recordings, evens out the volume and sets the loudness.", limits: SENTENCES.enhancerLimits },
     ],
-    voices: { count: VOICES.length, library: `${BASE}/voices`, languages: ["English (US and UK)", "French", "German", "Spanish (Spain and Mexico)", "Portuguese (Brazil)"], note: "Every voice has a sample; cloning is separate from the library." },
+    voices: { count: PRIVATE_COUNT, library: `${BASE}/voices`, languages: F.PRIVATE_LANGS.replace(" and Korean", ", Korean").split(", "), note: "Every voice has a sample; cloning is separate from the library." },
     pricing: { currency: "USD", free: SENTENCES.free, cloud: SENTENCES.cloud, plans: [{ name: "Basic", monthly: PLANS.monthly.amountCents / 100, yearly: PLANS.yearly.amountCents / 100, cloudCharactersPerMonth: FACTS.cloudBasic, renews: "automatically until cancelled; cancel any time" }, { name: "Pro", monthly: PLANS.pro_monthly.amountCents / 100, yearly: PLANS.pro_yearly.amountCents / 100, cloudCharactersPerMonth: FACTS.cloudPro, renews: "automatically until cancelled; cancel any time" }] },
     affiliateProgram: `${BASE}/affiliate-program`,
     pages: pages.map((x) => ({ url: `${BASE}/${x.slug}`, title: x.title.replace(/ \| ${SITE}$/, ""), description: x.description })),
@@ -395,13 +419,13 @@ ${urls.map((u) => `  <url>\n    <loc>${BASE}${u.p}</loc>\n    <lastmod>${u.lastm
 The private voice engine runs in the visitor's own browser, so what they type and the recordings they use are not uploaded. Premium cloud voices, which the user chooses separately, are made by a cloud speech provider. ${NOT_KUKU_FM}
 
 ## Facts
-- Private voices: ${VOICES.length} ready-made voices: English (US and UK), French, German, Spanish and Portuguese, plus English character voices. Every voice has a sample.
+- Private voices: ${PRIVATE_COUNT} ready-made voices: ${F.PRIVATE_LANGS}, plus English character voices. Every voice has a sample.
 - Premium voices: ${CLOUDV.length.toLocaleString("en-US")} cloud voices with native speakers in ${CLANGS} languages (including Urdu, Hindi, Arabic, Tamil, Bengali and Japanese); every voice reads 48 languages.
 - Price: ${SENTENCES.price}. Basic has unlimited generations of up to ${F.MAX_CHARS} characters each, unlimited voice cloning and unlimited generation in the Voice Editor. It renews until cancelled.
 - Voice Enhancer: ${SENTENCES.enhancer}
 - Premium cloud voices: ${SENTENCES.cloud}
 - Trying it: ${SENTENCES.guest} An account is free and is made with an emailed sign-in link or with Google.
-- Voice cloning supports English, German, Italian, Portuguese and Spanish, and only for voices the user owns or has permission to use.
+- Private voice cloning works in ${F.CLONE_LANGS}, from 10 to 30 seconds of speech, and only for voices the user owns or has permission to use. The words in the recording are worked out automatically.
 
 ## Plans
 - [Pricing in plain text](${BASE}/pricing.md): every plan, price and limit.
@@ -447,7 +471,7 @@ Details: ${BASE}/pricing · Terms: ${BASE}/terms
 > ${DEFINITION} It also has a free voice enhancer and a multitrack voice editor. ${NOT_KUKU_FM} Updated ${SITE_UPDATED}.
 
 ## Facts
-- Private voices: ${VOICES.length}, in English (US and UK), French, German, Spanish and Portuguese. They run in the browser; text is not uploaded.
+- Private voices: ${PRIVATE_COUNT}, in ${F.PRIVATE_LANGS}. They run in the browser; text is not uploaded.
 - Premium cloud voices: ${CLOUDV.length.toLocaleString("en-US")}, with native speakers in ${CLANGS} languages; every voice reads 48 languages. ${SENTENCES.cloud}
 - Price: ${SENTENCES.price}; Pro ${F.PRICE_PRO_M} a month or ${F.PRICE_PRO_Y} a year. Full plans: ${BASE}/pricing.md
 - Trying it: ${SENTENCES.guest}

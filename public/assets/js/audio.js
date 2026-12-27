@@ -4,8 +4,8 @@
 export const SR = 24000; // the engine's native sample rate
 const CHUNK = 350;
 
-/** Splits text into sentence-sized pieces the engine can handle in one go. */
-export function splitText(input) {
+/** Splits text into sentence-sized pieces (at most `max` characters) the engine can handle in one go. */
+export function splitText(input, max = CHUNK) {
   const text = input.replace(/\r/g, "").replace(/[ \t]+/g, " ").trim();
   const sentences = text.match(/[^.!?…\n]+[.!?…]*["'”’)\]]*\s*|\n+/g) || [text];
   const out = [];
@@ -16,16 +16,16 @@ export function splitText(input) {
   };
   for (let x of sentences) {
     x = x.replace(/\n+/g, " ");
-    while (x.length > CHUNK) {
-      let i = x.lastIndexOf(",", CHUNK);
-      if (i < 80) i = x.lastIndexOf(" ", CHUNK);
-      if (i < 1) i = CHUNK;
-      if ((cur + x.slice(0, i)).length > CHUNK) push();
+    while (x.length > max) {
+      let i = x.lastIndexOf(",", max);
+      if (i < Math.min(80, max / 3)) i = x.lastIndexOf(" ", max);
+      if (i < 1) i = max;
+      if ((cur + x.slice(0, i)).length > max) push();
       cur += x.slice(0, i + 1);
       push();
       x = x.slice(i + 1);
     }
-    if ((cur + x).length > CHUNK) push();
+    if ((cur + x).length > max) push();
     cur += x;
   }
   push();

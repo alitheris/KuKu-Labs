@@ -28,7 +28,7 @@ test(`the word "photo" appears nowhere in the ${all.length} site files`, () => {
 });
 test("the planned tool is called Thumbnail Generator in the code and in the Terms (not on the home page until it exists)", () => {
   const has = (f, s) => all.find(([n]) => n.replace(/\\/g, "/").endsWith(f))[1].includes(s);
-  assert.ok(has("public/assets/js/home.js", "Thumbnail Generator"));
+  assert.ok(!has("public/assets/js/home.js", "Thumbnail Generator") && !has("public/assets/js/home-view.js", "Thumbnail Generator"));
   assert.ok(has("public/assets/js/state.js", "Thumbnail Generator"));
   assert.ok(has("server/legal/content.js", "Thumbnail Generator"));
 });

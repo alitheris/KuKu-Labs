@@ -78,18 +78,18 @@ export function mount(view, { params } = {}) {
       ${pricing().sale ? `<div class="buy-sale" id="saleTag"></div>` : ""}
       <div class="buy-price" style="margin-top:20px"><b id="price"></b><s id="was" hidden></s><span id="per"></span></div>
       <div class="buy-save" id="save"></div>
-      <ul class="buy-list" id="perks"></ul>
-      <div class="buy-code" id="codeBox">
-        <label class="lbl" for="codeIn" style="font-size:14px">Have a coupon code?</label>
-        <div class="buy-code-row"><input id="codeIn" class="inp" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Coupon code"><button class="btn-ghost" id="codeApply" type="button">Apply</button></div>
-        <div class="buy-code-msg" id="codeMsg" role="status" hidden></div>
-      </div>
       <p class="acct-note" id="note"></p>
       <div class="acct-btns">
-        <button class="btn-dark" id="pay" style="padding:14px 28px;font-size:16px"></button>
-        <a class="btn-ghost" href="#/account" style="padding:14px 24px;font-size:16px">Not now</a>
+        <button class="btn-dark buy-pay" id="pay"></button>
       </div>
       <div class="buy-err" id="payErr" role="alert" hidden></div>
+      <p class="buy-safe">Secure checkout by Stripe. Cancel any time.</p>
+      <div class="buy-code-msg" id="codeMsg" role="status" hidden></div>
+      <ul class="buy-list" id="perks"></ul>
+      <details class="buy-code" id="codeBox">
+        <summary>Have a coupon code?</summary>
+        <div class="buy-code-row"><input id="codeIn" class="inp" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Coupon code" aria-label="Coupon code"><button class="btn-ghost" id="codeApply" type="button">Apply</button></div>
+      </details>
       <p class="buy-fine" id="fine"></p>`
       : `
       <div class="buy-price"><b>${money(pricing().monthly.cents)}</b><span>Basic, a month · ${money(pricing().yearly.cents)} a year</span></div>
@@ -204,7 +204,7 @@ export function mount(view, { params } = {}) {
   });
   // a code from an offer pop-up (in the address, or kept while signing in): typed in and checked, as if the person had typed it
   const offered = String((params && params.get("code")) || takeOfferCode() || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 30);
-  if (offered && tier !== "pro") { codeIn.value = offered; $("#codeApply").click(); }
+  if (offered && tier !== "pro") { $("#codeBox").open = true; codeIn.value = offered; $("#codeApply").click(); }
   const link = storedReferral();
   if (link) check({ ref: link }).then((r) => { if (r.valid && !referral) { referral = { via: "link", ref: link }; paint(); } });
   paint();

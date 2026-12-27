@@ -30,7 +30,7 @@ export async function saveResult(userId, r) {
   try {
     const t = db.transaction(STORE, "readwrite");
     const st = t.objectStore(STORE);
-    st.put({ id: r.id, userId, createdAt: r.createdAt || Date.now(), voiceLabel: r.voiceLabel, seconds: r.seconds, peaks: Array.from(r.peaks || []), filename: r.filename, type: (r.blob && r.blob.type) || "audio/wav", data });
+    st.put({ id: r.id, userId, createdAt: r.createdAt || Date.now(), voiceLabel: r.voiceLabel, seconds: r.seconds, peaks: Array.from(r.peaks || []), filename: r.filename, words: r.words || null, type: (r.blob && r.blob.type) || "audio/wav", data });
     const keys = await asPromise(st.index("byUser").getAllKeys(mineRange(userId))); // primary keys, oldest first (includes the one just put)
     // getAllKeys on an index returns primary keys; the newest are last
     keys.slice(0, Math.max(0, keys.length - KEEP_RESULTS)).forEach((k) => st.delete(k));
@@ -77,7 +77,7 @@ export async function restoreInto(S, userId) {
   for (const row of rows) {
     if (have.has(row.id)) continue;
     const blob = new Blob([row.data], { type: row.type || "audio/wav" });
-    const r = { id: row.id, status: "done", pct: 1, left: null, seed: Math.random() * 10, voiceLabel: row.voiceLabel, cancelled: false, view: null, blob, url: URL.createObjectURL(blob), seconds: row.seconds, peaks: row.peaks, filename: row.filename, createdAt: row.createdAt, restored: true };
+    const r = { id: row.id, status: "done", pct: 1, left: null, seed: Math.random() * 10, voiceLabel: row.voiceLabel, cancelled: false, view: null, blob, url: URL.createObjectURL(blob), seconds: row.seconds, peaks: row.peaks, filename: row.filename, words: row.words || null, createdAt: row.createdAt, restored: true };
     S.results.push(r);
     added.push(r);
   }

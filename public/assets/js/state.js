@@ -22,7 +22,7 @@ export const GRADS = [
   "linear-gradient(135deg,#e2d1f9,#f7c8e0)",
   "linear-gradient(135deg,#d4a373,#8d6e63)",
 ];
-export const CLONE_GRAD = "linear-gradient(135deg,#a0c4ff,#0066FF)";
+export const CLONE_GRAD = "linear-gradient(135deg,#c7c7cc,#1d1d1f)";
 
 export const S = {
   tool: "tts",
@@ -36,7 +36,7 @@ export const S = {
   restoredFor: null, // whose saved generations have been put back (see saved-results.js)
   language: DEFAULT_LANGUAGE, // the language chosen on the Text to Speech screen
   phononOff: false, // the fast voices couldn't start in this session: classic voices are used instead
-  clone: { name: "", file: null, consent: false, language: DEFAULT_LANGUAGE },
+  clone: { name: "", consent: false, take: null },
   busy: false,
   cloud: { voice: null, text: "", language: "", results: [], clones: [], busy: false, restoredFor: null }, // the cloud tools (see cloud.js)
 };
@@ -51,7 +51,7 @@ export function resetForUser() {
   S.voice = null;
   S.busy = false;
   S.fastError = "";
-  S.clone = { name: "", file: null, consent: false, language: DEFAULT_LANGUAGE };
+  S.clone = { name: "", consent: false, take: null };
   S.cloud.results.forEach((r) => r.url && URL.revokeObjectURL(r.url));
   S.cloud = { voice: null, text: "", language: "", results: [], clones: [], busy: false, restoredFor: null };
 }

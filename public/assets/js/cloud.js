@@ -3,6 +3,7 @@
 // Unlike the private tools, these send the text (and, for cloning, the recordings) to our cloud speech provider, through this site's server.
 // Every cloud screen says so, and nothing is sent until the person presses the button. Anyone can browse the cloud voices and hear their
 // samples; making audio with them, or cloning a voice in the cloud, comes with the Basic and Pro plans (a monthly character allowance).
+import { recorder } from "./recorder.js";
 import { api, esc, toast } from "./api.js";
 import { ctx, payEnabled } from "./ctx.js";
 import { offerPopup } from "./offer.js";
@@ -218,7 +219,7 @@ async function toPcm24k(arrayBuffer) {
 }
 
 const pitchLabel = (p) => (p === 0 ? "Natural" : p < 0 ? `Lower ${Math.abs(p)}%` : `Higher ${p}%`);
-const CLONE_DOT = "linear-gradient(135deg,#a0c4ff,#0066FF)";
+const CLONE_DOT = "linear-gradient(135deg,#c7c7cc,#1d1d1f)";
 
 // ------------------------------------------------------------------------------------------------ Cloud Text to Speech
 export function mountCloudTts(body, host) {
@@ -421,22 +422,6 @@ export function mountCloudTts(body, host) {
 }
 
 // ------------------------------------------------------------------------------------------------ Cloud Voice Cloning
-/** Records from the microphone until stop() (or maxSeconds). Resolves to a Blob. */
-function recorder(maxSeconds, onTick) {
-  let rec, stream, timer, started;
-  const done = new Promise(async (resolve, reject) => {
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: false } });
-      const chunks = [];
-      rec = new MediaRecorder(stream);
-      rec.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
-      rec.onstop = () => { clearInterval(timer); stream.getTracks().forEach((t) => t.stop()); resolve(new Blob(chunks, { type: rec.mimeType || "audio/webm" })); };
-      rec.start(); started = Date.now();
-      timer = setInterval(() => { const s = (Date.now() - started) / 1000; onTick && onTick(s); if (s >= maxSeconds) rec.state === "recording" && rec.stop(); }, 200);
-    } catch (e) { reject(new Error(e && e.name === "NotAllowedError" ? "The microphone wasn’t allowed. Allow it in your browser, or choose a file." : "The microphone couldn’t be started. Choose a file instead.")); }
-  });
-  return { done, stop: () => rec && rec.state === "recording" && rec.stop() };
-}
 async function toWavBase64(pcm) {
   const { blob } = wavBlob([toInt16(pcm)], SR);
   const bytes = new Uint8Array(await blob.arrayBuffer());

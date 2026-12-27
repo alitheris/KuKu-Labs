@@ -5,6 +5,7 @@ import { createEq, barCountFor } from "./eq.js";
 import { placeholderBars } from "./audio.js";
 import { fmtTime, esc, toast } from "./api.js";
 import { readWav, mp3FromChannels, saveBlob } from "./encode.js";
+import { toSrt } from "./subtitles.js";
 
 const PLAY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>`;
 const PAUSE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>`;
@@ -55,10 +56,38 @@ export function mountResult(container, r, { prepend = false } = {}) {
 
   function paintActions() {
     if (r.status === "done") {
-      acts.innerHTML = `<span class="dl-wrap"><button class="pillbtn" data-a="dl" aria-haspopup="menu" aria-expanded="false">Download</button><span class="dl-menu glass" role="menu" hidden><button role="menuitem" data-a="dl-mp3"><b>MP3</b><i>Smaller file · plays everywhere</i></button><button role="menuitem" data-a="dl-wav"><b>WAV</b><i>Full quality · for editing</i></button></span></span><button class="pillbtn" data-a="share">Share</button><button class="pillbtn pill-del" data-a="del" aria-label="Delete this audio">Delete</button>`;
+      acts.innerHTML = `<span class="dl-wrap"><button class="pillbtn" data-a="dl" aria-haspopup="menu" aria-expanded="false">Download</button><span class="dl-menu glass" role="menu" hidden><button role="menuitem" data-a="dl-mp3"><b>MP3</b><i>Smaller file · plays everywhere</i></button><button role="menuitem" data-a="dl-wav"><b>WAV</b><i>Full quality · for editing</i></button>${r.words && r.words.length ? `<button role="menuitem" data-a="dl-srt"><b>SRT</b><i>Subtitles, timed to the voice</i></button>` : ""}</span></span><button class="pillbtn" data-a="share">Share</button><button class="pillbtn pill-del" data-a="del" aria-label="Delete this audio">Delete</button>`;
     } else {
       acts.innerHTML = `<button class="pillbtn" data-a="cancel">Cancel</button>`;
     }
+  }
+
+  /** Is the speech being heard while it is still being made (or was, until it ends)? */
+  const live = () => !!(r.live && r.live.playing);
+  function followLive() {
+    if (!r.live) return;
+    r.live.onchange = (l) => {
+      setPlaying(l.playing);
+      cancelAnimationFrame(raf);
+      if (l.playing) { reportActivation(); if (nowPlaying && nowPlaying !== view) nowPlaying.pause(); nowPlaying = view; raf = requestAnimationFrame(tickLive); }
+      else if (r.status === "done") handOver(l.time);
+    };
+  }
+  function tickLive() {
+    if (!live()) return;
+    const t = r.live.time;
+    if (r.status === "done") { eq.set(r.seconds ? t / r.seconds : 0); timeEl.textContent = `${fmtTime(t)} / ${fmtTime(r.seconds)}`; }
+    else timeEl.textContent = `${fmtTime(t)} · making the rest…`;
+    raf = requestAnimationFrame(tickLive);
+  }
+  /** The finished file takes over from the live sound, from the same moment. */
+  function handOver(at) {
+    if (r.live) { r.live.onchange = null; r.live.close(); r.live = null; }
+    const a = ensureAudio();
+    a.currentTime = at;
+    eq.set(r.seconds ? at / r.seconds : 0);
+    timeEl.textContent = at ? `${fmtTime(at)} / ${fmtTime(r.seconds)}` : fmtTime(r.seconds);
+    return a;
   }
 
   function tick() {
@@ -98,6 +127,7 @@ export function mountResult(container, r, { prepend = false } = {}) {
 
   const view = {
     pause() {
+      if (live()) r.live.pause();
       if (r.audio && !r.audio.paused) r.audio.pause();
     },
     /** Re-reads the result and updates everything that shows it. */
@@ -106,9 +136,12 @@ export function mountResult(container, r, { prepend = false } = {}) {
         lastStatus = r.status;
         paintActions();
         play.disabled = r.status !== "done";
+        if (r.live && !r.live.onchange) followLive();
         eqEl.classList.toggle("busy", r.status !== "done");
         if (r.status === "done") {
           eq.setHeights(resample(r.peaks, eq.count));
+          if (live()) return; // it is being listened to: the bars go on following it
+          if (r.live) handOver(r.live.time);
           eq.set(1); // a full-black beat: "finished" ...
           timeEl.textContent = fmtTime(r.seconds);
           setTimeout(() => {
@@ -121,21 +154,26 @@ export function mountResult(container, r, { prepend = false } = {}) {
         timeEl.textContent = r.prep || "Preparing…";
       } else if (r.status === "gen") {
         eq.set(r.pct);
+        play.disabled = !(r.live && r.live.seconds > 0.4); // what has been made can already be heard
+        if (live()) return;
         timeEl.textContent = r.left == null ? "Estimating…" : `${fmtTime(r.left)} left`;
       }
     },
     remove() {
       cancelAnimationFrame(raf);
       view.pause();
+      if (r.live) { r.live.onchange = null; r.live.close(); r.live = null; }
       el.remove();
     },
     detach() {
-      cancelAnimationFrame(raf);
       view.pause();
+      cancelAnimationFrame(raf);
+      if (r.live) r.live.onchange = null; // (the next screen that shows this card follows it)
     },
   };
 
   play.addEventListener("click", () => {
+    if (r.live && (r.status === "gen" || live())) return live() ? r.live.pause() : r.live.play();
     if (r.status !== "done") return;
     const a = ensureAudio();
     if (a.paused) {
@@ -147,7 +185,10 @@ export function mountResult(container, r, { prepend = false } = {}) {
 
   eq.onSeek((f) => {
     if (r.status !== "done") return;
-    const a = ensureAudio();
+    const was = live();
+    if (r.live) r.live.onchange = null;
+    const a = r.live ? handOver(0) : ensureAudio();
+    if (was) a.play().catch(() => {});
     a.currentTime = f * (r.seconds || a.duration || 0);
     eq.set(f);
     timeEl.textContent = `${fmtTime(a.currentTime)} / ${fmtTime(r.seconds)}`;
@@ -163,6 +204,11 @@ export function mountResult(container, r, { prepend = false } = {}) {
       menu.hidden = !open; b.setAttribute("aria-expanded", String(open));
       if (open) { const close = (ev) => { if (!ev.target.closest || !ev.target.closest(".dl-wrap")) { menu.hidden = true; b.setAttribute("aria-expanded", "false"); document.removeEventListener("click", close, true); } }; setTimeout(() => document.addEventListener("click", close, true)); }
       return;
+    }
+    if (b.dataset.a === "dl-srt") {
+      acts.querySelector(".dl-menu").hidden = true; acts.querySelector('[data-a="dl"]').setAttribute("aria-expanded", "false");
+      saveBlob(new Blob([toSrt(r.words)], { type: "application/x-subrip" }), r.filename.replace(/\.wav$/i, "") + ".srt");
+      return track("download_clicked", { format: "srt", tier: tier(), chars: r.chars });
     }
     if (b.dataset.a === "dl-wav" || b.dataset.a === "dl-mp3") {
       const dl = acts.querySelector('[data-a="dl"]');

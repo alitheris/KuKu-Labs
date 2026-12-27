@@ -1,6 +1,6 @@
 # Pricing — KUKU Labs
 
-Updated 2026-11-14. All prices in US dollars. Plans renew automatically until cancelled; cancel any time from the Account page and keep the plan until the end of the period paid for.
+Updated 2026-12-27. All prices in US dollars. Plans renew automatically until cancelled; cancel any time from the Account page and keep the plan until the end of the period paid for.
 
 ## No account
 - Price: free
@@ -10,7 +10,7 @@ Updated 2026-11-14. All prices in US dollars. Plans renew automatically until ca
 - Price: $0
 - Private text to speech: 5,000 characters a week, in as many generations as you like (private voice cloning uses the same characters)
 - Premium cloud voices: a one-time free trial of 1,000 characters (library voices), then samples only
-- Voice Enhancer: Free and unlimited for every signed-in account; each recording up to 30 minutes.
+- Voice Enhancer: Free and unlimited; recordings up to 5 minutes without an account, 30 minutes with a free one.
 
 ## Basic
 - Price: $10 a month, or $100 a year (saves $20)

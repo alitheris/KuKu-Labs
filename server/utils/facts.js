@@ -25,6 +25,7 @@ const FACTS = {
   cloudPro: CLOUD.limits.pro,
   guestMaxChars: GUEST.maxChars, // one voiceover without an account
   guestDailyGenerations: GUEST.dailyGenerations, // a day, without an account
+  guestEnhanceMinutes: Math.round(GUEST.enhanceMaxSeconds / 60), // one recording in the Voice Enhancer, without an account
 };
 
 /** The tokens the page copy may use: {{FREE_CHARS}} {{MAX_CHARS}} {{ENH_MIN}} {{PRICE_M}} {{PRICE_Y}} {{SAVE_Y}} {{PRICE_Y_PER_M}} {{GUEST_CHARS}} {{GUEST_TRIES}}. */
@@ -46,6 +47,9 @@ const TOKENS = {
   CLOUD_TRIAL: n(CLOUD.trial),
   GUEST_CHARS: n(GUEST.maxChars),
   GUEST_TRIES: String(GUEST.dailyGenerations),
+  PRIVATE_LANGS: "English (US and UK), French, German, Spanish, Portuguese, Italian and Korean", // the private voice library
+  CLONE_LANGS: "English, French, German, Spanish, Portuguese, Italian and Korean", // private cloning (NEUTTS_LANGS in public/assets/js/neutts.js; a test compares them)
+  GUEST_ENH: String(Math.round(GUEST.enhanceMaxSeconds / 60)),
 };
 
 const fill = (text) => String(text).replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(TOKENS, k) ? TOKENS[k] : m));
@@ -55,8 +59,8 @@ const fillDeep = (x) => (typeof x === "string" ? fill(x) : Array.isArray(x) ? x.
 // Sentences that several surfaces repeat word for word.
 const SENTENCES = {
   free: `${TOKENS.FREE_CHARS} free characters every week, in as many generations as you like.`,
-  enhancer: `The Voice Enhancer is free and unlimited for every signed-in account, with or without a plan. Each recording can be up to ${TOKENS.ENH_MIN} minutes long.`,
-  enhancerLimits: `Free and unlimited for every signed-in account; each recording up to ${TOKENS.ENH_MIN} minutes.`,
+  enhancer: `The Voice Enhancer is free and unlimited. Recordings can be up to ${TOKENS.GUEST_ENH} minutes long without an account, and up to ${TOKENS.ENH_MIN} minutes with a free one.`,
+  enhancerLimits: `Free and unlimited; recordings up to ${TOKENS.GUEST_ENH} minutes without an account, ${TOKENS.ENH_MIN} minutes with a free one.`,
   ttsLimits: `One generation up to ${TOKENS.MAX_CHARS} characters on the Basic plan (unlimited generations); a free account gets ${TOKENS.FREE_CHARS} characters a week, in as many generations as it likes.`,
   guest: `No account is needed to try it: ${n(GUEST.dailyGenerations)} voiceovers a day, up to ${n(GUEST.maxChars)} characters each.`,
   cloud: `Premium cloud voices (more than a thousand voices, 48 languages) come with a plan: Basic includes ${n(CLOUD.limits.basic)} cloud characters a month and Pro (${usd(PLANS.pro_monthly.amountCents)} a month) includes ${n(CLOUD.limits.pro)}, for cloud text to speech and cloud voice cloning together. A free account can try the premium voices once, with ${n(CLOUD.trial)} characters. Cloud voices send the text to our cloud speech provider; the private voices run on the device and stay unlimited.`,

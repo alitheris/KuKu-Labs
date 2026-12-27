@@ -17,6 +17,8 @@ const SPEC = {
   guest_generate_started: ["voice_id", "chars", "language"],
   generate_completed: ["voice_id", "chars", "ms_to_first_audio", "engine", "tier"],
   download_clicked: ["format", "tier", "chars"],
+  voice_cloned: ["language", "ms"],
+  clone_enhanced: [],
   signup_prompt_shown: ["trigger"],
   signup_prompt_clicked: ["trigger"],
   sign_up: ["method", "entry_page"],

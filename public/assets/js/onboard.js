@@ -12,15 +12,16 @@ import { describeVoice } from "./voices.js";
 import { STARTER } from "./my-voices.js";
 import { toggleSample, onSampleState, sampleState, stopSample } from "./voice-sample.js";
 
-// STARTER is: two US women, two US men, two UK women, two UK men. Each use starts with a different three of them.
+// STARTER is: the two main voices (Amelia, Oscar), then two US women, two US men, two UK women, two UK men. Each use starts with a main voice and
+// two others.
 export const USE_CASES = [
-  { id: "youtube", label: "YouTube video", voices: [2, 0, 7], script: "Most people give up a new habit in the second week, and it has nothing to do with willpower. In the next five minutes, I’ll show you the one change that makes it stick." },
-  { id: "shorts", label: "Shorts, Reels or TikTok", voices: [0, 3, 4], script: "Your phone has had this trick for years, and almost nobody uses it. Hold the space bar, and watch what happens to your cursor." },
-  { id: "podcast", label: "Podcast", voices: [3, 1, 6], script: "Welcome back to the show. Today we’re talking about why the best ideas usually arrive when you stop looking for them." },
-  { id: "audiobook", label: "Audiobook", voices: [7, 5, 2], script: "The house at the end of Marlow Lane had been empty for eleven years. So when a light came on in the upstairs window, the whole street noticed." },
-  { id: "ads", label: "Ads", voices: [0, 2, 4], script: "Your morning coffee shouldn’t take longer than your shower. Meet the kettle that boils in forty seconds." },
-  { id: "course", label: "Course or lesson", voices: [1, 6, 3], script: "In this lesson, we’ll cover the three rules of a balanced budget. By the end, you’ll be able to build your own in under ten minutes." },
-  { id: "testing", label: "Just testing", voices: [0, 2, 4], script: "Hello. This is a quick test of how this voice sounds with my own words." },
+  { id: "youtube", label: "YouTube video", voices: [1, 0, 9], script: "Most people give up a new habit in the second week, and it has nothing to do with willpower. In the next five minutes, I’ll show you the one change that makes it stick." },
+  { id: "shorts", label: "Shorts, Reels or TikTok", voices: [0, 5, 6], script: "Your phone has had this trick for years, and almost nobody uses it. Hold the space bar, and watch what happens to your cursor." },
+  { id: "podcast", label: "Podcast", voices: [1, 3, 8], script: "Welcome back to the show. Today we’re talking about why the best ideas usually arrive when you stop looking for them." },
+  { id: "audiobook", label: "Audiobook", voices: [1, 7, 4], script: "The house at the end of Marlow Lane had been empty for eleven years. So when a light came on in the upstairs window, the whole street noticed." },
+  { id: "ads", label: "Ads", voices: [0, 4, 6], script: "Your morning coffee shouldn’t take longer than your shower. Meet the kettle that boils in forty seconds." },
+  { id: "course", label: "Course or lesson", voices: [0, 8, 5], script: "In this lesson, we’ll cover the three rules of a balanced budget. By the end, you’ll be able to build your own in under ten minutes." },
+  { id: "testing", label: "Just testing", voices: [0, 1, 2], script: "Hello. This is a quick test of how this voice sounds with my own words." },
 ];
 const byId = (id) => USE_CASES.find((u) => u.id === id) || USE_CASES[USE_CASES.length - 1];
 
@@ -49,7 +50,7 @@ export function startOnboarding({ onFinish }) {
         <div class="ob-uses">${USE_CASES.map((u) => `<button type="button" class="ob-use" data-use="${u.id}">${esc(u.label)}</button>`).join("")}</div>`;
     } else if (step === 2) {
       const st = sampleState();
-      inner = `${head("Pick a voice", "Three to start with. All 102 are in the Voice Library.")}
+      inner = `${head("Pick a voice", "Three to start with. There are many more in the Voice Library.")}
         <div class="ob-voices">${voices().map((v) => `<div class="ob-voice"><div><b>${esc(v.name)}</b><span>${esc(describeVoice(v))}</span></div>
           <div class="ob-vacts"><button type="button" class="pillbtn" data-ob-smp="${esc(v.id)}">${st.id === v.id && st.state === "playing" ? "❚❚ Pause" : st.id === v.id && st.state === "loading" ? "Loading…" : "▶ Hear sample"}</button><button type="button" class="pillbtn dark" data-ob-pick="${esc(v.id)}">Choose ${esc(v.name)}</button></div></div>`).join("")}</div>
         <button type="button" class="linkbtn ob-back" data-ob-back>Back</button>`;

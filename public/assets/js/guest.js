@@ -36,8 +36,9 @@ export function comesBack(g = guestInfo()) {
 
 // ---- the draft (this browser only)
 const DRAFT = "kuku_draft";
-export function saveDraft({ text, voice }) {
-  try { localStorage.setItem(DRAFT, JSON.stringify({ text: String(text || "").slice(0, 10000), voice: voice && voice.kind === "builtin" ? voice : null, at: Date.now() })); } catch (e) { /* private mode: nothing is kept */ }
+/** go: read it out as soon as the Studio is open (somebody pressed "Read my text" on the home page). */
+export function saveDraft({ text, voice, go }) {
+  try { localStorage.setItem(DRAFT, JSON.stringify({ text: String(text || "").slice(0, 10000), voice: voice && voice.kind === "builtin" ? voice : null, go: !!go, at: Date.now() })); } catch (e) { /* private mode: nothing is kept */ }
 }
 /** The draft (removed when taken, unless remove is false). Older than a day: forgotten. */
 export function takeDraft(remove = true) {

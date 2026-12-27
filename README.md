@@ -1,9 +1,9 @@
 # KUKU Labs
 
 Text to speech and voice cloning in one studio. The voice model runs **on the
-visitor's own device** (in the browser) using the VoiceForge engine
-(Kyutai Pocket TTS via ONNX Runtime Web). Your server only handles sign-in,
-who has an active plan, and handing the engine to people who are allowed to use it.
+visitor's own device** (in the browser). The main engine is **NeuTTS Mini 1** (by Neuphonic),
+which speaks and clones; Phonon and the older Pocket TTS engine are still there for their own voices.
+Your server only handles sign-in, plans, payments and the cloud voices.
 
 - **Live tools:** Text to Speech, Voice Cloning, and the **Voice Enhancer** (see "The Voice Enhancer" below).
 - **Planned, not built:** Thumbnail Generator (for YouTube) and Script Writer. They are not in the navigation (the Studio sidebar and the home page list only tools that work); `/thumbnail-generator` remains as a public page that says plainly it isn't available yet.
@@ -125,14 +125,15 @@ list. Activate **your own email** for a month, then try Text to Speech and Voice
 
 ## The Voice Enhancer
 
-Studio-grade clean-up for speech, running **entirely on the visitor's device** (nothing is uploaded).
+Cleans up speech on the visitor's own device. Nothing is uploaded.
 
 **What it does, in order:** measures the recording → removes mains hum (50/60 Hz, found automatically) → removes noise and part of
-the room echo with **DeepFilterNet3** (a state-of-the-art neural enhancer, full 48 kHz) → "studio tone" EQ → softens harsh "s" sounds →
+the room echo with **DeepFilterNet3** (a neural speech enhancer, at 48 kHz) → "studio tone" EQ → softens harsh "s" sounds →
 evens out loud and quiet passages → sets the loudness to a broadcast standard (**LUFS**, ITU-R BS.1770) under a **true-peak limiter**
 (never clips). Presets: Podcast, Interview, Noisy place, Voice-over, Light touch; every control can be changed.
 
-**Allowance:** free and unlimited for every signed-in account, with or without a plan; one recording can be up to 30 minutes. Runs are still
+**Allowance:** free and unlimited, with or without a plan. One recording can be up to 30 minutes with an account and up to 5 minutes without one
+(`GUEST.enhanceMaxSeconds`; a visitor's runs never reach the server). Runs by signed-in people are
 counted per calendar month (UTC), only so the Account page can show them. The limit is `ENHANCE_MAX_SECONDS` in `server/utils/config.js`; every page and the Terms take the number from there (see "One source of truth" below).
 
 **How it's built / verified:** the three neural networks are the official DeepFilterNet3 release (MIT / Apache-2.0, in
@@ -242,18 +243,49 @@ What stops tampering:
 
 Tests: `tests/affiliate.test.js` (23 checks: codes, guard, discounts, crediting rules, bonus, refunds, clicks, payouts, signed-row tampering, bans, deletion).
 
-## Voices: the Voice Library (102 Phonon voices) + the classic engine (Pocket TTS)
+## The main engine: NeuTTS Mini 1
+
+It runs in the visitor's browser as WebAssembly, on one thread, in its own worker (`public/assets/js/neutts-worker.js`; the page talks to it through `neutts.js`). Sound starts playing while the rest is still being made.
+
+| File | Size | When it is downloaded |
+|---|---|---|
+| Voice model (two files) | 78.5 MB | when someone shows they are about to generate; then kept in the browser |
+| Voice encoder | 49.2 MB | only for cloning |
+| Whisper (speech to text) | 59.7 MB | only for cloning, to work out the words in the sample |
+
+### Where the model comes from
+
+Neuphonic's own page on Hugging Face asks people to accept its terms first, so the browser cannot download from it directly. The site uses public copies (`NEUTTS_HOSTS` in `neutts.js`), and checks every file against Neuphonic's published SHA-256 before using it, so a changed file is refused. Those copies belong to other people and could disappear. To depend on nobody, accept the terms on Hugging Face, put the three files in a public repository of your own, and set `NEUTTS_MODEL_URL=https://huggingface.co/<you>/<repo>/resolve/main/` in Netlify. Your copy is then tried first.
+
+### Licence and languages
+
+NeuTTS Open License 1.1: commercial use is free while your yearly revenue is under US$1,000,000. Above that you need a paid licence from Neuphonic. The full text is in `public/assets/vendor/neutts-2.0.1/LICENSE.txt`.
+
+It speaks and clones English, French, German, Spanish, Portuguese, Italian and Korean (`NEUTTS_LANGS`).
+
+### Its voices, and adding more
+
+To add Studio voices using just MP3 and TXT files, see [ADD-VOICES.md](ADD-VOICES.md).
+
+The 133 prepared voices are served from this site. 17 come from Neuphonic (`public/assets/voices/neutts/`) and 116 were made from recordings that volunteers donated under CC0 (`public/assets/voices/open/`). Each one is a small `.kvoice` file, already cloned, so choosing it starts at once and nobody sees any cloning.
+
+To add more, put each sample and its transcript in a folder and run `node scripts/build-private-voices.mjs` (the options are at the top of the file). It writes the voices and a `voices.json`. Copy that folder to `public/assets/voices/<pack>/` and add the address of its `voices.json` to `public/assets/lists/voice-packs.json`. Use only recordings whose speaker agreed in writing to being cloned for this use, and keep that agreement: the Terms require the same of your customers.
+
+To rebuild the engine, run `tools/neutts-web/build.sh` and `tools/whisper-web/build.sh` (they need Emscripten). `tests/neutts.test.js` checks the files.
+
+## Voices: the Voice Library, the Phonon voices and the classic engine (Pocket TTS)
 
 **What speaks what**
 | Voice | Engine | Where it runs |
 |---|---|---|
-| **Library voices** (all 102 Phonon voices), the "My voices" in the studio | **Phonon 31M** (`phonon-tts`), WebAssembly in a worker | the visitor's browser: fast |
-| **Cloned voices** (any language they were cloned in) | the **classic engine** (Pocket TTS, as before) | the visitor's browser |
+| **NeuTTS voices** (133) and every voice cloned from December 2026 | **NeuTTS Mini 1**, WebAssembly in a worker | the visitor's browser |
+| **Phonon voices** (all 102) | **Phonon 31M** (`phonon-tts`), WebAssembly in a worker | the visitor's browser: fast |
+| **Older cloned voices** (made before December 2026) | the **classic engine** (Pocket TTS, as before) | the visitor's browser |
 | **Classic voices** (Italian and the older built-in voices; also the automatic fallback when Phonon can't run in a browser) | the classic engine | the visitor's browser |
 
 Nothing here goes to a server of yours: no Colab, no Cloudflare, no API key, no paid service. (This project has never had such a backend: the classic engine has always run inside the visitor's browser, served by `/api/engine/worker.js`.)
 
-**The Voice Library** (`#/voices`, open to everyone) lists all 102 voices (90 Gradium catalogue voices in 7 locales plus 12 English character voices) with search (by name or what a voice is like; accents are ignored; "British", "Mexican"… work), language filters and female/male filters. **Every voice has its own page** (`#/voices/<id>`) with its description, a sample to hear, **Add to my studio**, **Use in Text to Speech** and similar voices. Adding needs an account (and brings you back to the voice after signing in). The studio starts with 8 voices (Zoey, Harper, Easton, Micah, Freya, Maeve, Toby, Hugh); the list lives in the browser, per account, like cloned voices (`public/assets/js/my-voices.js`).
+**The Voice Library** (`#/voices`, open to everyone) lists all 235 voices, including the 102 Phonon voices (90 Gradium catalogue voices in 7 locales plus 12 English character voices) with search (by name or what a voice is like; accents are ignored; "British", "Mexican"… work), language filters and female/male filters. **Every voice has its own page** (`#/voices/<id>`) with its description, a sample to hear, **Add to my studio**, **Use in Text to Speech** and similar voices. Adding needs an account (and brings you back to the voice after signing in). The studio starts with 8 voices (Zoey, Harper, Easton, Micah, Freya, Maeve, Toby, Hugh); the list lives in the browser, per account, like cloned voices (`public/assets/js/my-voices.js`).
 
 **The Text to Speech screen:** the text, then a **dock** (the chosen voice + Generate) that stays pinned under the top bar while you scroll, then **your audio** right under it, then the voices: **My cloned voices** first, **My voices** below (each with a ▶ Sample and a Details link). No drawers. Pressing a voice selects it; ✕ removes it from your studio (never from the library); "Add voices" leads to the library.
 
@@ -261,7 +293,7 @@ Nothing here goes to a server of yours: no Colab, no Cloudflare, no API key, no 
 
 **Samples** are the official Ogg Opus clips (made by Gradium with Phonon 31M), fetched from Hugging Face the first time you press ▶ and then kept in the browser. One plays at a time. A browser that can't play Ogg Opus (older Safari) gets a short sample made on the device with the voice itself instead (it loads the speech model once). **Voice files** (a small `.safetensors` each) are fetched only for voices you actually use, and kept too.
 
-**How the engine is chosen** (`public/assets/js/voices.js`, pure functions, tested in `tests/voices.test.js`): a cloned voice is always the classic engine; a library voice carries `engine: "phonon"`, a classic voice `engine: "pocket"`. Display names are never used to route. The text language the speech model is told follows the **voice** ("en", "fr", "de", "es", "pt"); switching between voices of different languages swaps the model's language (one model in memory at a time; the files are cached, so it is quick).
+**How the engine is chosen** (`public/assets/js/voices.js`, pure functions, tested in `tests/voices.test.js`): every voice carries its engine: `"neutts"` (new clones and the packs), `"phonon"`, a classic voice `engine: "pocket"`. Display names are never used to route. The text language the speech model is told follows the **voice** ("en", "fr", "de", "es", "pt"); switching between voices of different languages swaps the model's language (one model in memory at a time; the files are cached, so it is quick).
 
 **Loaded only when needed.** Opening the Studio or the library loads *no* voice model. The fast engine loads the first time you press Generate (real downloaded bytes are shown, never an invented percentage) and is then reused; the classic engine loads only when a cloned voice (or the Clone tool, or a classic voice) needs it. Memory is freed on sign-out, when a free voice is finished and when a plan ends.
 
@@ -286,11 +318,11 @@ The security policy and Netlify headers needed **no change** (WebAssembly, same-
 **Upgrading Phonon:** `npm install --save-dev --save-exact phonon-tts@X.Y.Z`, then `npm run vendor:phonon` (it only ever replaces old versions of the runtime, never the voice catalog), then change `PHONON_VERSION` in `public/assets/js/phonon.js`, then `npm test`. Only Phonon **31M** can be loaded in a browser; the 40M models are gated and licensed **CC BY-NC 4.0 (non-commercial)**: do not use them on a paid site.
 
 **Manual test checklist** (needs internet, because the voice model comes from Hugging Face; use a paid or free account)
-1. Open the Voice Library (Studio sidebar → Voice Library, or `#/voices`): 102 voices; press ▶ on a few (the first plays after a short download); open a voice's page.
+1. Open the Voice Library (Studio sidebar → Voice Library, or `#/voices`): 235 voices; press ▶ on a few (the first plays after a short download); open a voice's page.
 2. Add two voices; open Text to Speech: they are in **My voices**. No loading screen appeared.
 3. Pick a voice, press Generate. The first time you see "Downloading the voice model, once… N of M MB"; then audio appears right under the text, playable and downloadable (a 24 kHz WAV). Generate again: it starts at once.
 4. Generate with a French (or German, Spanish, Portuguese) voice and **listen**: decide whether you are happy with other languages.
-5. Clone a voice (Voice Cloning). It appears under **My cloned voices, above My voices**. Select it and press Generate: now the classic engine's usual loading screen appears, then the speech.
+5. Clone a voice (Voice Cloning). It appears under **My cloned voices, above My voices**. Select it and press Generate: the speech starts within seconds.
 6. Scroll down through the voices: Generate stays pinned and clickable.
 7. Turn the network off after step 3: the fast voices still work (the model and the used voice files are cached). Turn it off before ever loading it: you get a clear message with *Try again* / *Use classic voices instead*.
 8. Generate six times: only the last five remain (saved in the browser); reload: they are still there.
@@ -321,7 +353,7 @@ close gaps, normalize, enhance a clip (free; counted with `source: "editor"`) an
 at 22.05–96 kHz, mono or stereo. Projects and their audio are kept in the browser (IndexedDB `kuku-editor`); nothing is uploaded.
 Code: `public/editor.html`, `assets/js/editor.js` (interface), `ed-audio.js` (playback, mixing, analysis), `ed-generate.js`, `ed-store.js`, `encode.js` (WAV/MP3), `mp3-worker.js`.
 
-**Voice Enhancer:** free and unlimited for everyone (recordings up to 30 minutes). Runs are only counted, for the Account page.
+**Voice Enhancer:** free and unlimited (recordings up to 30 minutes with an account, 5 minutes without one). Runs are only counted, for the Account page.
 The recording length is `ENHANCE_MAX_SECONDS` in `server/utils/config.js`; the server refuses a longer one.
 
 **The logo animation** (`assets/js/brand-intro.js`) is SVG + Web Animations with a sound made live by the Web Audio API (no video or audio file).
@@ -463,7 +495,7 @@ Every number a visitor is told comes from `server/utils/config.js`, where the se
 |---|---|---|
 | Free allowance | `FREE_WEEKLY_CHARS` | 5,000 characters a week (Monday 00:00 UTC to Monday) |
 | One generation, with a plan | `DEVICE_MAX_CHARS` | 10,000 characters |
-| One recording in the Voice Enhancer | `ENHANCE_MAX_SECONDS` | 30 minutes (free and unlimited for every account) |
+| One recording in the Voice Enhancer | `ENHANCE_MAX_SECONDS` | 30 minutes (free and unlimited for every account); without an account 5 minutes (`GUEST.enhanceMaxSeconds`) |
 | Basic plan | `PLANS` | $10 a month, $100 a year |
 
 `server/utils/facts.js` turns those into the words the surfaces use. The page copy (`scripts/seo-content.js`) never types a price or a
@@ -622,7 +654,7 @@ them, they press *Check again* (or just reopen the tab) — no re-login needed.
   charging for the service.
 - Cloned voices are stored **in the person's own browser**, per account — only the
   voice "fingerprint" is kept, not their recording. Clearing browser data removes them.
-- Languages: English, German, Italian, Portuguese, Spanish (what the engine ships).
+- Languages of the classic engine: English, German, Italian, Portuguese, Spanish. (The main engine is described above.)
 - The per-generation limits are **10,000 characters with a plan** (`MAX_CHARS` in `public/assets/js/state.js` and `DEVICE_MAX_CHARS` in `server/utils/config.js`) and, on a free account, **5,000 characters a week in all** (`FREE_WEEKLY_CHARS` in `server/utils/config.js`). Generations are unlimited in number.
 - If you edit `server/engine/inference-worker.js`, run `npm run build:engine`.
 - **Content-Security-Policy.** The pages people type into never allow string evaluation. The voice-engine worker is the one exception: its tokenizer library (`sentencepiece.js`) builds helper functions with `new Function(...)` at start-up, so the worker is served with its own policy that adds `'unsafe-eval'`. A worker runs under the policy in *its own* response, so this doesn't loosen the pages, and the worker has no access to the page, your cookies or the account. The policy lives in one place, `server/utils/csp.js`; `netlify.toml` must match it (a test checks that). If the browser console ever shows "violates Content Security Policy", the blocked address belongs there.

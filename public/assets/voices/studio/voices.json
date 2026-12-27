@@ -1,0 +1,1023 @@
+{
+  "pack": "studio",
+  "base": "/assets/voices/studio/",
+  "source": "KUKU Labs studio recordings",
+  "count": 100,
+  "voices": [
+    {
+      "id": "studio-26957d92812c4b09",
+      "name": "Alden",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Soft Relaxed · Sleep Stories",
+      "recording": "en-us/Alden%20-%20Young%20-%20Soft%20Relaxed%20-%20Male%20-%20Sleep%20Stories%20-%20English%20American.mp3",
+      "preview": "studio-26957d92812c4b09.mp3"
+    },
+    {
+      "id": "studio-f2c91c572e5999e3",
+      "name": "Alistair",
+      "lang": "en",
+      "locale": "en-gb",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Smooth Velvety · Documentary",
+      "recording": "en-gb/Alistair%20-%20Middle%20Aged%20-%20Smooth%20Velvety%20-%20Male%20-%20Documentary%20-%20English%20British.mp3"
+    },
+    {
+      "id": "studio-aafc69c0508893f1",
+      "name": "Anya",
+      "lang": "en",
+      "locale": "en-gb",
+      "age": "Young",
+      "gender": "female",
+      "about": "Calm Neutral · Meditation",
+      "recording": "en-gb/Anya%20-%20Young%20-%20Calm%20Neutral%20-%20Female%20-%20Meditation%20-%20English%20British.mp3"
+    },
+    {
+      "id": "studio-5c9efbdae70ce411",
+      "name": "Ara",
+      "lang": "ko",
+      "locale": "ko-kr",
+      "age": "Young",
+      "gender": "female",
+      "about": "Clear Warm · Education",
+      "recording": "ko-kr/Ara%20-%20Young%20-%20Clear%20Warm%20-%20Female%20-%20Education%20-%20Korean%20Seoul.mp3"
+    },
+    {
+      "id": "studio-8ef51818c8ccb0e2",
+      "name": "Arlo",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Calm Soothing · Meditation",
+      "recording": "en-us/Arlo%20-%20Middle%20Aged%20-%20Calm%20Soothing%20-%20Male%20-%20Meditation%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-ae365b823ac5f64f",
+      "name": "Asa",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Calm Steady · Meditation",
+      "recording": "en-us/Asa%20-%20Young%20-%20Calm%20Steady%20-%20Male%20-%20Meditation%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-4bc3ed80ab865fb5",
+      "name": "Austin",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Warm Smooth · Narration",
+      "recording": "en-us/Austin%20-%20Young%20-%20Warm%20Smooth%20-%20Male%20-%20Narration%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-d59ed2f0964bc06d",
+      "name": "Bastien",
+      "lang": "fr",
+      "locale": "fr-open",
+      "age": "Young",
+      "gender": "male",
+      "about": "Casual Natural · Conversation",
+      "recording": "fr-open/Bastien%20-%20Young%20-%20Casual%20Natural%20-%20Male%20-%20Conversation%20-%20French%20Standard.mp3"
+    },
+    {
+      "id": "studio-7af11c878d23d2e7",
+      "name": "Beatrice",
+      "lang": "en",
+      "locale": "en-gb",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Precise Natural · Education",
+      "recording": "en-gb/Beatrice%20-%20Middle%20Aged%20-%20Precise%20Natural%20-%20Female%20-%20Education%20-%20English%20British.mp3",
+      "preview": "studio-7af11c878d23d2e7.mp3"
+    },
+    {
+      "id": "studio-a0303f92dfcfd8ae",
+      "name": "Blake",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Relaxed Helpful · Customer Support",
+      "recording": "en-us/Blake%20-%20Young%20-%20Relaxed%20Helpful%20-%20Male%20-%20Customer%20Support%20-%20English%20American.mp3",
+      "preview": "studio-a0303f92dfcfd8ae.mp3"
+    },
+    {
+      "id": "studio-e3e07241f0b215ce",
+      "name": "Blythe",
+      "lang": "en",
+      "locale": "en-gb",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Clear Conversational · Radio",
+      "recording": "en-gb/Blythe%20-%20Middle%20Aged%20-%20Clear%20Conversational%20-%20Female%20-%20Radio%20-%20English%20British.mp3"
+    },
+    {
+      "id": "studio-0c92d8ac601e199b",
+      "name": "Bria",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Laid Back · Radio",
+      "recording": "en-us/Bria%20-%20Middle%20Aged%20-%20Laid%20Back%20-%20Female%20-%20Radio%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-c9a2b3cbe7d9bdc0",
+      "name": "Brooks",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Formal Clear · News",
+      "recording": "en-us/Brooks%20-%20Middle%20Aged%20-%20Formal%20Clear%20-%20Male%20-%20News%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-9f3343e049bd552f",
+      "name": "Callum",
+      "lang": "en",
+      "locale": "en-gb",
+      "age": "Young",
+      "gender": "male",
+      "about": "Warm Positive · Advertising",
+      "recording": "en-gb/Callum%20-%20Young%20-%20Warm%20Positive%20-%20Male%20-%20Advertising%20-%20English%20British.mp3"
+    },
+    {
+      "id": "studio-61be9ecfdba0ea62",
+      "name": "Cato",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Narrative · Storytelling",
+      "recording": "en-us/Cato%20-%20Young%20-%20Narrative%20-%20Male%20-%20Storytelling%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-a3ed31c862551960",
+      "name": "Celia",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Mature Narration · News",
+      "recording": "en-us/Celia%20-%20Middle%20Aged%20-%20Mature%20Narration%20-%20Female%20-%20News%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-c400c4e8837ee594",
+      "name": "Chase",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Clear · Documentary",
+      "recording": "en-us/Chase%20-%20Middle%20Aged%20-%20Clear%20-%20Male%20-%20Documentary%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-028d02ffad075de8",
+      "name": "Clark",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Informative · Education",
+      "recording": "en-us/Clark%20-%20Middle%20Aged%20-%20Informative%20-%20Male%20-%20Education%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-d658e5f90b110b6f",
+      "name": "Cole",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Relaxed Deep · Explainers",
+      "recording": "en-us/Cole%20-%20Middle%20Aged%20-%20Relaxed%20Deep%20-%20Male%20-%20Explainers%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-d641083394bf9c4b",
+      "name": "Colette",
+      "lang": "fr",
+      "locale": "fr-fr",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Warm Calm · Conversation",
+      "recording": "fr-fr/Colette%20-%20Middle%20Aged%20-%20Warm%20Calm%20-%20Female%20-%20Conversation%20-%20French%20Parisian.mp3",
+      "preview": "studio-d641083394bf9c4b.mp3"
+    },
+    {
+      "id": "studio-1448730d13910749",
+      "name": "Corin",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Calm Soothing · Narration",
+      "recording": "en-us/Corin%20-%20Young%20-%20Calm%20Soothing%20-%20Male%20-%20Narration%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-10580d33dbbccdff",
+      "name": "Curtis",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Clear Friendly · Educational Humor",
+      "recording": "en-us/Curtis%20-%20Young%20-%20Clear%20Friendly%20-%20Male%20-%20Educational%20Humor%20-%20English%20American.mp3",
+      "preview": "studio-10580d33dbbccdff.mp3"
+    },
+    {
+      "id": "studio-76ab70eb95620965",
+      "name": "Dae",
+      "lang": "ko",
+      "locale": "ko-kr",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Clear Measured · Narration",
+      "recording": "ko-kr/Dae%20-%20Middle%20Aged%20-%20Clear%20Measured%20-%20Male%20-%20Narration%20-%20Korean%20Seoul.mp3"
+    },
+    {
+      "id": "studio-22a4f0d65a5bcf42",
+      "name": "Daphne",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Smooth Informative · Audiobooks",
+      "recording": "en-us/Daphne%20-%20Middle%20Aged%20-%20Smooth%20Informative%20-%20Female%20-%20Audiobooks%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-630a630927c2b3bf",
+      "name": "Dean",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Deep Steady · Documentary",
+      "recording": "en-us/Dean%20-%20Young%20-%20Deep%20Steady%20-%20Male%20-%20Documentary%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-f8629453bed31fe1",
+      "name": "Desmond",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Clear Baritone · Education",
+      "recording": "en-us/Desmond%20-%20Middle%20Aged%20-%20Clear%20Baritone%20-%20Male%20-%20Education%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-95958947ae9d5ab7",
+      "name": "Dorian",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Calm Professional · Explainers",
+      "recording": "en-us/Dorian%20-%20Young%20-%20Calm%20Professional%20-%20Male%20-%20Explainers%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-383d908fc8f6e79f",
+      "name": "Drew",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Kind Warm · Narration",
+      "recording": "en-us/Drew%20-%20Young%20-%20Kind%20Warm%20-%20Male%20-%20Narration%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-681d664c92661a4b",
+      "name": "Elara",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "female",
+      "about": "Natural Conversational · Education",
+      "recording": "en-us/Elara%20-%20Young%20-%20Natural%20Conversational%20-%20Female%20-%20Education%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-7dc928b0fbd99f36",
+      "name": "Ellis",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Articulate Calm · Narration",
+      "recording": "en-us/Ellis%20-%20Middle%20Aged%20-%20Articulate%20Calm%20-%20Male%20-%20Narration%20-%20English%20American.mp3",
+      "preview": "studio-7dc928b0fbd99f36.mp3"
+    },
+    {
+      "id": "studio-07a350f446d1e344",
+      "name": "Emmett",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Clear Engaging · Audiobooks",
+      "recording": "en-us/Emmett%20-%20Middle%20Aged%20-%20Clear%20Engaging%20-%20Male%20-%20Audiobooks%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-53e0d43a68f7114d",
+      "name": "Esme",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Smooth Professional · Corporate",
+      "recording": "en-us/Esme%20-%20Middle%20Aged%20-%20Smooth%20Professional%20-%20Female%20-%20Corporate%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-2e61d8e25ec39028",
+      "name": "Etienne",
+      "lang": "fr",
+      "locale": "fr-fr",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Calm Neutral · Narration",
+      "recording": "fr-fr/Etienne%20-%20Middle%20Aged%20-%20Calm%20Neutral%20-%20Male%20-%20Narration%20-%20French%20Parisian.mp3"
+    },
+    {
+      "id": "studio-29a46e2a33bd89f8",
+      "name": "Evan",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Smooth Clear · Education",
+      "recording": "en-us/Evan%20-%20Young%20-%20Smooth%20Clear%20-%20Male%20-%20Education%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-afe84c2fae345162",
+      "name": "Finn",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Casual · Customer Support",
+      "recording": "en-us/Finn%20-%20Young%20-%20Casual%20-%20Male%20-%20Customer%20Support%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-547c99c24b0ece19",
+      "name": "Flint",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Deep Steady · Explainers",
+      "recording": "en-us/Flint%20-%20Middle%20Aged%20-%20Deep%20Steady%20-%20Male%20-%20Explainers%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-e5433d7cffd6a8ed",
+      "name": "Flora",
+      "lang": "en",
+      "locale": "en-gb",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Warm Friendly · Conversation",
+      "recording": "en-gb/Flora%20-%20Middle%20Aged%20-%20Warm%20Friendly%20-%20Female%20-%20Conversation%20-%20English%20British.mp3"
+    },
+    {
+      "id": "studio-e30aca3224d328cd",
+      "name": "Gemma",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Natural Conversational · Conversation",
+      "recording": "en-us/Gemma%20-%20Middle%20Aged%20-%20Natural%20Conversational%20-%20Female%20-%20Conversation%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-45e7cee8d61f92f1",
+      "name": "Graham",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Rich Deep · Narration",
+      "recording": "en-us/Graham%20-%20Middle%20Aged%20-%20Rich%20Deep%20-%20Male%20-%20Narration%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-a19a96d32228be61",
+      "name": "Grant",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Even Reflective · Storytelling",
+      "recording": "en-us/Grant%20-%20Young%20-%20Even%20Reflective%20-%20Male%20-%20Storytelling%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-21f79866a994e585",
+      "name": "Hallie",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Approachable Informative · Education",
+      "recording": "en-us/Hallie%20-%20Middle%20Aged%20-%20Approachable%20Informative%20-%20Female%20-%20Education%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-82b88ff97932545b",
+      "name": "Hana",
+      "lang": "ko",
+      "locale": "ko-kr",
+      "age": "Young",
+      "gender": "female",
+      "about": "Clear Measured · News",
+      "recording": "ko-kr/Hana%20-%20Young%20-%20Clear%20Measured%20-%20Female%20-%20News%20-%20Korean%20Standard.mp3"
+    },
+    {
+      "id": "studio-e8b0bba46559072f",
+      "name": "Harriet",
+      "lang": "en",
+      "locale": "en-gb",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Calm Elegant · Advertising",
+      "recording": "en-gb/Harriet%20-%20Middle%20Aged%20-%20Calm%20Elegant%20-%20Female%20-%20Advertising%20-%20English%20British.mp3"
+    },
+    {
+      "id": "studio-218697c510ed2da2",
+      "name": "Hayes",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Informative · Documentary",
+      "recording": "en-us/Hayes%20-%20Middle%20Aged%20-%20Informative%20-%20Male%20-%20Documentary%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-d656e8b0d4e3a1a2",
+      "name": "Hazel",
+      "lang": "en",
+      "locale": "en-gb",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Calm Smooth · Narration",
+      "recording": "en-gb/Hazel%20-%20Middle%20Aged%20-%20Calm%20Smooth%20-%20Female%20-%20Narration%20-%20English%20British.mp3"
+    },
+    {
+      "id": "studio-677c76f9ed0331d5",
+      "name": "Heath",
+      "lang": "en",
+      "locale": "en-gb",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Calm Engaging · Narration",
+      "recording": "en-gb/Heath%20-%20Middle%20Aged%20-%20Calm%20Engaging%20-%20Male%20-%20Narration%20-%20English%20British.mp3"
+    },
+    {
+      "id": "studio-196de48da48adc73",
+      "name": "Holden",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Smooth Rich · Storytelling",
+      "recording": "en-us/Holden%20-%20Middle%20Aged%20-%20Smooth%20Rich%20-%20Male%20-%20Storytelling%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-351d3189b50347d4",
+      "name": "Hugo",
+      "lang": "fr",
+      "locale": "fr-open",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Deep Warm · Documentary",
+      "recording": "fr-open/Hugo%20-%20Middle%20Aged%20-%20Deep%20Warm%20-%20Male%20-%20Documentary%20-%20French%20Standard.mp3"
+    },
+    {
+      "id": "studio-763de6c84c9d6b46",
+      "name": "Imogen",
+      "lang": "en",
+      "locale": "en-gb",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Warm Natural · Conversation",
+      "recording": "en-gb/Imogen%20-%20Middle%20Aged%20-%20Warm%20Natural%20-%20Female%20-%20Conversation%20-%20English%20British.mp3"
+    },
+    {
+      "id": "studio-e1398e9e174ecd15",
+      "name": "Iris",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Calm Soothing · Meditation",
+      "recording": "en-us/Iris%20-%20Middle%20Aged%20-%20Calm%20Soothing%20-%20Female%20-%20Meditation%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-1b6cf7926cd0695f",
+      "name": "Isla",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "female",
+      "about": "Warm Natural · Explainers",
+      "recording": "en-us/Isla%20-%20Young%20-%20Warm%20Natural%20-%20Female%20-%20Explainers%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-8c646cf170ab19d7",
+      "name": "Jude",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Casual Direct · Product Reviews",
+      "recording": "en-us/Jude%20-%20Young%20-%20Casual%20Direct%20-%20Male%20-%20Product%20Reviews%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-72a26f907691d33c",
+      "name": "Jules",
+      "lang": "fr",
+      "locale": "fr-open",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Deep Warm · Narration",
+      "recording": "fr-open/Jules%20-%20Middle%20Aged%20-%20Deep%20Warm%20-%20Male%20-%20Narration%20-%20French%20Standard.mp3"
+    },
+    {
+      "id": "studio-f431a9ccf81f87d4",
+      "name": "Kit",
+      "lang": "en",
+      "locale": "en-gb",
+      "age": "Young",
+      "gender": "male",
+      "about": "Serious Calm · Narration",
+      "recording": "en-gb/Kit%20-%20Young%20-%20Serious%20Calm%20-%20Male%20-%20Narration%20-%20English%20British.mp3"
+    },
+    {
+      "id": "studio-1c0a0f848b28d7ec",
+      "name": "Klaus",
+      "lang": "de",
+      "locale": "de-de",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Calm Authoritative · Corporate",
+      "recording": "de-de/Klaus%20-%20Middle%20Aged%20-%20Calm%20Authoritative%20-%20Male%20-%20Corporate%20-%20German%20Standard.mp3",
+      "preview": "studio-1c0a0f848b28d7ec.mp3"
+    },
+    {
+      "id": "studio-5d870aefacb9cab0",
+      "name": "Laurent",
+      "lang": "fr",
+      "locale": "fr-open",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Deep Poised · Narration",
+      "recording": "fr-open/Laurent%20-%20Middle%20Aged%20-%20Deep%20Poised%20-%20Male%20-%20Narration%20-%20French%20Standard.mp3",
+      "preview": "studio-5d870aefacb9cab0.mp3"
+    },
+    {
+      "id": "studio-8ce194c290b4328a",
+      "name": "Leon",
+      "lang": "fr",
+      "locale": "fr-open",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Warm Narrative · Storytelling",
+      "recording": "fr-open/Leon%20-%20Middle%20Aged%20-%20Warm%20Narrative%20-%20Male%20-%20Storytelling%20-%20French%20Standard.mp3"
+    },
+    {
+      "id": "studio-8a2482d848f8fdc7",
+      "name": "Linden",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Steady Deep · Narration",
+      "recording": "en-us/Linden%20-%20Young%20-%20Steady%20Deep%20-%20Male%20-%20Narration%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-b98c49868ef1dfb6",
+      "name": "Liora",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Conversational · Conversation",
+      "recording": "en-us/Liora%20-%20Middle%20Aged%20-%20Conversational%20-%20Female%20-%20Conversation%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-2a8a501358be0d7f",
+      "name": "Lucien",
+      "lang": "fr",
+      "locale": "fr-open",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Deep Warm · Narration",
+      "recording": "fr-open/Lucien%20-%20Middle%20Aged%20-%20Deep%20Warm%20-%20Male%20-%20Narration%20-%20French%20Standard.mp3",
+      "preview": "studio-2a8a501358be0d7f.mp3"
+    },
+    {
+      "id": "studio-d2dd63e692af6adc",
+      "name": "Lyra",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Sincere Wise · Storytelling",
+      "recording": "en-us/Lyra%20-%20Middle%20Aged%20-%20Sincere%20Wise%20-%20Female%20-%20Storytelling%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-12afdaff6c5c2a8d",
+      "name": "Mae",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Empathetic Encouraging · Motivation",
+      "recording": "en-us/Mae%20-%20Middle%20Aged%20-%20Empathetic%20Encouraging%20-%20Female%20-%20Motivation%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-f775b246e2b41017",
+      "name": "Malcolm",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Calm Informative · Education",
+      "recording": "en-us/Malcolm%20-%20Young%20-%20Calm%20Informative%20-%20Male%20-%20Education%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-ca552feb9fe22434",
+      "name": "Marcel",
+      "lang": "fr",
+      "locale": "fr-open",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Convincing Bright · News",
+      "recording": "fr-open/Marcel%20-%20Middle%20Aged%20-%20Convincing%20Bright%20-%20Male%20-%20News%20-%20French%20Unspecified.mp3"
+    },
+    {
+      "id": "studio-e55a7e23335c88e4",
+      "name": "Maren",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Chatty Friendly · Conversation",
+      "recording": "en-us/Maren%20-%20Middle%20Aged%20-%20Chatty%20Friendly%20-%20Female%20-%20Conversation%20-%20English%20American.mp3",
+      "preview": "studio-e55a7e23335c88e4.mp3"
+    },
+    {
+      "id": "studio-05c0a0a1d76d2238",
+      "name": "Maris",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Warm Reflective · Storytelling",
+      "recording": "en-us/Maris%20-%20Middle%20Aged%20-%20Warm%20Reflective%20-%20Female%20-%20Storytelling%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-e0fd40472a28a29a",
+      "name": "Miles",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Smooth Pleasant · Conversation",
+      "recording": "en-us/Miles%20-%20Young%20-%20Smooth%20Pleasant%20-%20Male%20-%20Conversation%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-4319a96fc4ff1978",
+      "name": "Nari",
+      "lang": "ko",
+      "locale": "ko-kr",
+      "age": "Young",
+      "gender": "female",
+      "about": "Polished Calm · Conversation",
+      "recording": "ko-kr/Nari%20-%20Young%20-%20Polished%20Calm%20-%20Female%20-%20Conversation%20-%20Korean%20Seoul.mp3"
+    },
+    {
+      "id": "studio-f9e1b54b258680b9",
+      "name": "Nell",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "female",
+      "about": "Easygoing Natural · Storytelling",
+      "recording": "en-us/Nell%20-%20Young%20-%20Easygoing%20Natural%20-%20Female%20-%20Storytelling%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-7229a30eff768ab7",
+      "name": "Noel",
+      "lang": "fr",
+      "locale": "fr-open",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Narrative · Narration",
+      "recording": "fr-open/Noel%20-%20Middle%20Aged%20-%20Narrative%20-%20Male%20-%20Narration%20-%20French%20Standard.mp3"
+    },
+    {
+      "id": "studio-486ca7c45ce1e59f",
+      "name": "Nola",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Grounded · Narration",
+      "recording": "en-us/Nola%20-%20Middle%20Aged%20-%20Grounded%20-%20Female%20-%20Narration%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-2b50274dfebcbc2d",
+      "name": "Nolan",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Calm Steady · Narration",
+      "recording": "en-us/Nolan%20-%20Young%20-%20Calm%20Steady%20-%20Male%20-%20Narration%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-ea9a6f80f24454aa",
+      "name": "Olive",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Warm Grounded · Narration",
+      "recording": "en-us/Olive%20-%20Middle%20Aged%20-%20Warm%20Grounded%20-%20Female%20-%20Narration%20-%20English%20American.mp3",
+      "preview": "studio-ea9a6f80f24454aa.mp3"
+    },
+    {
+      "id": "studio-2a2210ac2488ccd7",
+      "name": "Olivier",
+      "lang": "fr",
+      "locale": "fr-ca",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Controlled Meditative · Meditation",
+      "recording": "fr-ca/Olivier%20-%20Middle%20Aged%20-%20Controlled%20Meditative%20-%20Male%20-%20Meditation%20-%20French%20Quebec.mp3"
+    },
+    {
+      "id": "studio-6f2892de15d55ecd",
+      "name": "Orin",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Distinct Deep · Storytelling",
+      "recording": "en-us/Orin%20-%20Middle%20Aged%20-%20Distinct%20Deep%20-%20Male%20-%20Storytelling%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-013e97d52c33e309",
+      "name": "Otis",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Deep Warm · Documentary",
+      "recording": "en-us/Otis%20-%20Middle%20Aged%20-%20Deep%20Warm%20-%20Male%20-%20Documentary%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-49fac67a2bd8530d",
+      "name": "Owen",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Youthful Narrative · Audiobooks",
+      "recording": "en-us/Owen%20-%20Young%20-%20Youthful%20Narrative%20-%20Male%20-%20Audiobooks%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-3c71597438f2ee63",
+      "name": "Pascal",
+      "lang": "fr",
+      "locale": "fr-ca",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Clear Professional · Education",
+      "recording": "fr-ca/Pascal%20-%20Middle%20Aged%20-%20Clear%20Professional%20-%20Male%20-%20Education%20-%20French%20Quebec.mp3",
+      "preview": "studio-3c71597438f2ee63.mp3"
+    },
+    {
+      "id": "studio-a14907e285328a7d",
+      "name": "Phoebe",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Narrative · Documentary",
+      "recording": "en-us/Phoebe%20-%20Middle%20Aged%20-%20Narrative%20-%20Female%20-%20Documentary%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-2ca6e7158cb139fc",
+      "name": "Pippa",
+      "lang": "en",
+      "locale": "en-gb",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Smooth Engaging · Narration",
+      "recording": "en-gb/Pippa%20-%20Middle%20Aged%20-%20Smooth%20Engaging%20-%20Female%20-%20Narration%20-%20English%20British.mp3"
+    },
+    {
+      "id": "studio-d59e81675c1879d5",
+      "name": "Reid",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "male",
+      "about": "Balanced Calm · Narration",
+      "recording": "en-us/Reid%20-%20Young%20-%20Balanced%20Calm%20-%20Male%20-%20Narration%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-50f04469bd136abb",
+      "name": "Remy",
+      "lang": "fr",
+      "locale": "fr-ca",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Warm Friendly · Conversation",
+      "recording": "fr-ca/Remy%20-%20Middle%20Aged%20-%20Warm%20Friendly%20-%20Male%20-%20Conversation%20-%20French%20Quebec.mp3",
+      "preview": "studio-50f04469bd136abb.mp3"
+    },
+    {
+      "id": "studio-7856b9624c6a007b",
+      "name": "Ronan",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Wise Reflective · Narration",
+      "recording": "en-us/Ronan%20-%20Middle%20Aged%20-%20Wise%20Reflective%20-%20Male%20-%20Narration%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-721ec6caa4441169",
+      "name": "Rowan",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Smooth Clear · Narration",
+      "recording": "en-us/Rowan%20-%20Middle%20Aged%20-%20Smooth%20Clear%20-%20Male%20-%20Narration%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-a5d6ae3d3a2d7514",
+      "name": "Silas",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Deep Warm · Meditation",
+      "recording": "en-us/Silas%20-%20Middle%20Aged%20-%20Deep%20Warm%20-%20Male%20-%20Meditation%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-fb6bc8ee447f252e",
+      "name": "Skye",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Calm Relaxing · Meditation",
+      "recording": "en-us/Skye%20-%20Middle%20Aged%20-%20Calm%20Relaxing%20-%20Female%20-%20Meditation%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-eccd371ca4f5abf0",
+      "name": "Solene",
+      "lang": "fr",
+      "locale": "fr-open",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Calm Deep · Narration",
+      "recording": "fr-open/Solene%20-%20Middle%20Aged%20-%20Calm%20Deep%20-%20Female%20-%20Narration%20-%20French%20Standard.mp3"
+    },
+    {
+      "id": "studio-6f75bc6cadc4204c",
+      "name": "Sora",
+      "lang": "ko",
+      "locale": "ko-kr",
+      "age": "Young",
+      "gender": "female",
+      "about": "Warm Measured · Narration",
+      "recording": "ko-kr/Sora%20-%20Young%20-%20Warm%20Measured%20-%20Female%20-%20Narration%20-%20Korean%20Seoul.mp3"
+    },
+    {
+      "id": "studio-af46fa54f4478c45",
+      "name": "Spencer",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Deep · Storytelling",
+      "recording": "en-us/Spencer%20-%20Middle%20Aged%20-%20Deep%20-%20Male%20-%20Storytelling%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-f45f53ce1ff607f2",
+      "name": "Tessa",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Young",
+      "gender": "female",
+      "about": "Calm Relaxing · Meditation",
+      "recording": "en-us/Tessa%20-%20Young%20-%20Calm%20Relaxing%20-%20Female%20-%20Meditation%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-d12a5fc794c9da93",
+      "name": "Theo",
+      "lang": "en",
+      "locale": "en-gb",
+      "age": "Young",
+      "gender": "male",
+      "about": "Warm Articulate · Explainers",
+      "recording": "en-gb/Theo%20-%20Young%20-%20Warm%20Articulate%20-%20Male%20-%20Explainers%20-%20English%20British.mp3"
+    },
+    {
+      "id": "studio-6aa1a69e240f28dc",
+      "name": "Toby",
+      "lang": "en",
+      "locale": "en-gb",
+      "age": "Young",
+      "gender": "male",
+      "about": "Neutral Clear · Conversation",
+      "recording": "en-gb/Toby%20-%20Young%20-%20Neutral%20Clear%20-%20Male%20-%20Conversation%20-%20English%20British.mp3",
+      "preview": "studio-6aa1a69e240f28dc.mp3"
+    },
+    {
+      "id": "studio-1e3538f7c44c76e4",
+      "name": "Viola",
+      "lang": "en",
+      "locale": "en-gb",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Smooth Elegant · Advertising",
+      "recording": "en-gb/Viola%20-%20Middle%20Aged%20-%20Smooth%20Elegant%20-%20Female%20-%20Advertising%20-%20English%20British.mp3"
+    },
+    {
+      "id": "studio-b2c433f57a4dc3ed",
+      "name": "Warren",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Deep Engaging · Advertising",
+      "recording": "en-us/Warren%20-%20Middle%20Aged%20-%20Deep%20Engaging%20-%20Male%20-%20Advertising%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-eed3036a9e0775e1",
+      "name": "Weston",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Wise · Education",
+      "recording": "en-us/Weston%20-%20Middle%20Aged%20-%20Wise%20-%20Male%20-%20Education%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-3494d05df4f8ce8d",
+      "name": "Wilfred",
+      "lang": "en",
+      "locale": "en-gb",
+      "age": "Middle Aged",
+      "gender": "male",
+      "about": "Conversational · Podcasts",
+      "recording": "en-gb/Wilfred%20-%20Middle%20Aged%20-%20Conversational%20-%20Male%20-%20Podcasts%20-%20English%20British.mp3"
+    },
+    {
+      "id": "studio-86fa5606d89115b7",
+      "name": "Willa",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Neutral Measured · Education",
+      "recording": "en-us/Willa%20-%20Middle%20Aged%20-%20Neutral%20Measured%20-%20Female%20-%20Education%20-%20English%20American.mp3"
+    },
+    {
+      "id": "studio-07bfa3102849f7b4",
+      "name": "Yuna",
+      "lang": "ko",
+      "locale": "ko-kr",
+      "age": "Young",
+      "gender": "female",
+      "about": "Tender Calm · Narration",
+      "recording": "ko-kr/Yuna%20-%20Young%20-%20Tender%20Calm%20-%20Female%20-%20Narration%20-%20Korean%20Seoul.mp3"
+    },
+    {
+      "id": "studio-a7eb42b04b290ca1",
+      "name": "Yuri",
+      "lang": "ko",
+      "locale": "ko-kr",
+      "age": "Young",
+      "gender": "female",
+      "about": "Clear Calm · Education",
+      "recording": "ko-kr/Yuri%20-%20Young%20-%20Clear%20Calm%20-%20Female%20-%20Education%20-%20Korean%20Standard.mp3"
+    },
+    {
+      "id": "studio-698460ed477b06b4",
+      "name": "Zinnia",
+      "lang": "en",
+      "locale": "en-us",
+      "age": "Middle Aged",
+      "gender": "female",
+      "about": "Grounded Professional · Podcasts",
+      "recording": "en-us/Zinnia%20-%20Middle%20Aged%20-%20Grounded%20Professional%20-%20Female%20-%20Podcasts%20-%20English%20American.mp3",
+      "preview": "studio-698460ed477b06b4.mp3"
+    }
+  ]
+}
